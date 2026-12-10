@@ -23,8 +23,8 @@ SUPERFICIES = {"hard": "dura", "clay": "tierra", "grass": "hierba", "carpet": "d
 
 # Parámetros (se ajustan con la validación)
 P = dict(
-    K_BASE=float(os.environ.get("K_BASE", 250)), K_DESPL=5, K_EXP=0.4,
-    PESO_MOV=float(os.environ.get("PESO_MOV", 0.35)),   # 0 = solo gana/pierde; 0.35 = 65% victoria + 35% juegos
+    K_BASE=float(os.environ.get("K_BASE", 200)), K_DESPL=5, K_EXP=0.4,
+    PESO_MOV=float(os.environ.get("PESO_MOV", 0.8)),    # 0 = solo gana/pierde; 0.8 = 20% victoria + 80% juegos (lo mejor en la validación)
     ESCALA_MOV=float(os.environ.get("ESCALA_MOV", 4.0)),  # sensibilidad a la proporción de juegos
     K_SUP=1.0,                                            # K del Elo de superficie respecto al general
     PROVISIONAL=15,
@@ -123,6 +123,10 @@ def calcular(filas):
                      "n_ganador": g.n, "n_perdedor": p.n, "prob_ganador": round(pg, 4),
                      "cuota_cierre_ganador": f.get("cuota_cierre_ganador", ""),
                      "cuota_cierre_perdedor": f.get("cuota_cierre_perdedor", ""),
+                     "cuota_apertura_ganador": f.get("cuota_apertura_ganador", ""),
+                     "cuota_apertura_perdedor": f.get("cuota_apertura_perdedor", ""),
+                     "mejor_cuota_ganador": f.get("mejor_cuota_ganador", ""),
+                     "mejor_cuota_perdedor": f.get("mejor_cuota_perdedor", ""),
                      "juegos_ganador": f.get("juegos_ganador", ""), "juegos_perdedor": f.get("juegos_perdedor", "")})
         if estado == "retirada":
             for j in (g, p):

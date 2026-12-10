@@ -170,6 +170,9 @@ th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-
 .av{{color:#a1460c;font-size:12px;margin-top:3px}}.nota{{color:#555;font-size:13px;line-height:1.45}}
 a{{color:#1f4d3a}}</style></head><body>
 <h1>Chuleta de tenis</h1>
+<p style="background:#fbebeb;border:1px solid #e0a0a0;padding:10px;border-radius:8px;font-size:14px"><b>Modo prueba (en papel).</b>
+La validación con los ~21.000 partidos de 2026 muestra que el Elo propio, por sí solo, <b>no bate a las casas en el mercado de ganador</b>.
+Úsala para seguimiento y comparación, no para apostar dinero real todavía.</p>
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} (hora de España). Partidos programados de hoy y mañana.
 Cuota mínima = a partir de esa cuota hay valor (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125).
 Peso del Elo: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
