@@ -1,0 +1,32 @@
+name: Cuotas históricas (lanzar una vez a mano)
+
+on:
+  workflow_dispatch:
+    inputs:
+      temporada:
+        description: "Temporada"
+        default: "2026"
+
+permissions:
+  contents: write
+
+jobs:
+  cuotas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Descargar cuotas torneo a torneo (casas británicas, todos los mercados)
+        run: python -u scripts/cuotas.py historico ${{ github.event.inputs.temporada }}
+      - name: Guardar
+        run: |
+          git config user.name "cuotas-historicas"
+          git config user.email "actions@users.noreply.github.com"
+          git add datos/cuotas
+          git commit -m "Cuotas históricas ${{ github.event.inputs.temporada }}" || exit 0
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && break; sleep 10; done
