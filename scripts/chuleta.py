@@ -1,0 +1,193 @@
+"""Chuleta automática: cuotas mínimas de todos los partidos programados hoy y mañana (ATP, Challenger, WTA, WTA 125).
+
+Usa el Elo propio (datos/elo/elo.json), el saque/resto (datos/saque_resto/saque_resto.json) y la velocidad medida
+de cada torneo. No busca cuotas de las casas: da la cuota mínima a partir de la cual hay valor.
+
+Genera docs/index.html (la página que se ve en el móvil) y datos/chuletas/AAAA-MM-DD.csv
+Uso: APIFY_TOKEN=... python scripts/chuleta.py      |   python scripts/chuleta.py --archivo programados.json
+"""
+import csv, html, json, os, sys, urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import modelo
+
+RAIZ = Path(__file__).resolve().parent.parent
+TOURS = ["atp", "wta", "challenger-men", "challenger-women"]
+SEXO = {"atp": "hombres", "challenger-men": "hombres", "wta": "mujeres", "challenger-women": "mujeres"}
+CIRC = {"atp": "ATP", "challenger-men": "CH", "wta": "WTA", "challenger-women": "WTA"}
+NOMBRE_CIRC = {"atp": "ATP", "challenger-men": "Challenger", "wta": "WTA", "challenger-women": "WTA 125"}
+VALOR_MIN = {"atp": 3, "challenger-men": 5, "wta": 4, "challenger-women": 5}
+SUP = {"hard": "dura", "clay": "tierra", "grass": "hierba", "carpet": "dura"}
+SLAMS = ("australian open", "french open", "roland garros", "wimbledon", "us open")
+PESO_ELO = int(os.environ.get("PESO_ELO", "85"))
+MADRID = timezone(timedelta(hours=1))
+
+
+def programados():
+    entrada = {"mode": "matches", "dateFrom": "today", "dateTo": "+1", "tours": TOURS, "matchType": "singles",
+               "status": "scheduled", "includeStatistics": False, "includeOdds": False, "includeH2H": False,
+               "includeRankings": True, "maxItems": 3000}
+    url = (f"https://api.apify.com/v2/acts/crawlplant~flashscore-tennis/run-sync-get-dataset-items"
+           f"?token={os.environ['APIFY_TOKEN']}&format=json&clean=1&timeout=900&maxTotalChargeUsd=0.2")
+    req = urllib.request.Request(url, data=json.dumps(entrada).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=960) as r:
+        return json.load(r)
+
+
+def cargar_tablas():
+    elo = json.load(open(RAIZ / "datos" / "elo" / "elo.json", encoding="utf-8"))
+    sr = json.load(open(RAIZ / "datos" / "saque_resto" / "saque_resto.json", encoding="utf-8"))
+    idx = {sx: {j["id"]: j for j in lista} for sx, lista in elo.items()}
+    return idx, sr
+
+
+def datos_jugador(pid, nombre, sexo, sup, circ, superficie_calc, idx, sr):
+    j = idx[sexo].get(pid)
+    d = {"nombre": nombre}
+    avisos = []
+    if j:
+        nsup = int(j.get(f"partidos_{sup}") or 0)
+        w = 0.5 * min(1, nsup / 20)
+        d["elo"] = float(j["elo"])
+        d["elo_sup"] = (1 - w) * float(j["elo"]) + w * float(j[f"elo_{sup}"])
+        if j["provisional"] == "sí":
+            avisos.append(f"{nombre}: Elo provisional ({j['partidos']} partidos)")
+        if j.get("retiradas_recientes"):
+            ult = j["retiradas_recientes"].split(" | ")[-1]
+            try:
+                dias = (datetime.now(MADRID).date() - datetime.fromisoformat(ult[:10]).date()).days
+                if dias <= 30:
+                    avisos.append(f"{nombre}: retirada/walkover hace {dias} días ({ult})")
+            except ValueError:
+                pass
+    else:
+        avisos.append(f"{nombre}: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026)")
+    t = sr.get(sexo, {})
+    v = t.get("jugadores", {}).get(pid)
+    if v:
+        c = t["columnas"]
+        ms = t["media_superficie"].get(sup, t["media_saque"])
+        base = modelo.AVG[circ][superficie_calc] * 100
+        d["spw"] = base + (v[c.index(f"saque_{sup}")] - ms)
+        d["rpw"] = (100 - base) + (v[c.index(f"resto_{sup}")] - (100 - ms))
+    return d, avisos
+
+
+def analizar(partidos, idx, sr):
+    filas = []
+    for r in partidos:
+        if r.get("tour") not in TOURS or r.get("matchType", "singles") != "singles":
+            continue
+        p1, p2 = r.get("player1") or {}, r.get("player2") or {}
+        if not p1.get("playerId") or not p2.get("playerId"):
+            continue
+        sexo, circ = SEXO[r["tour"]], CIRC[r["tour"]]
+        sup = SUP.get(r.get("surface") or "", "dura")
+        superficie_calc = "indoor" if (r.get("indoor") and sup == "dura") else {"dura": "hard", "tierra": "clay", "hierba": "grass"}[sup]
+        A, avA = datos_jugador(p1["playerId"], r.get("player1Name") or p1.get("name"), sexo, sup, circ, superficie_calc, idx, sr)
+        B, avB = datos_jugador(p2["playerId"], r.get("player2Name") or p2.get("name"), sexo, sup, circ, superficie_calc, idx, sr)
+        torneo = r.get("tournament") or ""
+        vel = sr.get("torneos", {}).get(f"{sexo}|{torneo}")
+        slam = any(s in torneo.lower() for s in SLAMS)
+        m = {"circuito": circ, "superficie": {"hard": "dura", "clay": "tierra", "grass": "hierba", "indoor": "cubierta"}[superficie_calc],
+             "grand_slam": slam, "next_gen": "next gen" in torneo.lower() and r["tour"] == "atp",
+             "A": A, "B": B, "peso_elo": PESO_ELO, "peso_elo_sup": 100}
+        if vel is not None:
+            m["velocidad_torneo"] = vel
+        try:
+            c = modelo.chuleta(m, valor_min=VALOR_MIN[r["tour"]])
+        except Exception as e:  # datos raros: se marca y se sigue
+            c = {"prob_A": None, "filas": [], "avisos": [f"Error del modelo: {e}"], "linea_justa_handicap": None, "linea_justa_total": None}
+        hora = ""
+        if r.get("startTime"):
+            hora = datetime.fromisoformat(r["startTime"].replace("Z", "+00:00")).astimezone(MADRID).strftime("%d/%m %H:%M")
+        filas.append({"r": r, "c": c, "hora": hora, "torneo": torneo, "circ": NOMBRE_CIRC[r["tour"]], "sup": sup,
+                      "vel": vel, "A": A, "B": B, "avisos": avA + avB + c.get("avisos", [])})
+    filas.sort(key=lambda f: (f["r"].get("startTime") or "", f["circ"], f["torneo"]))
+    return filas
+
+
+def buscar(c, mercado, lado):
+    for x in c["filas"]:
+        if x["mercado"] == mercado and x["lado"] == lado:
+            return x
+    return None
+
+
+def cuota(x):
+    return f"{x['cuota_minima']:.2f}".replace(".", ",") if x else "–"
+
+
+def generar(filas):
+    hoy = datetime.now(MADRID)
+    (RAIZ / "datos" / "chuletas").mkdir(parents=True, exist_ok=True)
+    (RAIZ / "docs").mkdir(exist_ok=True)
+    csvf = []
+    bloques = {}
+    for f in filas:
+        c, A, B = f["c"], f["A"]["nombre"], f["B"]["nombre"]
+        gA, gB = buscar(c, "Ganador", A), buscar(c, "Ganador", B)
+        hj, tj = c.get("linea_justa_handicap"), c.get("linea_justa_total")
+        hA = buscar(c, "Hándicap juegos", f"{A} {hj:+g}") if hj is not None else None
+        hB = buscar(c, "Hándicap juegos", f"{B} {-hj:+g}") if hj is not None else None
+        tm = buscar(c, "Total juegos", f"Más de {tj:g}") if tj is not None else None
+        tn = buscar(c, "Total juegos", f"Menos de {tj:g}") if tj is not None else None
+        pA = c.get("prob_A")
+        csvf.append({"hora": f["hora"], "circuito": f["circ"], "torneo": f["torneo"], "superficie": f["sup"],
+                     "jugador_A": A, "jugador_B": B, "prob_A": f"{pA:.3f}" if pA is not None else "",
+                     "min_A": cuota(gA), "min_B": cuota(gB),
+                     "handicap_justo_A": f"{hj:+g}" if hj is not None else "", "min_hcp_A": cuota(hA), "min_hcp_B": cuota(hB),
+                     "total_justo": f"{tj:g}" if tj is not None else "", "min_mas": cuota(tm), "min_menos": cuota(tn),
+                     "avisos": " | ".join(f["avisos"])})
+        clave = (f["hora"][:5], f["circ"], f["torneo"], f["sup"], f["vel"])
+        bloques.setdefault(clave, []).append((f, gA, gB, hj, hA, hB, tj, tm, tn, pA))
+    with open(RAIZ / "datos" / "chuletas" / f"{hoy:%Y-%m-%d}.csv", "w", newline="", encoding="utf-8") as fh:
+        if csvf:
+            w = csv.DictWriter(fh, fieldnames=list(csvf[0].keys())); w.writeheader(); w.writerows(csvf)
+    e = html.escape
+    partes = []
+    for (dia, circ, torneo, sup, vel), lista in sorted(bloques.items(), key=lambda kv: (kv[0][0][3:5] + kv[0][0][:2], kv[0][1], kv[0][2])):
+        velt = f" · pista {vel:+.1f} pts" if vel is not None else " · velocidad sin dato"
+        partes.append(f"<h2>{e(dia)} · {e(circ)} · {e(torneo)} <small>({e(sup)}{velt})</small></h2><div class='tw'><table>"
+                      "<tr><th>Hora</th><th>Partido</th><th>Prob.</th><th>Ganador<br>mín. A / B</th>"
+                      "<th>Hándicap juegos<br>línea · mín. A / B</th><th>Total juegos<br>línea · mín. más / menos</th></tr>")
+        for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
+            av = "".join(f"<div class='av'>⚠ {e(a)}</div>" for a in f["avisos"])
+            prob = f"{pA * 100:.0f}%" if pA is not None else "–"
+            hjt = f"{f['A']['nombre'].split(' ')[0]} {hj:+g} · {cuota(hA)} / {cuota(hB)}" if hj is not None else "–"
+            tjt = f"{tj:g} · {cuota(tm)} / {cuota(tn)}" if tj is not None else "–"
+            partes.append(f"<tr><td>{e(f['hora'][6:])}</td><td><b>{e(f['A']['nombre'])}</b> vs <b>{e(f['B']['nombre'])}</b>{av}</td>"
+                          f"<td>{prob}</td><td>{cuota(gA)} / {cuota(gB)}</td><td>{e(hjt)}</td><td>{e(tjt)}</td></tr>")
+        partes.append("</table></div>")
+    cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
+    pagina = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chuleta de tenis</title><style>
+body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:14px;background:#f6f5f1;color:#1b1b1b}}
+h1{{font-size:22px;margin:4px 0}}h2{{font-size:16px;margin:22px 0 6px;color:#1f4d3a}}h2 small{{color:#666;font-weight:500}}
+.tw{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;background:#fff;font-size:14px}}
+th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-align:top}}th{{background:#ecebe5;font-size:12px}}
+.av{{color:#a1460c;font-size:12px;margin-top:3px}}.nota{{color:#555;font-size:13px;line-height:1.45}}
+a{{color:#1f4d3a}}</style></head><body>
+<h1>Chuleta de tenis</h1>
+<p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} (hora de España). Partidos programados de hoy y mañana.
+Cuota mínima = a partir de esa cuota hay valor (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125).
+Peso del Elo: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
+<br><a href="calculadora.html">Abrir la calculadora</a> · <a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
+{cuerpo}</body></html>"""
+    (RAIZ / "docs" / "index.html").write_text(pagina, encoding="utf-8")
+    return len(filas)
+
+
+def main():
+    if "--archivo" in sys.argv:
+        partidos = json.load(open(sys.argv[sys.argv.index("--archivo") + 1], encoding="utf-8"))
+    else:
+        partidos = programados()
+    idx, sr = cargar_tablas()
+    n = generar(analizar(partidos, idx, sr))
+    print(f"Chuleta generada con {n} partidos.")
+
+
+if __name__ == "__main__":
+    main()

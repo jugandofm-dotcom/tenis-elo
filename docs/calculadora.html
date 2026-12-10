@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de cuotas de valor · tenis</title>
+<meta name="claude:search" content="Calculadora de cuotas de valor para apuestas de tenis en ATP, WTA y Challenger. Combina el Elo por superficie con un modelo punto a punto de saque y resto para estimar la probabilidad del ganador, el hándicap de sets y juegos y el total de juegos, y las compara con las cuotas de la casa. Muestra una pista de tenis con las probabilidades, el valor esperado y la apuesta según Kelly.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, precise and quick to read
+   IDEA a tennis scoreboard and court: the court takes the colour of the chosen surface
+   PICTURE the court seen from above, each half carrying that player's win chance and fair odds
+   COLOUR white or night ground, surface colour (blue hard, clay orange, grass green, indoor violet), ball yellow marks value
+   TYPE Barlow Condensed for figures and titles, Barlow for text
+   LAYOUT inputs left, court and summary right; markets in a 2x2 grid; distribution and guide below; phone stacks title, court, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1216);--ink:light-dark(#121619,#e9edf1);--mut:light-dark(#5d6670,#9aa5b0);--line:light-dark(#dfe3e8,#27313b);--panel:light-dark(#f4f6f8,#161c22);--ball:#d9f23a;--ballink:#1b2208;--court:light-dark(#2559b0,#3a72cf);--bad:light-dark(#b0322a,#ef6b61)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-surf=clay]{--court:light-dark(#c0552a,#d56a3c)}:root[data-surf=grass]{--court:light-dark(#3b7a2e,#4f9a3e)}:root[data-surf=indoor]{--court:light-dark(#54479a,#7466c4)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05}
+.band{padding:clamp(20px,3.4vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--court);color:#fff;transition:background .4s}
+.top .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,50px);margin:0;text-wrap:balance}
+.top p{margin:6px 0 0;opacity:.9;max-width:58ch}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg span{font-size:14px;opacity:.85;margin-right:4px;width:100%}
+.seg label{position:relative}
+.seg input[type=radio],.seg input[type=checkbox]{position:absolute;opacity:0}
+.seg b{display:inline-block;min-height:40px;padding:8px 14px;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;font-weight:600;cursor:pointer;white-space:nowrap}
+.seg input:checked+b{background:#fff;color:var(--court);border-color:#fff}
+.seg input:focus-visible+b{outline:3px solid var(--ball);outline-offset:2px}
+.seg input:disabled+b{opacity:.4;cursor:not-allowed}
+.ctrls{display:grid;gap:12px}
+.cond .sel{display:flex;align-items:center;gap:8px;font-weight:600}
+.cond select{min-height:40px;padding:6px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:#fff;color:#111;font-weight:600}
+.cond select:disabled{opacity:.45}
+.cond select:focus-visible,.cond input:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+</style>
+<header class="band top">
+ <div class="wrap">
+  <div>
+   <h1>Calculadora de cuotas de valor · Tenis</h1>
+   <p>Elo por superficie + modelo de saque y resto punto a punto. Compara con las cuotas de tu casa y te dice dónde hay valor.</p>
+  </div>
+  <div class="ctrls">
+   <div class="seg" role="radiogroup" aria-label="Circuito"><span>Circuito</span>
+    <label><input type="radio" name="tour" value="ATP" id="t-atp"><b>ATP</b></label>
+    <label><input type="radio" name="tour" value="WTA" id="t-wta"><b>WTA</b></label>
+    <label><input type="radio" name="tour" value="CH" id="t-ch"><b>Challenger</b></label>
+    <label><input type="checkbox" id="slam"><b>Grand Slam</b></label>
+    <label><input type="checkbox" id="ng"><b>Next Gen Finals</b></label>
+   </div>
+   <div class="seg" role="radiogroup" aria-label="Superficie"><span>Superficie</span>
+    <label><input type="radio" name="surf" value="hard" id="s-hard"><b>Dura</b></label>
+    <label><input type="radio" name="surf" value="clay" id="s-clay"><b>Tierra</b></label>
+    <label><input type="radio" name="surf" value="grass" id="s-grass"><b>Hierba</b></label>
+    <label><input type="radio" name="surf" value="indoor" id="s-indoor"><b>Pista cubierta</b></label>
+   </div>
+   <div class="seg cond"><span>Condiciones</span>
+    <label class="sel">Velocidad<select id="spd"><option value="">Sin dato (media)</option><option value="-2">Muy lenta</option><option value="-1">Lenta</option><option value="0">Normal</option><option value="1">Rápida</option><option value="2">Muy rápida</option></select></label>
+    <label class="sel">Índice TennisForesight<input id="csi" inputmode="decimal" placeholder="vacío" style="width:5.5em;min-height:40px;padding:6px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:#fff;color:#111;font-weight:600;text-align:center"></label>
+    <label class="sel">Altura<select id="alt"><option value="0">Sin altura</option><option value="0.5">Media (500–1.200 m)</option><option value="1.5">Alta (1.200–2.000 m)</option><option value="2.5">Muy alta (más de 2.000 m)</option></select></label>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font-size:24px;margin:0 0 12px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,7.2em) minmax(0,7.2em);gap:8px 10px;align-items:center}
+.vs .h{font-size:14px;color:var(--mut);font-weight:600}
+.vs label{font-size:15px}
+.vs small,.hint{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.in{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);text-align:right;font-variant-numeric:tabular-nums}
+.in.name{text-align:left;font-weight:600}
+.in:focus{outline:none;border-color:var(--court);box-shadow:0 0 0 3px color-mix(in srgb,var(--court) 30%,transparent)}
+.rng{display:grid;gap:4px;margin-top:16px}
+.rng div{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.rng output{font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--court);min-height:32px}
+.money{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:4px}
+.money label{font-size:15px;display:grid;gap:4px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--court)}.btn.pri{background:var(--court);border-color:var(--court);color:#fff}
+.fig{position:relative;min-height:270px;border-radius:14px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.mix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.mix div{border-top:3px solid var(--line);padding-top:6px}
+.mix div.on{border-color:var(--court)}
+.mix small{display:block;font-size:13px;color:var(--mut)}
+.mix .big{font-size:28px}
+.det{font-size:14px;color:var(--mut);margin:0}
+.sample{font-size:13px;color:var(--mut);margin:0 0 10px}
+.stack-gap{display:grid;gap:20px}
+</style>
+<section class="band">
+ <div class="wrap main">
+  <div class="stack-gap">
+   <div class="card" id="dbcard">
+    <h2>Buscar en nuestro Elo</h2>
+    <p class="hint" id="dbmsg" style="margin-bottom:8px">Cargando la tabla de jugadores…</p>
+    <div class="vs">
+     <span></span><span class="h">Jugador A</span><span class="h">Jugador B</span>
+     <label for="qa">Buscar<small>escribe el apellido</small></label><input class="in name" id="qa" list="dla" autocomplete="off" placeholder="Apellido"><input class="in name" id="qb" list="dlb" autocomplete="off" placeholder="Apellido" aria-label="Buscar B">
+    </div>
+    <datalist id="dla"></datalist><datalist id="dlb"></datalist><datalist id="dlt"></datalist>
+    <div class="vs" style="grid-template-columns:auto 1fr;margin-top:8px">
+     <label for="qt">Torneo<small>para la velocidad de pista</small></label><input class="in name" id="qt" list="dlt" autocomplete="off" placeholder="Ciudad del torneo">
+     <label for="vt">Velocidad del torneo<small>puntos de saque, + rápida · vacío = sin dato</small></label><input class="in" id="vt" inputmode="decimal" placeholder="vacío">
+    </div>
+    <p class="det" id="dbinfo" aria-live="polite" style="margin-top:8px;white-space:pre-line"></p>
+   </div>
+   <div class="card">
+    <h2>Pegar datos de ChatGPT</h2>
+    <label for="paste" class="hint" style="margin-bottom:8px">Pega aquí la respuesta completa y pulsa Rellenar. Revisa después las casillas.</label>
+    <textarea id="paste" rows="5" style="width:100%;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font:15px/1.4 Barlow,sans-serif;resize:vertical"></textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn pri" id="fill" type="button">Rellenar</button><button class="btn" id="clr" type="button">Borrar texto</button></div>
+    <label id="pickw" class="hint" style="display:none;margin-top:10px">Partido a cargar<select id="pick" style="display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px"></select></label>
+    <p class="det" id="pmsg" aria-live="polite" style="margin-top:8px;white-space:pre-line"></p>
+   </div>
+   <div class="card">
+    <h2>Jugadores</h2>
+    <p class="sample">Datos de ejemplo: cámbialos por los del partido. Si un dato no lo tienes, déjalo vacío.</p>
+    <div class="vs">
+     <span></span><span class="h">Jugador A</span><span class="h">Jugador B</span>
+     <label for="na">Nombre</label><input class="in name" id="na"><input class="in name" id="nb" aria-label="Nombre B">
+     <label for="eag">Elo general</label><input class="in" id="eag" inputmode="decimal"><input class="in" id="ebg" inputmode="decimal" aria-label="Elo general B">
+     <label for="eas">Elo de la superficie</label><input class="in" id="eas" inputmode="decimal"><input class="in" id="ebs" inputmode="decimal" aria-label="Elo superficie B">
+     <label for="sa">% puntos ganados al saque<small>últimos 12 meses</small></label><input class="in" id="sa" inputmode="decimal"><input class="in" id="sb" inputmode="decimal" aria-label="% saque B">
+     <label for="ra">% puntos ganados al resto<small>últimos 12 meses</small></label><input class="in" id="ra" inputmode="decimal"><input class="in" id="rb" inputmode="decimal" aria-label="% resto B">
+     <label for="ia">% de esa muestra en ITF<small>M15, M25, W15… (vacío = 0)</small></label><input class="in" id="ia" inputmode="decimal"><input class="in" id="ib" inputmode="decimal" aria-label="% ITF B">
+     <label for="aa">% de esa muestra en ATP/WTA<small>circuito principal (vacío = 0)</small></label><input class="in" id="aa" inputmode="decimal"><input class="in" id="ab" inputmode="decimal" aria-label="% ATP B">
+    </div>
+    <div class="rng"><div><label for="w">Peso del Elo en la mezcla</label><output id="wo"></output></div><input type="range" id="w" min="0" max="100" step="5"><span class="hint">0% = solo saque/resto · 100% = solo Elo</span></div>
+    <div class="rng"><div><label for="ws">Peso del Elo de superficie</label><output id="wso"></output></div><input type="range" id="ws" min="0" max="100" step="5"><span class="hint">Con hElo, cElo o gElo de Tennis Abstract, déjalo al 100%: ya vienen mezclados</span></div>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:15px;cursor:pointer"><input type="checkbox" id="eloca" style="width:22px;height:22px;margin-top:2px;accent-color:var(--court)"><span>Elo de Challenger Analytics<span class="hint">Datos parados desde el 30 de octubre: exige 3 puntos más de valor y deja vacío el Elo de superficie</span></span></label>
+   </div>
+   <div class="card">
+    <h2>Gestión del dinero</h2>
+    <div class="money">
+     <label>Banca (€)<input class="in" id="bank" inputmode="decimal"></label>
+     <label>Fracción de Kelly (%)<input class="in" id="kf" inputmode="decimal"></label>
+     <label>Tope por apuesta (% banca)<input class="in" id="cap" inputmode="decimal"></label>
+     <label>Valor mínimo exigido (%)<input class="in" id="edge" inputmode="decimal"></label>
+    </div>
+    <p class="hint" style="margin-top:10px">Kelly al 25% y tope del 3% es una opción prudente. El valor mínimo sube solo en WTA y Challenger, donde el modelo es menos fiable.</p>
+    <div class="btns"><button class="btn" id="swap" type="button">Intercambiar A y B</button><button class="btn" id="reset" type="button">Volver al ejemplo</button></div>
+   </div>
+  </div>
+
+  <div class="res">
+   <div class="fig" id="courtbox"><svg id="court" role="img" aria-label="Probabilidad de victoria de cada jugador"></svg></div>
+   <div class="mix">
+    <div id="mx-e"><small>Solo Elo</small><span class="big" id="pe">–</span></div>
+    <div id="mx-s"><small>Solo saque/resto</small><span class="big" id="ps">–</span></div>
+    <div class="on"><small>Modelo combinado</small><span class="big" id="pc">–</span></div>
+   </div>
+   <p class="det" id="det"></p>
+   <p class="det" id="warn" style="color:var(--bad);font-weight:600;margin-top:6px"></p>
+  </div>
+ </div>
+</section>
+
+<style>
+.chu{display:none}
+.chu.on{display:block}
+.chu .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+.chu table{min-width:760px;font-size:15px}
+.chu th,.chu td{padding:10px 10px;vertical-align:top;text-align:left}
+.chu td b{display:block;font-size:17px;white-space:nowrap}
+.chu td small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
+.chu tr.no td{color:var(--mut)}
+.chu .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:600;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.chu .tag.ok{background:var(--ball);color:var(--ballink);border-color:transparent}
+.chu .tag.bad{color:var(--bad)}
+</style>
+<section class="band chu" id="chu" style="padding-top:0">
+ <div class="wrap">
+  <h2 style="font-size:clamp(28px,3.6vw,38px);margin:0 0 6px">Chuleta de todos los partidos</h2>
+  <p class="sample">Cuota mínima para apostar en cada opción, con el circuito, la superficie y las condiciones de arriba. Compárala con tu casa: apuesta solo si la cuota es igual o mayor. Para saber cuánto, carga el partido y mete la cuota en Mercados.</p>
+  <div class="scroll"><table><thead><tr><th>Partido</th><th>Datos</th><th>Ganador</th><th>Hándicap juegos (línea justa)</th><th>Total juegos (línea justa)</th></tr></thead><tbody id="chub"></tbody></table></div>
+  <label class="hint" style="display:block;margin:0 0 12px">Torneo (sale en el documento)<input class="in name" id="torneo" placeholder="Ej.: Challenger Monastir 3 · 8 dic 2026" style="display:block;margin-top:4px;max-width:520px"></label>
+  <div class="btns"><button class="btn pri" id="chud" type="button" hidden>Descargar PDF</button><button class="btn" id="chur" type="button">Recalcular chuleta</button><button class="btn" id="chuc" type="button">Copiar chuleta</button><span class="hint" id="chum" aria-live="polite" style="align-self:center"></span></div>
+ </div>
+</section>
+
+<style>
+.mk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.mk{grid-template-columns:minmax(0,1fr)}}
+.mcard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.mhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.mhead h3{margin:0;font-size:22px}
+.mhead label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.mhead .in{width:6.5em}
+.fair{font-size:13px;color:var(--mut);width:100%;margin-top:-4px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 6.4em;gap:6px 12px;padding:12px 16px;border-bottom:1px solid var(--line);align-items:center}
+.side:last-child{border-bottom:0}
+.side .lab{font-weight:600}
+.side .oin{display:grid;gap:2px;font-size:13px;color:var(--mut);text-align:right}
+.nums{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mut)}
+.nums b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.verdict{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;padding:8px 12px;border-radius:8px;background:var(--panel);font-size:15px}
+.verdict.yes{background:var(--ball);color:var(--ballink)}
+.verdict strong{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+@media(max-width:420px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2 style="font-size:clamp(28px,3.6vw,38px);margin:0 0 6px">Mercados</h2>
+  <p class="sample">Copia las cuotas decimales de tu casa en cada lado. Las cuotas que vienen son de ejemplo.</p>
+  <div class="mk" id="mk"></div>
+  <div class="btns"><button class="btn pri" id="copy" type="button">Copiar apuestas con valor</button><span class="hint" id="copied" aria-live="polite" style="align-self:center"></span></div>
+ </div>
+</section>
+
+<style>
+.dist{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.dist{grid-template-columns:minmax(0,1fr)}}
+.bars{display:flex;align-items:flex-end;gap:2px;height:200px;border-bottom:1.5px solid var(--ink);padding-top:10px}
+.bars div{flex:1;background:color-mix(in srgb,var(--mut) 35%,transparent);border-radius:3px 3px 0 0;position:relative}
+.bars div.ov{background:var(--court)}
+.ticks{display:flex;gap:2px;font-size:13px;color:var(--mut)}
+.ticks span{flex:1;text-align:center;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:14px;color:var(--mut);font-weight:600}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap dist">
+  <div>
+   <h2 style="font-size:28px;margin:0 0 4px" id="disth">Total de juegos</h2>
+   <p class="det" id="distsub"></p>
+   <div class="bars" id="bars"></div><div class="ticks" id="ticks"></div>
+   <div class="key"><span><i style="background:var(--court)"></i>Por encima de la línea</span><span><i style="background:color-mix(in srgb,var(--mut) 35%,transparent)"></i>Por debajo</span></div>
+  </div>
+  <div>
+   <h2 style="font-size:28px;margin:0 0 8px">Resultado en sets</h2>
+   <table><thead><tr><th>Resultado</th><th>Prob.</th><th>Cuota justa</th></tr></thead><tbody id="sets"></tbody></table>
+  </div>
+ </div>
+</section>
+
+<style>
+.guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;border-top:1px solid var(--line);padding-top:24px}
+@media(max-width:860px){.guide{grid-template-columns:minmax(0,1fr)}}
+.guide h3{font-size:24px;margin:0 0 8px}
+.guide ol,.guide ul{margin:0;padding-left:1.2em}
+.guide li{margin-bottom:8px}
+.guide dl{margin:0}.guide dt{font-weight:600}.guide dd{margin:0 0 8px;color:var(--mut)}
+.guide a{color:var(--court)}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap guide">
+  <div>
+   <h3>Cómo usarla</h3>
+   <ol>
+    <li>Elige circuito, superficie y si es Grand Slam. En ATP los Grand Slams se juegan al mejor de 5.</li>
+    <li>Mete el Elo de cada jugador: general y de la superficie. Lo tienes en <a href="https://www.tennisabstract.com/" target="_blank" rel="noopener">Tennis Abstract</a>, en las listas de Elo de ATP y WTA.</li>
+    <li>Mete el % de puntos ganados al saque y al resto del último año, mejor en la misma superficie. También sale en la ficha de cada jugador en Tennis Abstract.</li>
+    <li>Si el torneo sale en <a href="https://tennisforesight.com/court-speed" target="_blank" rel="noopener">TennisForesight</a>, pon su índice de velocidad (mejor la cifra ajustada al tiempo de esa semana, si la da). Ya incluye la altura, así que se ignoran los desplegables.</li>
+    <li>Si no hay índice pero conoces la velocidad de la pista o el torneo es en altura, márcalo en Condiciones. Si no, déjalo en "Sin dato": se usa la media de la superficie. Afecta sobre todo al total de juegos.</li>
+    <li>Copia las cuotas de tu casa. Lo que tenga valor se marca en amarillo con la cantidad a apostar.</li>
+   </ol>
+  </div>
+  <div>
+   <h3>Qué significa cada número</h3>
+   <dl>
+    <dt>Prob. modelo</dt><dd>La probabilidad que calcula el modelo.</dd>
+    <dt>Cuota justa</dt><dd>La cuota que haría la apuesta neutra. Si la casa paga más, hay valor.</dd>
+    <dt>Mercado</dt><dd>Lo que piensa la casa, quitando su margen.</dd>
+    <dt>Valor</dt><dd>Lo que ganarías de media por cada euro apostado.</dd>
+    <dt>Cuota mínima</dt><dd>A partir de qué cuota la apuesta cumple tu valor mínimo.</dd>
+   </dl>
+  </div>
+  <div>
+   <h3>Antes de apostar</h3>
+   <ul>
+    <li>El modelo no sabe de lesiones, cansancio, viento ni motivación. Si la diferencia con el mercado es enorme, casi siempre falta algo.</li>
+    <li>En Challenger hay pocos partidos por jugador y los datos son más débiles. Exige más valor.</li>
+    <li>Si falta el Elo de un jugador, deja el Elo vacío y usa solo saque/resto, o al revés.</li>
+    <li>Apunta cada apuesta y la cuota de cierre. Ganar a la cuota de cierre de forma regular es la mejor señal de que el modelo funciona.</li>
+    <li>Ningún modelo asegura ganancias. Apuesta solo lo que puedas permitirte perder.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<script>
+/*MATH*/
+const AVG={ATP:{hard:.64,clay:.62,grass:.67,indoor:.65},WTA:{hard:.56,clay:.55,grass:.58,indoor:.57},CH:{hard:.63,clay:.61,grass:.66,indoor:.64}};
+const hold=(p,noAd)=>{const q=1-p;return p**4*(1+4*q+10*q*q)+20*p**3*q**3*(noAd?p:p*p/(1-2*p*q))};
+const STD={G:6,tbAt:6,noAd:false},NG={G:4,tbAt:3,noAd:true};
+const tbSrv=k=>k===0?0:((((k-1)>>1)%2===0)?1:0);
+function tb(pS,pR,t){const m=new Map();const f=(a,b)=>{if(a>=t&&a-b>=2)return 1;if(b>=t&&b-a>=2)return 0;const k=a+b;const w=tbSrv(k)===0?pS:1-pR;if(a===b&&a>=t-1){const w2=tbSrv(k+1)===0?pS:1-pR;const x=w*w2,y=(1-w)*(1-w2);return x/(x+y)}const key=a*1000+b;if(m.has(key))return m.get(key);const r=w*f(a+1,b)+(1-w)*f(a,b+1);m.set(key,r);return r};return f(0,0)}
+function setDist(pA,pB,F,t,fm=STD){const hA=hold(pA,fm.noAd),hB=hold(pB,fm.noAd),out=[],T=fm.tbAt,G=fm.G;let cur=new Map([['0,0',1]]);
+ for(let n=0;n<2*T+1;n++){const nx=new Map();for(const[k,pr]of cur){const[i,j]=k.split(',').map(Number);
+  if(i===T&&j===T){const tA=F===0?tb(pA,pB,t):1-tb(pB,pA,t);out.push([T+1,T,pr*tA],[T,T+1,pr*(1-tA)]);continue}
+  const sv=n%2===0?F:1-F;const wA=sv===0?hA:1-hB;
+  for(const[a,b,q]of[[i+1,j,wA],[i,j+1,1-wA]]){const p2=pr*q;if((a>=G&&a-b>=2)||(b>=G&&b-a>=2))out.push([a,b,p2]);else{const kk=a+','+b;nx.set(kk,(nx.get(kk)||0)+p2)}}}
+  cur=nx}
+ return out}
+function match(pA,pB,bo5,finT,winOnly,fm=STD){const W=bo5?3:2,cache={};const sd=(F,fin)=>{const k=F+'|'+fin;return cache[k]||(cache[k]=setDist(pA,pB,F,fin?finT:7,fm))};
+ let cur=new Map([['0,0,0,0,0',.5],['0,0,1,0,0',.5]]);const res={win:0,sets:{},diff:{},tot:{}};
+ while(cur.size){const nx=new Map();for(const[k,pr]of cur){const[sa,sb,F,ga,gb]=k.split(',').map(Number);const fin=sa===W-1&&sb===W-1;
+  for(const[a,b,q]of sd(F,fin)){const p2=pr*q,na=sa+(a>b?1:0),nb=sb+(b>a?1:0),g1=winOnly?0:ga+a,g2=winOnly?0:gb+b,nF=(a+b)%2===0?F:1-F;
+   if(na===W||nb===W){if(na===W)res.win+=p2;if(!winOnly){const s=na+'-'+nb;res.sets[s]=(res.sets[s]||0)+p2;const d=g1-g2;res.diff[d]=(res.diff[d]||0)+p2;const tt=g1+g2;res.tot[tt]=(res.tot[tt]||0)+p2}}
+   else{const kk=na+','+nb+','+nF+','+g1+','+g2;nx.set(kk,(nx.get(kk)||0)+p2)}}}
+  cur=nx}
+ return res}
+const cl=x=>Math.min(.97,Math.max(.25,x));
+function model(s){const avg=AVG[s.tour][s.surf],ok=v=>isFinite(v)&&v>0;
+ const statsOK=ok(s.sa)&&ok(s.ra)&&ok(s.sb)&&ok(s.rb);
+ const NORM={hard:105,clay:80,grass:140,indoor:130};const useCsi=isFinite(s.csi)&&s.csi>0;
+ const vtOn=isFinite(s.vt);
+ const adj=vtOn?Math.max(-6,Math.min(6,s.vt))/100:useCsi?Math.max(-4.5,Math.min(4.5,(s.tour==='WTA'?6:9)*Math.log(s.csi/NORM[s.surf])))/100:((isFinite(s.spd)?s.spd:0)+(isFinite(s.alt)?s.alt:0))/100;
+ const lv=(itf,atp)=>(-3*(isFinite(itf)?Math.min(100,Math.max(0,itf)):0)+2*(isFinite(atp)?Math.min(100,Math.max(0,atp)):0))/100/100;
+ const lA=lv(s.ia,s.aa),lB=lv(s.ib,s.ab);
+ const pA0=(statsOK?(s.sa/100+lA)-(s.rb/100+lB)+(1-avg):avg)+adj,pB0=(statsOK?(s.sb/100+lB)-(s.ra/100+lA)+(1-avg):avg)+adj;
+ const elo=(g,f)=>ok(g)&&ok(f)?s.ws/100*f+(1-s.ws/100)*g:ok(g)?g:ok(f)?f:null;
+ const eA=elo(s.eag,s.eas),eB=elo(s.ebg,s.ebs),eloOK=eA!=null&&eB!=null;
+ const pElo=eloOK?1/(1+10**((eB-eA)/400)):null;
+ const pStats=statsOK?match(cl(pA0),cl(pB0),false,7,true).win:null;
+ let w=s.w/100;if(!eloOK)w=0;else if(!statsOK)w=1;
+ const discrep=eloOK&&statsOK&&Math.abs(pElo-pStats)>.15;if(discrep)w=Math.max(w,.8);
+ const target=w*(pElo??0)+(1-w)*(pStats??.5);
+ let lo=-.3,hi=.3;for(let i=0;i<34;i++){const mid=(lo+hi)/2;if(match(cl(pA0+mid),cl(pB0-mid),false,7,true).win<target)lo=mid;else hi=mid}
+ const d=(lo+hi)/2,pA=cl(pA0+d),pB=cl(pB0-d);
+ const ng=!!s.ng&&s.tour==='ATP';
+ const bo5=ng||(s.slam&&s.tour==='ATP'),finT=!ng&&s.slam?10:7;
+ const r=match(pA,pB,bo5,finT,false,ng?NG:STD);
+ return {...r,ng,pA,pB,pElo,pStats,eloOK,statsOK,w,bo5,finT,adj,vtOn,discrep,lA,lB,hA:hold(pA,ng),hB:hold(pB,ng)}}
+/*ENDMATH*/
+{
+const $=id=>document.getElementById(id);
+const MINEDGE={ATP:3,WTA:4,CH:5};
+const DEF={tour:'ATP',surf:'hard',slam:false,na:'Jugador A',nb:'Jugador B',eag:'2050',eas:'2010',ebg:'1930',ebs:'1960',sa:'66.5',ra:'38.5',sb:'63.5',rb:'37',w:50,ws:100,bank:'1000',kf:'25',cap:'3',edge:'3',hsl:'-1.5',hgl:'-2.5',tl:'22.5',o1a:'1.55',o1b:'2.50',o2a:'2.40',o2b:'1.57',o3a:'1.83',o3b:'1.97',o4a:'1.87',o4b:'1.93',spd:'',alt:'0',csi:'',vt:'',ia:'',aa:'',ib:'',ab:''};
+const TXT=['vt','ia','aa','ib','ab','csi','spd','alt','na','nb','eag','eas','ebg','ebs','sa','ra','sb','rb','w','ws','bank','kf','cap','edge','hsl','hgl','tl','o1a','o1b','o2a','o2b','o3a','o3b','o4a','o4b'];
+const MK=[{id:1,t:'Ganador del partido'},{id:2,t:'Hándicap de sets',ln:'hsl'},{id:3,t:'Hándicap de juegos',ln:'hgl'},{id:4,t:'Total de juegos',ln:'tl'}];
+$('mk').innerHTML=MK.map(m=>`<article class="mcard"><div class="mhead"><h3>${m.t}</h3>${m.ln?`<label>${m.id===4?'Línea':'Línea de A'}<input class="in" id="${m.ln}" inputmode="decimal"></label><span class="fair" id="f${m.id}"></span>`:''}</div>${['a','b'].map(x=>`<div class="side"><span class="lab" id="l${m.id}${x}"></span><label class="oin">Cuota casa<input class="in" id="o${m.id}${x}" inputmode="decimal"></label><div class="nums"><span>Prob. modelo<b id="p${m.id}${x}"></b></span><span>Cuota justa<b id="j${m.id}${x}"></b></span><span>Mercado<b id="q${m.id}${x}"></b></span><span>Cuota mínima<b id="n${m.id}${x}"></b></span></div><div class="verdict" id="v${m.id}${x}"></div></div>`).join('')}</article>`).join('');
+const num=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:NaN};
+const pct=(x,d=1)=>isFinite(x)?(x*100).toFixed(d).replace('.',',')+'%':'–';
+const odd=x=>isFinite(x)&&x<1000?x.toFixed(2).replace('.',','):'–';
+const sg=x=>(x>0?'+':x<0?'−':'')+String(Math.abs(x)).replace('.',',');
+const eur=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+let st;
+function load(){let s={};try{s=JSON.parse(localStorage.getItem('tenisValor.v1')||'{}')}catch(e){}apply({...DEF,...s})}
+function apply(s){for(const k of TXT)$(k).value=s[k];document.querySelector(`input[name=tour][value=${s.tour}]`).checked=true;document.querySelector(`input[name=surf][value=${s.surf}]`).checked=true;$('slam').checked=!!s.slam;$('ng').checked=!!s.ng;$('eloca').checked=!!s.eloca}
+function read(){const s={tour:document.querySelector('input[name=tour]:checked').value,surf:document.querySelector('input[name=surf]:checked').value,slam:$('slam').checked,ng:$('ng').checked,eloca:$('eloca').checked};for(const k of TXT)s[k]=$(k).value;return s}
+function save(s){try{localStorage.setItem('tenisValor.v1',JSON.stringify(s))}catch(e){}}
+function sideEval(pw,pp,pl,o,o2,s){const fair=pw>0?(pw+pl)/pw:Infinity;let mk=NaN;if(o>1&&o2>1){mk=(1/o)/((1/o)+(1/o2))}
+ const e=s.edge/100||0,minO=pw>0?1+(e+pl)/pw:Infinity;let ev=NaN,stake=0,yes=false;
+ if(o>1){ev=pw*(o-1)-pl;const b=o-1,f=(b*pw-pl)/(b*(pw+pl));yes=ev>=e&&f>0;if(yes){const bank=s.bank||0;stake=Math.min(bank*(s.kf/100||0)*f,bank*(s.cap/100||0));stake=Math.floor(stake*2)/2}}
+ return{fair,mk,minO,ev,stake,yes}}
+const sum=(dist,fn)=>{let w=0,p=0,l=0;for(const k in dist){const r=fn(+k);if(r>0)w+=dist[k];else if(r===0)p+=dist[k];else l+=dist[k]}return[w,p,l]};
+function fairLine(dist,fn){let best=null;for(let L=-40.5;L<=60.5;L+=1){const[w,,l]=sum(dist,x=>fn(x,L));const g=Math.abs(w-l);if(!best||g<best.g)best={L,g,w}}return best}
+let R=null,S=null;
+function run(){const raw=read();save(raw);
+ const s={...raw};for(const k of TXT)if(k!=='na'&&k!=='nb')s[k]=num(k);s.w=+raw.w;s.ws=+raw.ws;
+ document.documentElement.dataset.surf=s.surf;$('ng').disabled=s.tour!=='ATP';if(s.tour!=='ATP')s.ng=false;
+ $('slam').disabled=s.tour==='CH'||s.ng;if(s.tour==='CH'||s.ng){s.slam=false}
+ if(s.eloca&&isFinite(s.edge))s.edge+=3;
+ const csiOn=(isFinite(s.csi)&&s.csi>0)||isFinite(s.vt);$('spd').disabled=csiOn;$('alt').disabled=csiOn;$('csi').disabled=isFinite(s.vt);
+ $('wo').textContent=s.w+'%';$('wso').textContent=s.ws+'%';
+ const A=raw.na||'Jugador A',B=raw.nb||'Jugador B';
+ const r=model(s);R=r;S={A,B,s};
+ $('pe').textContent=r.pElo!=null?pct(r.pElo,0):'sin datos';$('ps').textContent=r.pStats!=null?pct(r.pStats,0):'sin datos';$('pc').textContent=pct(r.win,1);
+ $('mx-e').classList.toggle('on',r.w>0);$('mx-s').classList.toggle('on',r.w<1);
+ $('det').textContent=`Formato: ${r.ng?'Next Gen: al mejor de 5 sets a 4 juegos, tie-break a 3-3 y sin ventaja (punto decisivo en iguales)':`al mejor de ${r.bo5?5:3} sets${s.slam?', súper tie-break a 10 en el set decisivo':''}`}. ${s.eloca?`Elo de Challenger Analytics: valor mínimo ${String(s.edge).replace('.',',')}%. `:''}Condiciones${isFinite(s.vt)?` (velocidad medida del torneo; índice, velocidad y altura ignorados)`:csiOn?` (índice ${String(s.csi).replace('.',',')}; velocidad y altura ignoradas)`:''}: ${r.adj?`saque ${r.adj>0?'+':'−'}${String(Math.abs(r.adj*100)).replace('.',',')} puntos para los dos`:'media de la superficie'}. Puntos ganados al saque (ajustado): ${A} ${pct(r.pA)} · ${B} ${pct(r.pB)}. Juegos de saque ganados: ${pct(r.hA,0)} y ${pct(r.hB,0)}.${(r.lA||r.lB)?` Ajuste por nivel de rivales: ${A} ${(r.lA*100).toFixed(1).replace('.',',')} y ${B} ${(r.lB*100).toFixed(1).replace('.',',')} puntos.`:''}${(!r.eloOK&&!r.statsOK)?' Faltan datos: el modelo da 50%.':''}`;
+ const hs=s.hsl,hg=s.hgl,tl=s.tl,Wn=r.bo5?3:2;const setD={};for(const k in r.sets){const[a,b]=k.split('-').map(Number);setD[a-b]=(setD[a-b]||0)+r.sets[k]}
+ const M={1:{la:A,lb:B,a:sum(setD,d=>d),b:sum(setD,d=>-d)},
+  2:{la:`${A} ${sg(hs)}`,lb:`${B} ${sg(-hs)}`,a:sum(setD,d=>d+hs),b:sum(setD,d=>-(d+hs))},
+  3:{la:`${A} ${sg(hg)} juegos`,lb:`${B} ${sg(-hg)} juegos`,a:sum(r.diff,d=>d+hg),b:sum(r.diff,d=>-(d+hg))},
+  4:{la:`Más de ${sg(tl).replace('+','')}`,lb:`Menos de ${sg(tl).replace('+','')}`,a:sum(r.tot,t=>t-tl),b:sum(r.tot,t=>tl-t)}};
+ const fl3=fairLine(r.diff,(d,L)=>d+L),fl4=fairLine(r.tot,(t,L)=>t-L);
+ $('f3').textContent=`Línea justa del modelo ≈ ${A} ${sg(fl3.L)}`;$('f4').textContent=`Línea justa del modelo ≈ ${String(fl4.L).replace('.',',')} juegos`;
+ $('f2').textContent=`${A} gana ${r.bo5?'3-0':'2-0'}: ${pct(r.sets[r.bo5?'3-0':'2-0']||0)}`;
+ let warn='',picks=[];
+ for(const m of MK){const d=M[m.id];for(const x of['a','b']){const[pw,pp,pl]=d[x],o=s['o'+m.id+x],o2=s['o'+m.id+(x==='a'?'b':'a')];const e=sideEval(pw,pp,pl,o,o2,s);const lab=d['l'+x];
+  $('l'+m.id+x).textContent=lab;$('p'+m.id+x).textContent=pct(pw)+(pp>.001?` (nulo ${pct(pp,0)})`:'');$('j'+m.id+x).textContent=odd(e.fair);$('q'+m.id+x).textContent=pct(e.mk);$('n'+m.id+x).textContent=odd(e.minO);
+  const v=$('v'+m.id+x);v.className='verdict'+(e.yes?' yes':'');
+  v.innerHTML=!(o>1)?'<span>Pon la cuota de la casa</span>':e.yes?`<strong>Hay valor: ${pct(e.ev)}</strong><span>Apuesta ${eur(e.stake)}</span>`:`<span>Sin valor (${pct(e.ev)})</span>`;
+  if(e.yes)picks.push(`${m.t}: ${lab} @ ${odd(o)} · valor ${pct(e.ev)} · ${eur(e.stake)}`);
+  if(m.id===1&&x==='a'&&isFinite(e.mk)&&Math.abs(pw-e.mk)>.15)warn='Tu modelo se separa más de 15 puntos del mercado en el ganador. Revisa lesiones, retiradas recientes o datos viejos antes de apostar.'}}
+ if(r.discrep)warn=(warn?warn+' ':'')+`Elo (${pct(r.pElo,0)}) y saque/resto (${pct(r.pStats,0)}) se separan más de 15 puntos: el Elo pesa el 80%. Revisa el nivel de los rivales de cada uno.`;
+ if(r.eloOK&&!r.statsOK)warn=(warn?warn+' ':'')+'Sin saque/resto de los dos: fíate solo del ganador. El hándicap de juegos y el total salen de medias del circuito.';
+ $('warn').textContent=warn;S.picks=picks;
+ // distribution
+ const ks=Object.keys(r.tot).map(Number).filter(k=>r.tot[k]>.002).sort((a,b)=>a-b);const mx=Math.max(...ks.map(k=>r.tot[k]));
+ $('bars').innerHTML=ks.map(k=>`<div class="${k>tl?'ov':''}" style="height:${(r.tot[k]/mx*100).toFixed(1)}%" title="${k} juegos: ${pct(r.tot[k])}"></div>`).join('');
+ const every=ks.length>22?3:2;$('ticks').innerHTML=ks.map((k,i)=>`<span>${i%every===0?k:''}</span>`).join('');
+ let mean=0;for(const k in r.tot)mean+=k*r.tot[k];
+ $('distsub').textContent=`Media del modelo: ${mean.toFixed(1).replace('.',',')} juegos. Más de ${String(tl).replace('.',',')}: ${pct(M[4].a[0])}.`;
+ const ord=Object.keys(r.sets).sort((x,y)=>{const[a,b]=x.split('-').map(Number),[c,d]=y.split('-').map(Number);return (d-c)-(b-a)||c-a});
+ $('sets').innerHTML='';for(const k of ord){const tr=document.createElement('tr');const[a,b]=k.split('-').map(Number);const c=[(a>b?A:B)+' '+(a>b?k:b+'-'+a),pct(r.sets[k]),odd(1/r.sets[k])];for(const t of c){const td=document.createElement('td');td.textContent=t;tr.appendChild(td)}$('sets').appendChild(tr)}
+ draw()}
+const svg=$('court');
+function draw(){if(!R)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m=Math.max(10,W*.03),x0=m,y0=m,cw=W-2*m,ch=H-2*m;
+ const al=ch*.11,mid=x0+cw/2,sv=cw/2*.54,big=Math.min(78,cw*.12,ch*.34),sm=W<520?14:17;
+ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ const L=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
+ const fav=R.win>=.5?0:1,bx=fav===0?mid-cw*.06:mid+cw*.06,by=y0+ch*.8;
+ const side=(cx,name,p)=>`<text x="${cx}" y="${y0+ch*.3}" font-size="${sm}" font-weight="600">${esc(name.length>18&&W<520?name.slice(0,16)+'…':name)}</text><text x="${cx}" y="${y0+ch*.3+big*.95}" font-size="${big}" font-family="Barlow Condensed" font-weight="700">${pct(p,0)}</text><text x="${cx}" y="${y0+ch*.3+big*.95+sm*1.6}" font-size="${sm}">cuota justa ${odd(1/p)}</text>`;
+ svg.innerHTML=`<rect x="0" y="0" width="${W}" height="${H}" fill="color-mix(in srgb,var(--court) 82%,#000)"/><rect x="${x0}" y="${y0}" width="${cw}" height="${ch}" fill="var(--court)"/>
+ <g stroke="#fff" stroke-width="2.5" fill="none" opacity=".92"><rect x="${x0}" y="${y0}" width="${cw}" height="${ch}"/>${L(x0,y0+al,x0+cw,y0+al)}${L(x0,y0+ch-al,x0+cw,y0+ch-al)}${L(mid-sv,y0+al,mid-sv,y0+ch-al)}${L(mid+sv,y0+al,mid+sv,y0+ch-al)}${L(mid-sv,y0+ch/2,mid+sv,y0+ch/2)}</g>
+ <rect x="${mid-3}" y="${y0-6}" width="6" height="${ch+12}" fill="#fff"/><rect x="${mid-1}" y="${y0-6}" width="2" height="${ch+12}" fill="rgba(0,0,0,.25)"/>
+ <g fill="#fff" text-anchor="middle" style="paint-order:stroke;stroke:color-mix(in srgb,var(--court) 85%,#000);stroke-width:5px">${side(x0+cw/4,S.A,R.win)}${side(x0+cw*3/4,S.B,1-R.win)}</g>
+ <ellipse cx="${bx+4}" cy="${by+9}" rx="10" ry="3.5" fill="rgba(0,0,0,.28)"/><circle cx="${bx}" cy="${by}" r="9" fill="var(--ball)"/><path d="M${bx-7} ${by-5}q6 5 0 10M${bx+7} ${by-5}q-6 5 0 10" stroke="#fff" stroke-width="1.4" fill="none" opacity=".8"/>`}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(run)};
+
+/* ===== Base de datos propia (Elo y saque/resto desde GitHub) ===== */
+const DB_URL='https://raw.githubusercontent.com/jugandofm-dotcom/tenis-elo/main/datos/';
+const DB={elo:null,sr:null,idx:{hombres:new Map(),mujeres:new Map()}};
+const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const sexoAct=()=>read().tour==='WTA'?'mujeres':'hombres';
+const supAct=()=>({hard:'dura',indoor:'dura',clay:'tierra',grass:'hierba'})[read().surf];
+function dbLista(){const sx=sexoAct();const L=(DB.elo&&DB.elo[sx])||[];const ops=L.slice(0,4000).map(j=>`<option value="${j.nombre} · ${j.elo}${j.provisional==='sí'?' (prov.)':''}">`).join('');$('dla').innerHTML=ops;$('dlb').innerHTML=ops;
+ const T=DB.sr&&DB.sr.torneos?Object.keys(DB.sr.torneos).filter(k=>k.startsWith(sx+'|')).map(k=>k.split('|')[1]):[];$('dlt').innerHTML=[...new Set(T)].sort().map(t=>`<option value="${t}">`).join('')}
+function buscar(q){const sx=sexoAct();const L=(DB.elo&&DB.elo[sx])||[];const n=norm(String(q).split(' · ')[0]);if(!n)return null;
+ return L.find(j=>norm(j.nombre)===n)||L.find(j=>norm(j.nombre).startsWith(n))||L.find(j=>norm(j.nombre).includes(n))||null}
+function rellenar(lado){const j=buscar($(lado==='a'?'qa':'qb').value);if(!j)return;const sx=sexoAct(),sup=supAct(),s=read();
+ const nsup=+j['partidos_'+sup]||0,wsup=.5*Math.min(1,nsup/20),eS=(1-wsup)*(+j.elo)+wsup*(+j['elo_'+sup]);
+ const P=lado==='a'?['na','eag','eas','sa','ra','ia','aa']:['nb','ebg','ebs','sb','rb','ib','ab'];
+ $(P[0]).value=j.nombre;$(P[1]).value=j.elo;$(P[2]).value=Math.round(eS);$(P[5]).value='';$(P[6]).value='';
+ const sr=DB.sr&&DB.sr[sx];let txt=`${j.nombre}: Elo ${j.elo} (${sup} ${Math.round(eS)}), ${j.partidos} partidos${j.provisional==='sí'?' · PROVISIONAL':''}`;
+ if(sr&&sr.jugadores[j.id]){const c=sr.columnas,v=sr.jugadores[j.id],g=k=>v[c.indexOf(k)];const ms=sr.media_superficie[sup]??sr.media_saque;const base=AVG[s.tour][s.surf]*100;
+  $(P[3]).value=(base+(g('saque_'+sup)-ms)).toFixed(1);$(P[4]).value=((100-base)+(g('resto_'+sup)-(100-ms))).toFixed(1);txt+=` · saque ${g('saque_'+sup)}% resto ${g('resto_'+sup)}% en ${sup}`}
+ else{$(P[3]).value='';$(P[4]).value='';txt+=' · sin estadísticas de saque'}
+ if(j.retiradas_recientes)txt+=`\n⚠ Retiradas/walkovers: ${j.retiradas_recientes}`;
+ if(j.ultimo_partido)txt+=` · último partido ${j.ultimo_partido}`;
+ $('ws').value=100;DB['info'+lado]=txt;$('dbinfo').textContent=[DB.infoa,DB.infob].filter(Boolean).join('\n');sched()}
+function torneo(){const sx=sexoAct();const t=$('qt').value.trim();if(!t||!DB.sr)return;const v=DB.sr.torneos[sx+'|'+t];if(v!=null){$('vt').value=String(v);sched()}}
+async function dbCargar(){try{const [e,r]=await Promise.all([fetch(DB_URL+'elo/elo.json',{cache:'no-cache'}).then(x=>x.json()),fetch(DB_URL+'saque_resto/saque_resto.json',{cache:'no-cache'}).then(x=>x.json())]);
+ DB.elo=e;DB.sr=r;dbLista();$('dbmsg').textContent=`Tabla cargada: ${e.hombres.length} jugadores y ${e.mujeres.length} jugadoras. Escribe el apellido y elige.`}
+ catch(err){$('dbmsg').textContent='No se pudo cargar la tabla (¿sin conexión?). Puedes seguir rellenando a mano.'}}
+$('qa').addEventListener('change',()=>rellenar('a'));$('qb').addEventListener('change',()=>rellenar('b'));$('qt').addEventListener('change',torneo);
+document.querySelectorAll('input[name=tour]').forEach(x=>x.addEventListener('change',dbLista));
+dbCargar();
+
+document.addEventListener('input',sched);document.addEventListener('change',e=>{if(e.target.name==='tour')$('edge').value=MINEDGE[e.target.value];sched()});
+$('reset').onclick=()=>{apply(DEF);run()};
+$('swap').onclick=()=>{const s=read();const sw=[['na','nb'],['eag','ebg'],['eas','ebs'],['sa','sb'],['ra','rb'],['o1a','o1b'],['o2a','o2b'],['o3a','o3b']];for(const[a,b]of sw)[s[a],s[b]]=[s[b],s[a]];s.hsl=String(-num('hsl'));s.hgl=String(-num('hgl'));apply(s);run()};
+$('copy').onclick=async()=>{const t=S&&S.picks.length?`${S.A} vs ${S.B}\n`+S.picks.join('\n'):'No hay apuestas con valor ahora mismo.';try{await navigator.clipboard.writeText(t);$('copied').textContent=S.picks.length?`Copiadas ${S.picks.length} apuestas`:'Copiado: sin apuestas con valor'}catch(e){$('copied').textContent='No se pudo copiar desde aquí'}};
+function parseGPT(txt){const t=txt.replace(/\*\*/g,'').replace(/\r/g,'');
+ const iA=t.search(/jugador(a)?\s*a\s*:/i),iB=t.search(/jugador(a)?\s*b\s*:/i);if(iA<0||iB<0)return null;
+ const end=t.slice(iB).search(/\n\s*(fecha|avisos)/i);const secA=t.slice(iA,iB),secB=end>0?t.slice(iB,iB+end):t.slice(iB);
+ const val=(sec,re)=>{const m=sec.match(re);if(!m)return'';const line=m[0];if(/no\s*disponible/i.test(line))return'';const n=line.slice(line.indexOf(':')+1).match(/\d+(?:[.,]\d+)?/);return n?n[0].replace(',','.'):''};
+ const get=sec=>({name:(sec.match(/jugador(?:a)?\s*[ab]\s*:\s*([^\n]+)/i)||[])[1]?.replace(/[*_#]/g,'').trim()||'',
+  eg:val(sec,/elo\s*general[^\n]*/i),es:val(sec,/elo\s*(de\s*la\s*)?superficie[^\n]*/i),spw:val(sec,/spw[^\n]*/i),rpw:val(sec,/rpw[^\n]*/i),
+  n:val(sec,/partidos[^\n]*/i),blend:/\b[hcg]elo\b/i.test((sec.match(/elo\s*(de\s*la\s*)?superficie[^\n]*/i)||[''])[0])});
+ const a=get(secA),b=get(secB);const all=t.toLowerCase();
+ const tour=/challenger/.test(all)?'CH':/\bwta\b/.test(all)?'WTA':/\batp\b/.test(all)?'ATP':null;
+ const sline=(secA+secB).match(/\b([hcg])elo\b/i);let surf=null;if(sline)surf={h:'hard',c:'clay',g:'grass'}[sline[1].toLowerCase()];
+ if(/pista cubierta|indoor/i.test(t))surf='indoor';else if(/tierra|clay/i.test(t))surf='clay';else if(/hierba|grass/i.test(t))surf='grass';
+ return{a,b,tour,surf}}
+function parseTable(txt){const t=txt.replace(/\*\*/g,'').replace(/\r/g,'');const rows=[];let label='';
+ const nd=v=>/no\s*disp|none|^\s*[—–-]\s*$/i.test(v)||!/\d/.test(v)?'':(v.match(/\d+(?:[.,]\d+)?/)||[''])[0].replace(',','.');
+ const pair=c=>{const m=String(c||'').split('/');return m.length===2?[nd(m[0]),nd(m[1])]:null};
+ const TOK='(?:\\d+(?:[.,]\\d+)?%?|no\\s*disp\\.?|none|[—–-])';const RE=new RegExp('^'+TOK+'\\s*\\/\\s*'+TOK+'$','i');
+ for(const line of t.split('\n')){const cells=line.split(/\t|\|/).map(x=>x.trim());
+  const i=cells.findIndex(c=>RE.test(c));
+  if(i<1)continue;const lb=cells.slice(0,i-1).filter(Boolean).join(' ');if(lb)label=lb;
+  const rest=cells.slice(i+2);const niv=(rest.find(c=>/^(itf|ch|atp|wta)$/i.test(c))||'').toUpperCase();const tri=rest.map(c=>c.replace(/%/g,'').match(/^(\d{1,3})\s*\/\s*(\d{1,3})\s*\/\s*(\d{1,3})$/)).find(Boolean);const fu=(rest.find(c=>/^(ta|ca)$/i.test(c))||'').toUpperCase();
+  const e=pair(cells[i]),st=pair(cells[i+1])||['',''];rows.push({label,name:cells[i-1].replace(/[*_#]/g,'').trim(),eg:e[0],es:e[1],spw:st[0],rpw:st[1],n:nd(cells[i+2]||''),blend:true,niv:niv==='WTA'?'ATP':niv,fu,itf:tri?tri[1]:(niv==='ITF'?'100':''),atp:tri?tri[3]:((niv==='ATP'||niv==='WTA')?'100':'')})}
+ const ms=[];for(let k=0;k+1<rows.length;k+=2){const a=rows[k],b=rows[k+1];ms.push({label:a.label||`${a.name} – ${b.name}`,a,b})}
+ const all=t.toLowerCase(),sl=t.match(/\b([hcg])elo\b/i);
+ return{ms,tour:/challenger/.test(all)?'CH':/\bwta\b/.test(all)?'WTA':/\batp\b/.test(all)?'ATP':null,surf:sl?{h:'hard',c:'clay',g:'grass'}[sl[1].toLowerCase()]:null}}
+let TB=null;const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function loadP(p){const msg=$('pmsg');const s=read();const keep=s.tour;
+ if(p.a.name)s.na=p.a.name;if(p.b.name)s.nb=p.b.name;
+ s.eag=p.a.eg;s.eas=p.a.es;s.ebg=p.b.eg;s.ebs=p.b.es;s.sa=p.a.spw;s.ra=p.a.rpw;s.sb=p.b.spw;s.rb=p.b.rpw;
+ const mixedL=false,smallS=[p.a,p.b].some(x=>x.n&&+x.n<15);if(smallS){s.sa=s.ra=s.sb=s.rb=''}
+ s.ia=p.a.itf||'';s.aa=p.a.atp||'';s.ib=p.b.itf||'';s.ab=p.b.atp||'';
+ if(p.a.fu||p.b.fu)s.eloca=(p.a.fu==='CA'||p.b.fu==='CA');
+ if(p.tour)s.tour=p.tour;if(p.surf)s.surf=p.surf;if(p.a.blend||p.b.blend)s.ws=100;
+ if(s.tour!==keep)s.edge=String(MINEDGE[s.tour]);
+ apply(s);run();
+ const w=[];const eloA=p.a.eg||p.a.es,eloB=p.b.eg||p.b.es;
+ if(!!eloA!==!!eloB)w.push('Solo hay Elo de un jugador: el modelo no usará el Elo.');
+ if(!eloA&&!eloB)w.push('Sin Elo: el modelo usa solo saque y resto.');
+ if(mixedL)w.push('Saque/resto de niveles distintos (ITF frente a Challenger/ATP): no se usan.');
+ if(smallS)w.push('Alguna muestra tiene menos de 15 partidos: no se usa el saque/resto.');
+ if(s.eloca)w.push('Elo de Challenger Analytics: se exigen 3 puntos más de valor.');
+ if(!(p.a.spw&&p.a.rpw&&p.b.spw&&p.b.rpw))w.push('Faltan datos de saque o resto: el modelo usa solo Elo.');
+ for(const[x,nm]of[[p.a,s.na],[p.b,s.nb]]){const n=+x.n;if(x.n&&n<15)w.push(`${nm}: muestra de solo ${n} partidos, poco fiable.`);if(n>150)w.push(`${nm}: ${n} partidos en 52 semanas es imposible; revisa sus SPW y RPW.`)}
+ for(const k of['sa','ra','sb','rb']){const v=+s[k];if(s[k]&&(v<20||v>85))w.push('Algún % de saque o resto está fuera de lo normal: revísalo.')}
+ msg.textContent=`Cargado: ${s.na} – ${s.nb}. Revisa los números con Tennis Abstract.`+(w.length?'\n'+[...new Set(w)].join('\n'):'')}
+function parseCond(t){const o={};const tor=t.match(/torneo\s*:\s*([^\n|]+)/i);if(tor)o.torneo=tor[1].replace(/[*_#]/g,'').trim();
+ const c=t.match(/circuito\s*:\s*(atp|wta|challenger)/i);if(c)o.tour={atp:'ATP',wta:'WTA',challenger:'CH'}[c[1].toLowerCase()];
+ const sf=t.match(/superficie\s*:\s*(pista cubierta|cubierta|dura|tierra|hierba)/i);if(sf)o.surf={'pista cubierta':'indoor',cubierta:'indoor',dura:'hard',tierra:'clay',hierba:'grass'}[sf[1].toLowerCase()];
+ const ix=t.match(/[íi]ndice[^:\n]*:\s*([\d]+(?:[.,]\d+)?)/i);if(ix)o.csi=ix[1].replace(',','.');else if(/[íi]ndice[^:\n]*:\s*no\s*disp/i.test(t))o.csi='';
+ return o}
+$('fill').onclick=()=>{const txt=$('paste').value;const msg=$('pmsg');$('pickw').style.display='none';
+ const cd=parseCond(txt);if(cd.tour||cd.surf||cd.csi!==undefined){const s0=read();if(cd.tour){if(cd.tour!==s0.tour)s0.edge=String(MINEDGE[cd.tour]);s0.tour=cd.tour}if(cd.surf)s0.surf=cd.surf;if(cd.csi!==undefined)s0.csi=cd.csi;apply(s0)}if(cd.torneo)$('torneo').value=cd.torneo;
+ const p=parseGPT(txt);if(p){TB=null;$('chu').classList.remove('on');loadP(p);return}
+ const tb=parseTable(txt);
+ if(!tb.ms.length){msg.textContent='No reconozco el formato. Pega la respuesta completa de ChatGPT (bloques "Jugador A:" / "Jugador B:" o una tabla con Elo / hElo).';return}
+ TB=tb;if(tb.ms.length>1){$('pick').innerHTML=tb.ms.map((m,i)=>`<option value="${i}">${esc(m.label)}${m.a.spw&&m.b.spw?' · con saque/resto':m.a.eg&&m.b.eg?' · solo Elo':' · faltan datos'}</option>`).join('');$('pickw').style.display='block'}
+ if(cd.tour)tb.tour=cd.tour;if(cd.surf)tb.surf=cd.surf;loadP({a:tb.ms[0].a,b:tb.ms[0].b,tour:tb.tour,surf:tb.surf});if(tb.ms.length>1)msg.textContent=`Encontrados ${tb.ms.length} partidos. Elige otro en el desplegable. Más abajo tienes la chuleta de todos.\n`+msg.textContent;cuRender()};
+$('pick').onchange=()=>{const m=TB&&TB.ms[+$('pick').value];if(m)loadP({a:m.a,b:m.b,tour:TB.tour,surf:TB.surf})};
+$('clr').onclick=()=>{$('paste').value='';$('pmsg').textContent='';$('pickw').style.display='none';TB=null;$('chu').classList.remove('on')};
+function cuRow(m,base){const s={...base};const a=m.a,b=m.b,n=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:NaN};
+ s.eag=n(a.eg);s.eas=n(a.es);s.ebg=n(b.eg);s.ebs=n(b.es);s.sa=n(a.spw);s.ra=n(a.rpw);s.sb=n(b.spw);s.rb=n(b.rpw);s.ws=100;
+ const mixed=false;s.ia=n(a.itf);s.aa=n(a.atp);s.ib=n(b.itf);s.ab=n(b.atp);
+ const small=[a,b].some(x=>x.n&&+x.n<15);if(small){s.sa=s.ra=s.sb=s.rb=NaN}
+ const ca=a.fu==='CA'||b.fu==='CA';const e=((isFinite(base.edge)?base.edge:MINEDGE[s.tour])+(ca?3:0))/100;
+ const r=model(s);const mo=(w,p,l)=>w>0?1+(e+l)/w:Infinity;
+ const setD={};for(const k in r.sets){const[x,y]=k.split('-').map(Number);setD[x-y]=(setD[x-y]||0)+r.sets[k]}
+ const out={label:m.label,A:a.name,B:b.name,e,ca,mixed,small,eloOK:r.eloOK,statsOK:r.statsOK,pA:r.win,discrep:r.discrep,lv:!!(r.lA||r.lB)};
+ if(!r.eloOK&&!r.statsOK){out.no=true;return out}
+ const wa=sum(setD,d=>d),wb=sum(setD,d=>-d);out.ma=mo(...wa);out.mb=mo(...wb);
+ if(r.statsOK){const h=fairLine(r.diff,(d,L)=>d+L).L,t=fairLine(r.tot,(x,L)=>x-L).L;
+  out.h=h;out.ha=mo(...sum(r.diff,d=>d+h));out.hb=mo(...sum(r.diff,d=>-(d+h)));
+  out.t=t;out.to=mo(...sum(r.tot,x=>x-t));out.tu=mo(...sum(r.tot,x=>t-x))}
+ return out}
+let CU=[];
+function cuRender(){if(!TB||!TB.ms.length){$('chu').classList.remove('on');return}
+ const raw=read();const base={...raw};for(const k of TXT)if(k!=='na'&&k!=='nb')base[k]=num(k);base.w=+raw.w;
+ if(TB.tour)base.tour=TB.tour;if(TB.surf)base.surf=TB.surf;if(base.tour!=='ATP')base.ng=false;if(base.tour==='CH'||base.ng)base.slam=false;
+ CU=TB.ms.map(m=>cuRow(m,base));
+ const tb=$('chub');tb.innerHTML='';
+ for(const c of CU){const tr=document.createElement('tr');if(c.no)tr.className='no';
+  const cell=(main,sub)=>{const td=document.createElement('td');if(main!=null){const b=document.createElement('b');b.textContent=main;td.appendChild(b)}if(sub){for(const x of [].concat(sub)){const sm=document.createElement('small');sm.textContent=x;td.appendChild(sm)}}return td};
+  const t1=cell(c.label);tr.appendChild(t1);
+  const td=document.createElement('td');const tag=document.createElement('span');tag.className='tag'+(c.no?' bad':c.statsOK?' ok':'');
+  tag.textContent=c.no?'No apostar':c.statsOK?'Completo':'Solo ganador';td.appendChild(tag);
+  const notes=[];if(c.mixed)notes.push('Niveles distintos (ITF): sin saque/resto');if(c.small)notes.push('Muestra de menos de 15 partidos');if(c.ca)notes.push('Elo Challenger Analytics: +3% de valor');if(!c.eloOK&&c.statsOK)notes.push('Sin Elo: solo saque/resto');if(c.discrep)notes.push('Elo y saque discrepan: Elo al 80%');if(c.lv)notes.push('Ajustado por nivel de rivales');
+  for(const x of notes){const sm=document.createElement('small');sm.textContent=x;td.appendChild(sm)}tr.appendChild(td);
+  if(c.no){tr.appendChild(cell('—'));tr.appendChild(cell('—'));tr.appendChild(cell('—'))}
+  else{tr.appendChild(cell(null,[`${c.A}: ${pct(c.pA)} · ≥ ${odd(c.ma)}`,`${c.B}: ${pct(1-c.pA)} · ≥ ${odd(c.mb)}`]));
+   if(c.statsOK){tr.appendChild(cell(null,[`${c.A} ${sg(c.h)}: ≥ ${odd(c.ha)}`,`${c.B} ${sg(-c.h)}: ≥ ${odd(c.hb)}`]));
+    const tl=String(c.t).replace('.',',');tr.appendChild(cell(null,[`Más de ${tl}: ≥ ${odd(c.to)}`,`Menos de ${tl}: ≥ ${odd(c.tu)}`]))}
+   else{tr.appendChild(cell('—',['No fiable sin saque/resto']));tr.appendChild(cell('—',['No fiable sin saque/resto']))}}
+  // make first-row values bigger: style ganador lines
+  tb.appendChild(tr)}
+ if(DL)loadJs().catch(()=>{});$('chu').classList.add('on');$('chum').textContent=`${CU.length} partidos · valor mínimo ${Math.round(CU[0].e*100-(CU[0].ca?3:0))}%`}
+$('chur').onclick=cuRender;
+$('chuc').onclick=async()=>{const L=CU.map(c=>c.no?`${c.label}: NO APOSTAR (faltan datos)`:`${c.label}\n  Ganador: ${c.A} ≥ ${odd(c.ma)} | ${c.B} ≥ ${odd(c.mb)}`+(c.statsOK?`\n  Hándicap juegos: ${c.A} ${sg(c.h)} ≥ ${odd(c.ha)} | ${c.B} ${sg(-c.h)} ≥ ${odd(c.hb)}\n  Total ${String(c.t).replace('.',',')}: más ≥ ${odd(c.to)} | menos ≥ ${odd(c.tu)}`:'\n  (solo ganador)'));
+ try{await navigator.clipboard.writeText(L.join('\n'));$('chum').textContent='Chuleta copiada'}catch(e){$('chum').textContent='No se pudo copiar desde aquí'}};
+let DL=null;(async()=>{try{DL=await (window.claude&&window.claude.use?window.claude.use('downloads'):null)}catch(e){DL=null}if(!DL)DL={save:async({filename,data})=>{const u=URL.createObjectURL(data);const x=document.createElement('a');x.href=u;x.download=filename;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};$('chud').hidden=false})();
+let jsL=null;const loadJs=()=>jsL||(jsL=new Promise((res,rej)=>{const add=(u,cb)=>{const x=document.createElement('script');x.src=u;x.onload=cb;x.onerror=()=>{jsL=null;rej(new Error('lib'))};document.head.appendChild(x)};
+ add('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>add('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',res))}));
+const pz=t=>String(t).replace(/≥/g,'>=').replace(/[–−]/g,'-');
+$('chud').onclick=async()=>{if(!CU.length)return;const msg=$('chum');msg.textContent='Preparando el PDF…';
+ try{await loadJs();const{jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const raw=read();const tor=$('torneo').value.trim()||'Torneo';const now=new Date();const f2=n=>String(n).padStart(2,'0');
+  const fecha=`${f2(now.getDate())}/${f2(now.getMonth()+1)}/${now.getFullYear()} ${f2(now.getHours())}:${f2(now.getMinutes())}`;
+  const surfN={hard:'Pista dura',clay:'Tierra',grass:'Hierba',indoor:'Pista cubierta'}[TB&&TB.surf||raw.surf],tourN={ATP:'ATP',WTA:'WTA',CH:'Challenger'}[TB&&TB.tour||raw.tour];
+  const e0=Math.round(CU[0].e*100-(CU[0].ca?3:0));
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(pz(`Cuotas mínimas · ${tor}`),14,16);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);
+  doc.text(pz(`Generado el ${fecha} · ${tourN} · ${surfN} · Índice de velocidad: ${raw.csi||'sin dato'} · Valor mínimo exigido: ${e0}%`),14,23);
+  doc.text('Apuesta solo si la cuota de tu casa es igual o mayor que la cuota mínima. Antes, descarta los jugadores con alerta física ALTA.',14,28);
+  const body=CU.map(c=>{const datos=(c.no?'No apostar':c.statsOK?'Completo':'Solo ganador')+(c.mixed?'\nNiveles distintos (ITF)':'')+(c.small?'\nMuestra < 15 partidos':'')+(c.ca?'\nElo Challenger Analytics (+3%)':'')+(c.discrep?'\nElo y saque discrepan: Elo 80%':'')+(c.lv?'\nAjustado por nivel de rivales':'');
+   if(c.no)return[pz(c.label),datos,'-','-','-'];
+   const g=`${c.A}: ${pct(c.pA)} · mín. ${odd(c.ma)}\n${c.B}: ${pct(1-c.pA)} · mín. ${odd(c.mb)}`;
+   const h=c.statsOK?`${c.A} ${pz(sg(c.h))}: mín. ${odd(c.ha)}\n${c.B} ${pz(sg(-c.h))}: mín. ${odd(c.hb)}`:'No fiable sin saque/resto';
+   const tl=String(c.t).replace('.',',');const t=c.statsOK?`Más de ${tl}: mín. ${odd(c.to)}\nMenos de ${tl}: mín. ${odd(c.tu)}`:'No fiable sin saque/resto';
+   return[pz(c.label),datos,pz(g),pz(h),t]});
+  doc.autoTable({startY:33,head:[['Partido','Datos','Ganador (prob. · cuota mínima)','Hándicap juegos (línea justa)','Total juegos (línea justa)']],body,
+   styles:{font:'helvetica',fontSize:9.5,cellPadding:2.6,valign:'top',lineColor:[220,224,230],lineWidth:.2},headStyles:{fillColor:[37,89,176],textColor:255,fontStyle:'bold'},
+   columnStyles:{0:{cellWidth:48,fontStyle:'bold'},1:{cellWidth:42}},alternateRowStyles:{fillColor:[245,247,250]},
+   didParseCell:d=>{if(d.section==='body'&&CU[d.row.index]&&CU[d.row.index].no)d.cell.styles.textColor=[150,150,150]}});
+  const y=doc.lastAutoTable.finalY+7;doc.setFontSize(9);doc.setTextColor(110);
+  doc.text('Cuotas mínimas calculadas con el modelo Elo + saque/resto. Ningún modelo asegura ganancias: apuesta solo lo que puedas permitirte perder.',14,Math.min(y,200));
+  const name=('Cuotas minimas '+tor.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 ._-]/g,' ').replace(/\s+/g,' ').trim()+' '+now.getFullYear()+'-'+f2(now.getMonth()+1)+'-'+f2(now.getDate())).slice(0,120)+'.pdf';
+  const blob=doc.output('blob');await DL.save({filename:name,data:blob});msg.textContent='PDF guardado'}
+ catch(err){const code=err&&err.code;msg.textContent=code==='declined'?'Descarga cancelada':code==='rate_limited'?'Espera un momento y vuelve a pulsar':code==='host_unavailable'?'Esta app no puede guardar archivos: abre la calculadora en el navegador o en el ordenador':(err&&err.message==='lib')?'No se pudo cargar el generador de PDF: revisa tu conexión':'No se pudo generar el PDF'}};
+load();run();
+}
+</script>
+</body>
+</html>

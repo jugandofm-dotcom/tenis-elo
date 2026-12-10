@@ -16,7 +16,7 @@ TOPE_USD = float(os.environ.get("TOPE_USD", "0.25"))
 CARPETA = Path(__file__).resolve().parent.parent / "datos" / "partidos"
 
 COLUMNAS = [
-    "match_id", "fecha", "tour", "torneo", "pais_torneo", "superficie", "indoor", "estado",
+    "match_id", "fecha", "tour", "torneo", "pais_torneo", "superficie", "indoor", "estado", "ronda",
     "ganador_id", "ganador", "ganador_pais", "ganador_rank",
     "perdedor_id", "perdedor", "perdedor_pais", "perdedor_rank",
     "resultado", "sets_jugados", "juegos_ganador", "juegos_perdedor", "minutos",
@@ -84,7 +84,7 @@ def fila(r):
     if estado == "walkover": res = "W/O"
     return dict(zip(COLUMNAS, [
         r["matchId"], r.get("date"), r.get("tour"), r.get("tournament"), _n(r.get("tournamentCountry")),
-        _n(r.get("surface")), _n(r.get("indoor")), estado,
+        _n(r.get("surface")), _n(r.get("indoor")), estado, _n(r.get("round")),
         _n(pg.get("playerId")), _n(pg.get("name")), _n(pg.get("country")), _n(pg.get("rank")),
         _n(pp.get("playerId")), _n(pp.get("name")), _n(pp.get("country")), _n(pp.get("rank")),
         res, len(sets), jg, jp, _n(r.get("durationMinutes")),
