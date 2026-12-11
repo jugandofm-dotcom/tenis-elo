@@ -174,6 +174,34 @@ function pintar(){
  $('iabtn').onclick=async()=>{const t=textoIA(A,B);try{await navigator.clipboard.writeText(t);$('iamsg').textContent='¡Copiado! Pégalo en ChatGPT o Gemini y hazle tu pregunta al final.'}catch(e){const x=$('iatxt');x.style.display='block';x.value=t;x.select();$('iamsg').textContent='Selecciona todo el texto de abajo y cópialo.'}};
  document.querySelectorAll('[data-graf]').forEach(el=>grafica(el,FICHAS[el.dataset.graf]));
 }
+
+/* ===== Partido anterior: rendimiento, DR y semáforo ===== */
+const METR=[['1.er saque dentro',true,x=>x[S.p1]],['puntos con 1.er saque',true,x=>x[S.w1]],['puntos con 2.º saque',true,x=>x[S.w2]],
+ ['bolas de break salvadas',true,x=>x[S.bpf]?100*x[S.bps]/x[S.bpf]:null],['bolas de break convertidas',true,x=>x[S.bpo]?100*x[S.bpg]/x[S.bpo]:null],
+ ['aces por juego de saque',true,x=>x[S.sg]?x[S.ace]/x[S.sg]:null],['dobles faltas por juego de saque',false,x=>x[S.sg]?x[S.df]/x[S.sg]:null]];
+function anterior(f){
+ const ref=new Date().toISOString().slice(0,10),ps=f.partidos.filter(p=>p[P.estado]!=='walkover');if(!ps.length)return null;
+ const a=ps[0],st=a[P.st],año=ps.filter(p=>dias(p[P.fecha],ref)<=365&&p[P.st]).map(p=>p[P.st]);
+ const med=k=>{const v=año.map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+ const mDR=c=>{const v=ps.filter(c).map(p=>DR(p[P.st])).filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+ const o={a,dias:dias(a[P.fecha],ref),dr:DR(st),fo:[],de:[],dspw:null,drpw:null,
+  drSem:mDR(p=>dias(p[P.fecha],ref)<=7),drTemp:mDR(p=>p[P.fecha].slice(0,4)===ref.slice(0,4)),drHist:mDR(()=>true)};
+ if(st){const ms=med(S.spw),mr=med(S.rpw);if(ms!=null){o.dspw=st[S.spw]-ms;o.drpw=st[S.rpw]-mr}
+  const dv=[];METR.forEach(([n,alto,fn])=>{const v=fn(st),h=año.map(fn).filter(x=>x!=null);if(v==null||h.length<5)return;
+   const m=h.reduce((s,x)=>s+x,0)/h.length,sd=Math.sqrt(h.reduce((s,x)=>s+(x-m)**2,0)/h.length)||1,z=(v-m)/sd*(alto?1:-1);
+   const fm=n.includes('por juego')?y=>n1(y,2):y=>Math.round(y)+'%';dv.push([z,`${n} ${fm(v)} (media ${fm(m)})`])});
+  dv.sort((x,y)=>y[0]-x[0]);o.fo=dv.slice(0,2).filter(x=>x[0]>=.75).map(x=>x[1]);o.de=dv.slice(-2).reverse().filter(x=>x[0]<=-.75).map(x=>x[1])}
+ const pm=a[P.pm];o.etq=pm==null?null:a[P.gana]&&pm<45?['pos','sobre-rindió (ganó sin ser favorito)']:!a[P.gana]&&pm>55?['neg','infra-rindió (perdió siendo favorito)']:['','resultado según lo esperado'];
+ return o}
+function bloqueAnterior(f){
+ const o=anterior(f);if(!o)return '';const a=o.a,tot=o.dspw!=null?o.dspw+o.drpw:null,drc=d=>`<b class="${drCls(d)}">${n1(d,2)}</b>`;
+ return `<div class="card"><h2>Partido anterior <span class="chip">${o.dias===0?"hoy":o.dias===1?"hace 1 día":"hace "+o.dias+" días"}</span></h2>
+  <div style="font-size:14px;line-height:1.6"><b class="${a[P.gana]?'W':'L'}">${a[P.gana]?'Ganó':'Perdió'}</b> vs ${esc(a[P.rival])} (${a[P.relo]??'–'}) · ${esc(a[P.res])}${a[P.estado]==='retirada'?' <b class="neg">RETIRADA</b>':''} · ${esc(a[P.torneo])}${a[P.min]?' · '+Math.round(a[P.min])+' min':''}<br>
+  ${o.etq?`Las casas le daban <b>${a[P.pm]}%</b> → <span class="${o.etq[0]}">${o.etq[1]}</span><br>`:''}
+  ${a[P.st]?`Saque ${n1(a[P.st][S.spw])}% (${o.dspw>0?'+':''}${n1(o.dspw,0)}), resto ${n1(a[P.st][S.rpw])}% (${o.drpw>0?'+':''}${n1(o.drpw,0)}) vs. su media → ${tot>=5?`<span class="pos">jugó por encima de su nivel (${'+'+n1(tot,0)})</span>`:tot<=-5?`<span class="neg">jugó por debajo de su nivel (${n1(tot,0)})</span>`:`nivel normal (${(tot>0?'+':'')+n1(tot,0)})`}<br>
+  <b>DR ${drc(o.dr)}</b> (${o.dr<1?'derrota':o.dr<=1.5?'victoria ajustada':'contundente'})<br>`:'Sin estadísticas de ese partido.<br>'}
+  ${o.fo.length?`🟢 <b>Fortalezas:</b> ${o.fo.map(esc).join('; ')}<br>`:''}${o.de.length?`🔴 <b>Debilidades:</b> ${o.de.map(esc).join('; ')}<br>`:''}
+  DR medio: semana ${drc(o.drSem)} · temporada ${drc(o.drTemp)} · histórico ${drc(o.drHist)}</div></div>`}
 function ficha(f,lado){
  const ix=IDX.por[f.id]||[],es=estado(f),ps=filtrados(f),ult10=resumen(ps.slice(0,10)),ult25=resumen(ps.slice(0,25));
  const corte=new Date(Date.now()-365*864e5).toISOString().slice(0,10),c3=new Date(Date.now()-92*864e5).toISOString().slice(0,10);
@@ -195,6 +223,7 @@ function ficha(f,lado){
  h+=`<div class="card"><h2>Estado y actividad</h2>${es.al.map(a=>`<div class="alerta ${a[0]}">${esc(a[1])}</div>`).join('')}
   <div class="kpis"><div class="kpi"><b>${es.ult7}</b><span>partidos últimos 7 días</span></div><div class="kpi"><b>${n1(es.m7/60)} h</b><span>en pista últimos 7 días</span></div>
   <div class="kpi"><b>${es.ult14}</b><span>partidos últimos 14 días</span></div><div class="kpi"><b>${es.racha}</b><span>racha actual</span></div></div></div>`;
+ h+=bloqueAnterior(f);
  // evolución
  h+=`<div class="card"><h2>Evolución de la valoración de mercado</h2><div data-graf="${f.id}"></div><div class="nota">Cada punto es un partido: la valoración se ajusta a lo que daban las casas (90%) y al resultado (10%). Color por superficie: <span style="color:#1f5f99">●</span> dura <span style="color:#b85c2c">●</span> tierra <span style="color:#3d8a3a">●</span> hierba.</div></div>`;
  // forma
@@ -296,6 +325,7 @@ function textoIA(A,B){
   const o=[];o.push('');o.push('=== '+f.nombre+' ('+f.pais+', ranking '+(f.ranking||'–')+') ===');
   o.push(`Valoración de mercado: ${f.val} (dura ${f.val_dura}, tierra ${f.val_tierra}, hierba ${f.val_hierba}); cambio 30 días ${tendencia(f,30)}, 90 días ${tendencia(f,90)}. Elo clásico ${f.elo}.${f.provisional?' VALORACIÓN PROVISIONAL (pocos partidos).':''} Partidos en la base: ${f.partidos_elo}.`);
   o.push('Estado: '+es.al.map(a=>a[1]).join(' | ')+`. Partidos últimos 7 días: ${es.ult7} (${n1(es.m7/60)} h). Racha: ${es.racha}.`);
+  {const an=anterior(f);if(an){const a=an.a;o.push(`Partido anterior (hace ${an.dias} días): ${a[P.gana]?'ganó':'perdió'} vs ${a[P.rival]} (${a[P.relo]??'–'}) ${a[P.res]} en ${a[P.torneo]}; casas le daban ${a[P.pm]??'–'}%${an.etq?' → '+an.etq[1]:''}; DR ${n1(an.dr,2)}; saque ${an.dspw!=null?(an.dspw>0?'+':'')+n1(an.dspw,0):'–'} y resto ${an.drpw!=null?(an.drpw>0?'+':'')+n1(an.drpw,0):'–'} puntos vs. su media. Fortalezas: ${an.fo.join('; ')||'–'}. Debilidades: ${an.de.join('; ')||'–'}. DR medio semana ${n1(an.drSem,2)}, temporada ${n1(an.drTemp,2)}, histórico ${n1(an.drHist,2)}.`)}}
   o.push('Forma y estadísticas:');
   [['Esta semana',ps.filter(p=>dias(p[P.fecha],ref)<=7)],['Últimos 10',ps.slice(0,10)],['Últimos 3 meses',ps.filter(p=>p[P.fecha]>=c3)],['Temporada '+ref.slice(0,4),ps.filter(p=>p[P.fecha].slice(0,4)===ref.slice(0,4))],['Últimos 12 meses',ps.filter(p=>p[P.fecha]>=sc)],['Histórico desde 2025',ps]].forEach(([t,l])=>o.push(R(t,resumen(l))));
   ['dura','tierra','hierba'].forEach(s=>{const r=resumen(ps.filter(p=>SUPN[p[P.sup]]===s&&p[P.fecha]>=sc));if(r)o.push(R('12 meses en '+s,r))});
