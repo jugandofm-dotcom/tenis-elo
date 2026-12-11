@@ -148,6 +148,29 @@ def match(pA, pB, bo5, finT, win_only=False, fm=STD):
     return res
 
 
+# Variación del "día" de cada jugador: en cada partido uno rinde algo por encima y el otro por debajo de su nivel.
+# Sin ella el modelo da demasiados partidos a 3 sets (50% en partidos igualados frente al ~39% real) y ~2 juegos de más.
+# Calibrado con los partidos de 2026: sigma = 0,045 (puntos de probabilidad de ganar el punto al saque).
+SIGMA_DIA = 0.045
+_GH_X = (-3.7504397177, -2.3667594107, -1.1544053947, 0.0, 1.1544053947, 2.3667594107, 3.7504397177)
+_GH_W = (0.0005482689, 0.030757124, 0.2401231786, 0.4571428571, 0.2401231786, 0.030757124, 0.0005482689)
+
+
+def match_mix(pA, pB, bo5, finT, win_only=False, fm=STD, sigma=None):
+    """Igual que match(), pero promediando sobre la forma del día (mezcla gaussiana)."""
+    sg = SIGMA_DIA if sigma is None else sigma
+    if sg <= 0:
+        return match(pA, pB, bo5, finT, win_only, fm)
+    res = {"win": 0.0, "sets": {}, "diff": {}, "tot": {}}
+    for x, w in zip(_GH_X, _GH_W):
+        r = match(_cl(pA + sg * x), _cl(pB - sg * x), bo5, finT, win_only, fm)
+        res["win"] += w * r["win"]
+        for k in ("sets", "diff", "tot"):
+            for kk, v in r[k].items():
+                res[k][kk] = res[k].get(kk, 0) + w * v
+    return res
+
+
 def _extra(m):
     """+3 puntos de valor exigido si el Elo viene de Challenger Analytics (datos desfasados)."""
     return 0.03 if str(m.get("fuente_elo", "TA")).upper().startswith("CA") else 0.0
@@ -211,20 +234,22 @@ def modelo(m):
     target = w * (p_elo or 0) + (1 - w) * (p_stats if p_stats is not None else .5)
     if m.get("prob_objetivo") is not None:  # probabilidad final fijada desde fuera (análisis de la chuleta)
         target = min(.97, max(.03, m["prob_objetivo"]))
+    ng = bool(m.get("next_gen")) and tour == "ATP"
+    slam = bool(m.get("grand_slam")) and tour != "CH" and not ng
+    bo5 = ng or (slam and tour == "ATP")
+    finT = 10 if (slam and not ng) else 7
+    fm = NG if ng else STD
+    sg = m.get("sigma_dia")
     lo, hi = -.3, .3
-    for _ in range(34):
+    for _ in range(26):
         mid = (lo + hi) / 2
-        if match(_cl(pA0 + mid), _cl(pB0 - mid), False, 7, True)["win"] < target:
+        if match_mix(_cl(pA0 + mid), _cl(pB0 - mid), bo5, finT, True, fm, sg)["win"] < target:
             lo = mid
         else:
             hi = mid
     d = (lo + hi) / 2
     pA, pB = _cl(pA0 + d), _cl(pB0 - d)
-    ng = bool(m.get("next_gen")) and tour == "ATP"
-    slam = bool(m.get("grand_slam")) and tour != "CH" and not ng
-    bo5 = ng or (slam and tour == "ATP")
-    finT = 10 if (slam and not ng) else 7
-    r = match(pA, pB, bo5, finT, False, NG if ng else STD)
+    r = match_mix(pA, pB, bo5, finT, False, fm, sg)
     r.update(pA=pA, pB=pB, p_elo=p_elo, p_stats=p_stats, elo_ok=elo_ok, stats_ok=stats_ok,
              bo5=bo5, ng=ng, adj=adj, tour=tour, nivel_mixto=nivel_mixto, discrep=discrep, lA=lA, lB=lB)
     return r

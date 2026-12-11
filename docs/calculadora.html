@@ -316,6 +316,10 @@ function setDist(pA,pB,F,t,fm=STD){const hA=hold(pA,fm.noAd),hB=hold(pB,fm.noAd)
   for(const[a,b,q]of[[i+1,j,wA],[i,j+1,1-wA]]){const p2=pr*q;if((a>=G&&a-b>=2)||(b>=G&&b-a>=2))out.push([a,b,p2]);else{const kk=a+','+b;nx.set(kk,(nx.get(kk)||0)+p2)}}}
   cur=nx}
  return out}
+/* Forma del día: mezcla gaussiana (sigma 0,045), calibrada con los partidos de 2026 */
+const SIGMA_DIA=.045,GHX=[-3.7504397177,-2.3667594107,-1.1544053947,0,1.1544053947,2.3667594107,3.7504397177],GHW=[.0005482689,.030757124,.2401231786,.4571428571,.2401231786,.030757124,.0005482689];
+function matchMix(pA,pB,bo5,finT,winOnly,fm=STD){const res={win:0,sets:{},diff:{},tot:{}};GHX.forEach((x,i)=>{const w=GHW[i],r=match(cl(pA+SIGMA_DIA*x),cl(pB-SIGMA_DIA*x),bo5,finT,winOnly,fm);res.win+=w*r.win;
+ for(const k of ['sets','diff','tot'])for(const kk in r[k])res[k][kk]=(res[k][kk]||0)+w*r[k][kk]});return res}
 function match(pA,pB,bo5,finT,winOnly,fm=STD){const W=bo5?3:2,cache={};const sd=(F,fin)=>{const k=F+'|'+fin;return cache[k]||(cache[k]=setDist(pA,pB,F,fin?finT:7,fm))};
  let cur=new Map([['0,0,0,0,0',.5],['0,0,1,0,0',.5]]);const res={win:0,sets:{},diff:{},tot:{}};
  while(cur.size){const nx=new Map();for(const[k,pr]of cur){const[sa,sb,F,ga,gb]=k.split(',').map(Number);const fin=sa===W-1&&sb===W-1;
@@ -340,11 +344,11 @@ function model(s){const avg=AVG[s.tour][s.surf],ok=v=>isFinite(v)&&v>0;
  let w=s.w/100;if(!eloOK)w=0;else if(!statsOK)w=1;
  const discrep=eloOK&&statsOK&&Math.abs(pElo-pStats)>.15;if(discrep)w=Math.max(w,.8);
  const target=w*(pElo??0)+(1-w)*(pStats??.5);
- let lo=-.3,hi=.3;for(let i=0;i<34;i++){const mid=(lo+hi)/2;if(match(cl(pA0+mid),cl(pB0-mid),false,7,true).win<target)lo=mid;else hi=mid}
+ let lo=-.3,hi=.3;for(let i=0;i<26;i++){const mid=(lo+hi)/2;if(matchMix(cl(pA0+mid),cl(pB0-mid),false,7,true).win<target)lo=mid;else hi=mid}
  const d=(lo+hi)/2,pA=cl(pA0+d),pB=cl(pB0-d);
  const ng=!!s.ng&&s.tour==='ATP';
  const bo5=ng||(s.slam&&s.tour==='ATP'),finT=!ng&&s.slam?10:7;
- const r=match(pA,pB,bo5,finT,false,ng?NG:STD);
+ const r=matchMix(pA,pB,bo5,finT,false,ng?NG:STD);
  return {...r,ng,pA,pB,pElo,pStats,eloOK,statsOK,w,bo5,finT,adj,vtOn,discrep,lA,lB,hA:hold(pA,ng),hB:hold(pB,ng)}}
 /*ENDMATH*/
 {
