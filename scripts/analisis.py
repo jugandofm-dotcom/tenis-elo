@@ -132,7 +132,7 @@ def analizar(id1, id2, sup, vel, r_modelo=None):
         est = cl((r_modelo["p_stats"] - base) * 100 * 0.25, 3)
         if abs(est) >= 0.5:
             mejor = A if est > 0 else B
-            aj.append((est, f"saque/resto en {sup} favorece a {mejor['nombre']}"))
+            aj.append((est, f"sus números de saque/resto en {sup} dan a {mejor['nombre']} más opciones de las que marca la valoración"))
     # 3. Físico (máx ±8)
     fis = cl(B["pen"] - A["pen"], 8)
     if abs(fis) >= 0.5:
@@ -176,3 +176,145 @@ def analizar(id1, id2, sup, vel, r_modelo=None):
         frases.append(f"Pista {'rápida' if vel > 0 else 'lenta'} ({vel:+.1f}): {'más juegos de saque ganados y tie-breaks' if vel > 0 else 'más breaks y peloteos'}.")
     return {"base": base, "ajustes": aj, "total": total, "final": final, "conf": conf, "rango": rango,
             "A": A, "B": B, "resumen": " ".join(frases)}
+
+
+# ---------------------------------------------------------------------------
+# Lectura del partido: texto en lenguaje natural con lo que dicen los datos
+# ---------------------------------------------------------------------------
+import re as _re
+from collections import Counter as _Counter
+
+
+def _n(x, d=1):
+    return f"{x:.{d}f}".replace(".", ",")
+
+
+def _rep_metricas(lista, clave):
+    """Apartados que se repiten como fortaleza (0) o debilidad (1) en los partidos de la semana."""
+    c = _Counter()
+    for a in lista:
+        for t in a["fd"][clave]:
+            c[t.rsplit(" (media", 1)[0].rsplit(" ", 1)[0]] += 1
+    return [m for m, k in c.items() if k >= 2]
+
+
+def _jugador(nombre, perf, rend, ficha_j):
+    hoy = datetime.now(MADRID).date()
+    frases = []
+    sem = (rend or {}).get("sem")
+    lista = (rend or {}).get("sem_det") or []
+    if sem:
+        txt = f"{nombre} llega con {sem['g']}-{sem['p']} esta semana ({_n(sem['min'] / 60)} h en pista)"
+        if sem["vs"] is not None and sem["vs"] >= 0.5:
+            txt += ", ganando más de lo que esperaban las casas"
+        elif sem["vs"] is not None and sem["vs"] <= -0.5:
+            txt += ", por debajo de lo que esperaban las casas"
+        frases.append(txt + ".")
+        dsem, dhis = (rend.get("dr") or {}).get("semana"), (rend.get("dr") or {}).get("historico")
+        if dsem is not None and dhis:
+            if dsem - dhis >= 0.2:
+                frases.append(f"Está dominando más de lo habitual (DR {_n(dsem, 2)} esta semana frente a {_n(dhis, 2)} de media).")
+            elif dsem - dhis <= -0.2:
+                frases.append(f"Está dominando menos de lo habitual (DR {_n(dsem, 2)} esta semana frente a {_n(dhis, 2)} de media).")
+        fo, de = _rep_metricas(lista, 0), _rep_metricas(lista, 1)
+        if fo:
+            frases.append("Repite como punto fuerte: " + ", ".join(fo) + ".")
+        if de:
+            frases.append("Repite como punto débil: " + ", ".join(de) + ".")
+        ult = lista[0] if lista else None
+        if ult and ult["dspw"] is not None and ult["drpw"] is not None:
+            tot = ult["dspw"] + ult["drpw"]
+            if tot >= 5:
+                frases.append(f"En su último partido jugó por encima de su nivel ({tot:+.0f} puntos entre saque y resto).")
+            elif tot <= -5:
+                frases.append(f"En su último partido jugó por debajo de su nivel ({tot:+.0f} puntos entre saque y resto).")
+        if ult and ult["prob"] is not None:
+            if ult["gana"] and ult["prob"] < 45:
+                frases.append(f"Viene de ganar sin ser favorito (las casas le daban un {ult['prob']}%).")
+            elif not ult["gana"] and ult["prob"] > 55:
+                frases.append(f"Viene de perder siendo favorito ({ult['prob']}%).")
+    else:
+        ant = (rend or {}).get("ant")
+        if ant:
+            d = ant["dias"]
+            frases.append(f"{nombre} no ha jugado en los últimos 7 días (último partido hace {d} días, en {ant['torneo']})"
+                          + ("; puede faltarle ritmo." if d > 28 else "."))
+    # Físico
+    fis = []
+    for m in (rend or {}).get("mto") or []:
+        fis.append(f"🚩 pidió atención médica (MTO) el {m[0][8:10]}/{m[0][5:7]} en {m[1]}" + (f" ({m[4]} en la temporada)" if m[4] else ""))
+    for mot in perf.get("motivos", []):
+        if "MTO" not in mot and "nivel" not in mot:
+            fis.append(mot)
+    largos = [a for a in lista if a["min"] and a["min"] >= 150 and a["dias"] <= 2]
+    if largos:
+        fis.append(f"viene de un partido largo ({int(largos[0]['min'])} min hace {largos[0]['dias']} días)")
+    if fis:
+        frases.append(_re.sub(r"(\d)\.(\d)", r"\1,\2", "Físico: " + "; ".join(fis) + "."))
+    return " ".join(frases)
+
+
+def lectura(an, rA, rB, rf, mk, vel, sup):
+    """Devuelve una lista de párrafos (texto plano) con la lectura del partido."""
+    if not an:
+        return []
+    A, B = an["A"], an["B"]
+    p = []
+    # 1. Nivel
+    dif = A["val_sup"] - B["val_sup"]
+    if abs(dif) < 25:
+        t = f"Nivel muy parejo en {'pista dura cubierta' if sup == 'cubierta' else sup}: {A['nombre']} {A['val_sup']} y {B['nombre']} {B['val_sup']} (el mercado los ve casi al 50%)."
+    else:
+        mej, peo = (A, B) if dif > 0 else (B, A)
+        pb = an["base"] if dif > 0 else 1 - an["base"]
+        t = (f"En {'pista dura cubierta' if sup == 'cubierta' else sup}, {mej['nombre']} ({mej['val_sup']}) está por encima de {peo['nombre']} ({peo['val_sup']}): "
+             f"{abs(dif)} puntos, un {pb:.0%} para {mej['nombre']} según su valoración de mercado.")
+    tend = []
+    for j in (A, B):
+        if j["t30"] is not None and j["t30"] >= 25:
+            tend.append(f"{j['nombre']} viene al alza (+{j['t30']} en 30 días)")
+        elif j["t30"] is not None and j["t30"] <= -25:
+            tend.append(f"{j['nombre']} viene a la baja ({j['t30']} en 30 días)")
+        if j["prov"]:
+            tend.append(f"la valoración de {j['nombre']} es provisional (pocos partidos)")
+    if tend:
+        tt = "; ".join(tend)
+        t += " " + tt[0].upper() + tt[1:] + "."
+    p.append(t)
+    # 2. Cómo llegan
+    for perf, rend in ((A, rA), (B, rB)):
+        txt = _jugador(perf["nombre"], perf, rend, None)
+        if txt:
+            p.append(txt)
+    # 3. Cruce de estilos
+    if rf:
+        t = (f"Al saque, ante este rival, {A['nombre']} ganaría el {rf['pA']:.0%} de los puntos y {B['nombre']} el {rf['pB']:.0%}.")
+        if A.get("saque") is not None and B.get("saque") is not None:
+            sac = A if A["saque"] > B["saque"] else B
+            res = A if (A.get("resto") or 0) > (B.get("resto") or 0) else B
+            if vel is not None and vel >= 1.5:
+                t += f" Pista rápida ({_n(vel)}): favorece al mejor sacador, {sac['nombre']}, y alarga los sets."
+            elif vel is not None and vel <= -1.5:
+                t += f" Pista lenta ({_n(vel)}): favorece al mejor restador, {res['nombre']}, y habrá más breaks."
+        p3 = sum(v for k, v in rf["sets"].items() if k in ("2-1", "1-2", "3-2", "2-3"))
+        t += f" Probabilidad de que se vaya al set decisivo: {p3:.0%}."
+        if mk and mk.get("total"):
+            L, o1, o2, _ = mk["total"]
+            q = (1 / o1) / (1 / o1 + 1 / o2)
+            pm = sum(v for k, v in rf["tot"].items() if k > L)
+            lt = f"{L:g}".replace(".", ",")
+            if pm - q >= 0.06:
+                t += f" Los datos apuntan a algo más de juegos que el mercado (más de {lt}: modelo {pm:.0%} frente a {q:.0%})."
+            elif q - pm >= 0.06:
+                t += f" Los datos apuntan a algo menos de juegos que el mercado (más de {lt}: modelo {pm:.0%} frente a {q:.0%})."
+            else:
+                t += f" En el total, modelo y mercado coinciden (más de {lt}: {pm:.0%} frente a {q:.0%})."
+        p.append(t)
+    # 4. Claves
+    dec = lambda txt: _re.sub(r"(\d)\.(\d)", r"\1,\2", txt)
+    claves = [dec(f"{t[0].upper() + t[1:]} (+{abs(x):.1f} pts para {(A if x > 0 else B)['nombre']})") for x, t in sorted(an["ajustes"], key=lambda z: -abs(z[0]))[:3]]
+    if claves:
+        p.append("Claves: " + " · ".join(claves) + f". Confianza {an['conf']}/5.")
+    else:
+        p.append(f"Claves: sin factores que muevan la balanza; manda la valoración de mercado. Confianza {an['conf']}/5.")
+    return p

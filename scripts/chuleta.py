@@ -362,6 +362,16 @@ def texto_rend(nombre, r):
     return f"<div class='rd'><b>{e(nombre)}</b>: " + " · ".join(partes) + "</div>"
 
 
+def lectura_html(an, rA, rB, rf, mk, vel, sup):
+    try:
+        ps = AN.lectura(an, rA, rB, rf, mk, vel, sup)
+    except Exception as ex:
+        return ""
+    if not ps:
+        return ""
+    return "<div class='lec'><h4>Lectura del partido</h4>" + "".join(f"<p>{html.escape(x)}</p>" for x in ps) + "</div>"
+
+
 def texto_analisis(an):
     if not an:
         return ""
@@ -514,7 +524,7 @@ def generar(filas):
                 f"<span class='ks'><span class='k'><i>Ganador</i>{r_gan}</span>"
                 f"<span class='k'><i>{l_tot}</i>{r_tot}</span>"
                 f"<span class='k'><i>{l_hcp}</i>{r_hcp}</span></span>"
-                f"</summary><div class='det'>{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
+                f"</summary><div class='det'>{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'])}{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
                 f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}{enlace}</div></details>")
         partes.append("</section>")
     cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
@@ -533,7 +543,7 @@ details.pm>summary::-webkit-details-marker{{display:none}}
 details.pm[open]>summary{{border-bottom:1px solid #e3e1da;background:#faf9f6;border-radius:10px 10px 0 0}}
 summary .h{{color:#666}}summary .k i{{display:block;font-style:normal;font-size:11px;color:#888}}summary .k{{font-weight:600;white-space:nowrap}}
 summary .p small{{color:#a1610c;font-size:11px}}
-.det{{padding:8px 12px 12px}}.cjs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}}
+.det{{padding:8px 12px 12px}}.lec{{background:#f6f9f4;border:1px solid #dfe8dc;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:14px;line-height:1.55}}.lec h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.lec p{{margin:4px 0}}.cjs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}}
 .cj{{font-size:13px;line-height:1.6}}.cj h4{{margin:0 0 3px;font-size:13px;color:#1f4d3a}}
 a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:7px 12px;border-radius:8px;text-decoration:none;font-size:13px}}
 .ks{{display:contents}}
