@@ -110,16 +110,18 @@ input[type=range]{width:100%;accent-color:var(--court);min-height:32px}
 <section class="band">
  <div class="wrap main">
   <div class="stack-gap">
+   <style>.qw{position:relative;display:block}.qw input{width:100%}.ql{position:absolute;left:0;right:0;top:100%;z-index:30;background:#fff;border:1px solid #ccc;border-radius:8px;max-height:260px;overflow:auto;display:none;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.ql div{padding:8px 10px;cursor:pointer;font-size:14px;border-bottom:1px solid #eee}.ql div small{color:#777}.ql div:active,.ql div:hover{background:#f0efec}</style>
    <div class="card" id="dbcard">
     <h2>Buscar en nuestra valoración de mercado</h2>
     <p class="hint" id="dbmsg" style="margin-bottom:8px">Cargando la tabla de jugadores…</p>
     <div class="vs">
      <span></span><span class="h">Jugador A</span><span class="h">Jugador B</span>
-     <label for="qa">Buscar<small>escribe el apellido</small></label><input class="in name" id="qa" list="dla" autocomplete="off" placeholder="Apellido"><input class="in name" id="qb" list="dlb" autocomplete="off" placeholder="Apellido" aria-label="Buscar B">
+     <label for="qa">Buscar<small>escribe el apellido</small></label><span class="qw"><input class="in name" id="qa" autocomplete="off" placeholder="Apellido"><div class="ql" id="qla"></div></span><span class="qw"><input class="in name" id="qb" autocomplete="off" placeholder="Apellido" aria-label="Buscar B"><div class="ql" id="qlb"></div></span>
     </div>
     <datalist id="dla"></datalist><datalist id="dlb"></datalist><datalist id="dlt"></datalist>
     <div class="vs" style="grid-template-columns:auto 1fr;margin-top:8px">
-     <label for="qt">Torneo<small>para la velocidad de pista</small></label><input class="in name" id="qt" list="dlt" autocomplete="off" placeholder="Ciudad del torneo">
+     <label for="qt">Torneo<small>para la velocidad de pista</small></label><span class="qw"><input class="in name" id="qt" autocomplete="off" placeholder="Ciudad del torneo"><div class="ql" id="qlt"></div></span>
      <label for="vt">Velocidad del torneo<small>puntos de saque, + rápida · vacío = sin dato</small></label><input class="in" id="vt" inputmode="decimal" placeholder="vacío">
     </div>
     <p class="det" id="dbinfo" aria-live="polite" style="margin-top:8px;white-space:pre-line"></p>
@@ -454,7 +456,18 @@ function torneo(){const sx=sexoAct();const t=$('qt').value.trim();if(!t||!DB.sr)
 async function dbCargar(){try{const [e,r]=await Promise.all([fetch(DB_URL+'elo/elo.json',{cache:'no-cache'}).then(x=>x.json()),fetch(DB_URL+'saque_resto/saque_resto.json',{cache:'no-cache'}).then(x=>x.json())]);
  DB.elo=e;DB.sr=r;dbLista();$('dbmsg').textContent=`Tabla cargada: ${e.hombres.length} jugadores y ${e.mujeres.length} jugadoras. Escribe el apellido y elige.`}
  catch(err){$('dbmsg').textContent='No se pudo cargar la tabla (¿sin conexión?). Puedes seguir rellenando a mano.'}}
-$('qa').addEventListener('change',()=>rellenar('a'));$('qb').addEventListener('change',()=>rellenar('b'));$('qt').addEventListener('change',torneo);
+function desplegable(inp,lst,fuente,alElegir){const I=$(inp),L=$(lst);let res=[];
+ const pinta=()=>{L.innerHTML=res.map((r,i)=>`<div data-i="${i}">${r.t}</div>`).join('');L.style.display=res.length?'block':'none'};
+ I.addEventListener('input',()=>{const q=norm(I.value);res=q.length<2?[]:fuente(q).slice(0,12);pinta()});
+ L.addEventListener('mousedown',e=>{e.preventDefault()});
+ L.addEventListener('click',e=>{const d=e.target.closest('div[data-i]');if(!d)return;const r=res[+d.dataset.i];I.value=r.v;L.style.display='none';alElegir()});
+ I.addEventListener('blur',()=>setTimeout(()=>L.style.display='none',200));
+ I.addEventListener('change',alElegir)}
+const fuenteJug=q=>{const L=(DB.elo&&DB.elo[sexoAct()])||[];return L.filter(j=>norm(j.nombre).includes(q)).sort((a,b)=>(norm(b.nombre).startsWith(q)-norm(a.nombre).startsWith(q))||b.valoracion-a.valoracion)
+ .map(j=>({v:j.nombre,t:`${j.nombre} <small>· ${j.pais} · val. ${j.valoracion}${j.provisional==='sí'?' (prov.)':''}</small>`}))};
+const fuenteTor=q=>{const sx=sexoAct();const T=DB.sr&&DB.sr.torneos?[...new Set(Object.keys(DB.sr.torneos).filter(k=>k.startsWith(sx+'|')).map(k=>k.split('|')[1]))]:[];
+ return T.filter(t=>norm(t).includes(q)).sort().map(t=>({v:t,t:`${t} <small>· velocidad ${DB.sr.torneos[sx+'|'+t]>0?'+':''}${DB.sr.torneos[sx+'|'+t]}</small>`}))};
+desplegable('qa','qla',fuenteJug,()=>rellenar('a'));desplegable('qb','qlb',fuenteJug,()=>rellenar('b'));desplegable('qt','qlt',fuenteTor,torneo);
 document.querySelectorAll('input[name=tour]').forEach(x=>x.addEventListener('change',dbLista));
 dbCargar();
 
