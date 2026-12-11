@@ -174,6 +174,7 @@ function ficha(f,lado){
  const ix=IDX.por[f.id]||[],es=estado(f),ps=filtrados(f),ult10=resumen(ps.slice(0,10)),ult25=resumen(ps.slice(0,25));
  const corte=new Date(Date.now()-365*864e5).toISOString().slice(0,10),c3=new Date(Date.now()-92*864e5).toISOString().slice(0,10);
  const año=resumen(ps.filter(p=>p[P.fecha]>=corte)),tres=resumen(ps.filter(p=>p[P.fecha]>=c3));
+ const ref=new Date().toISOString().slice(0,10),sem7=resumen(ps.filter(p=>dias(p[P.fecha],ref)<=7)),temp=resumen(ps.filter(p=>p[P.fecha].slice(0,4)===ref.slice(0,4))),hist=resumen(ps);
  const es_=eloSup(f),max=Math.max(...Object.values(es_),f.val),min=Math.min(...Object.values(es_),f.val)-150;
  const t30=tendencia(f,30),t90=tendencia(f,90);
  const sr=f.saque_resto,ms=f.media_saque||{};
@@ -196,7 +197,7 @@ function ficha(f,lado){
  const fila=(t,r)=>r?`<tr><td>${t}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pct(r.w/r.n,0)}</td><td class="num">${r.eloR?Math.round(r.eloR):'–'}</td>
    <td class="num ${r.mercN?(r.mercG-r.mercEsp>0?'pos':'neg'):''}">${r.mercN?((r.mercG-r.mercEsp)>0?'+':'')+n1(r.mercG-r.mercEsp):'–'}</td><td class="num ${drCls(r.dr)}">${n1(r.dr,2)}</td><td class="num">${r.min?Math.round(r.min):'–'}</td></tr>`:'';
  h+=`<div class="card"><h2>Forma${EST.sup!=='todas'?' en '+EST.sup:''}</h2><div class="tw"><table><tr><th></th><th class="num">G-P</th><th class="num">% victorias</th><th class="num">Valoración media rivales</th><th class="num">Victorias vs. lo esperado por las casas</th><th class="num">DR medio</th><th class="num">Min/partido</th></tr>
-  ${fila('Últimos 10',ult10)}${fila('Últimos 25',ult25)}${fila('Últimos 3 meses',tres)}${fila('Últimos 12 meses',año)}</table></div>
+  ${fila('Esta semana (7 días)',sem7)}${fila('Últimos 10',ult10)}${fila('Últimos 25',ult25)}${fila('Últimos 3 meses',tres)}${fila('Temporada '+new Date().getFullYear(),temp)}${fila('Últimos 12 meses',año)}${fila('Histórico (desde 2025)',hist)}</table></div>
   <div class="nota">"Victorias vs. lo esperado": victorias reales menos las que esperaban las casas por sus cuotas de cierre. Positivo = está rindiendo por encima de lo que cree el mercado.<br>DR (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: menos de 1 suele perder, 1-1,5 victoria ajustada, más de 1,5 contundente.</div>`;
  // por circuito
  const porT={};ps.filter(p=>p[P.fecha]>=corte).forEach(p=>{(porT[p[P.tour]]=porT[p[P.tour]]||[]).push(p)});
@@ -240,7 +241,10 @@ function comparar(A,B){
   ${fila('Últimos 25: % victorias',rA&&rA.w/rA.n,rB&&rB.w/rB.n,x=>pct(x,0))}
   ${fila('Últimos 25: valoración media rivales',rA&&rA.eloR,rB&&rB.eloR,x=>x?Math.round(x):'–')}
   ${fila('Últimos 25: victorias vs. lo esperado',rA&&rA.mercN?rA.mercG-rA.mercEsp:null,rB&&rB.mercN?rB.mercG-rB.mercEsp:null,x=>x==null?'–':(x>0?'+':'')+n1(x))}
-  ${fila('12 meses: Dominance Ratio medio',yA&&yA.dr,yB&&yB.dr,x=>n1(x,2))}
+  ${(()=>{const ref=new Date().toISOString().slice(0,10),r=(F,c)=>{const x=resumen(filtrados(F).filter(c));return x&&x.dr};
+   return fila('DR medio esta semana',r(A,p=>dias(p[P.fecha],ref)<=7),r(B,p=>dias(p[P.fecha],ref)<=7),x=>n1(x,2))+
+   fila('DR medio temporada',r(A,p=>p[P.fecha].slice(0,4)===ref.slice(0,4)),r(B,p=>p[P.fecha].slice(0,4)===ref.slice(0,4)),x=>n1(x,2))+
+   fila('DR medio histórico (desde 2025)',r(A,()=>true),r(B,()=>true),x=>n1(x,2))})()}
   ${fila('12 meses: puntos ganados al saque',yA&&yA.spw/100,yB&&yB.spw/100,x=>pct(x))}
   ${fila('12 meses: puntos ganados al resto',yA&&yA.rpw/100,yB&&yB.rpw/100,x=>pct(x))}
   ${fila('12 meses: juegos de saque ganados',yA&&yA.hold,yB&&yB.hold,x=>pct(x,0))}

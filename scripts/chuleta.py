@@ -185,7 +185,11 @@ def rendimiento(pid):
              "dias": dias(ant[0]), "dr": dr(st) if st else None,
              "dr_media": sum(dr_año) / len(dr_año) if dr_año else None,
              "fd": fortalezas(st, año) if st else ([], [])}
-    return {"sem": sem, "ant": a}
+    media = lambda l: round(sum(l) / len(l), 2) if l else None
+    drs = lambda cond: media([dr(p[16]) for p in ps if p[16] and dr(p[16]) is not None and cond(p)])
+    medias = {"semana": drs(lambda p: dias(p[0]) <= 7), "temporada": drs(lambda p: p[0][:4] == str(hoy.year)),
+              "historico": drs(lambda p: True)}
+    return {"sem": sem, "ant": a, "dr": medias}
 
 
 def texto_rend(nombre, r):
@@ -225,8 +229,7 @@ def texto_rend(nombre, r):
                     st += f" → nivel normal ({tot:+.0f})"
         if a["dr"] is not None:
             lect = "derrota" if a["dr"] < 1 else "victoria ajustada" if a["dr"] <= 1.5 else "contundente"
-            med = f", su media {a['dr_media']:.2f}" if a["dr_media"] else ""
-            st += f" · <b>DR {a['dr']:.2f}</b> ({lect}{med})"
+            st += f" · <b>DR {a['dr']:.2f}</b> ({lect})"
         fo, de = a["fd"]
         if fo:
             st += " · 🟢 " + "; ".join(e(x) for x in fo)
@@ -236,6 +239,9 @@ def texto_rend(nombre, r):
         mins = f", {int(a['min'])} min" if a["min"] else ""
         val = f" ({a['val_rival']})" if a["val_rival"] else ""
         partes.append(f"anterior (hace {a['dias']} d): {gp} vs {e(a['rival'])}{val} {e(a['res'])}{mins}{ret}{rend}{st}")
+    m = r.get("dr") or {}
+    fmt = lambda v: "–" if v is None else f"<span class='{'neg' if v < 1 else 'pos' if v > 1.5 else ''}'>{v:.2f}</span>"
+    partes.append(f"DR medio: semana {fmt(m.get('semana'))}, temporada {fmt(m.get('temporada'))}, histórico {fmt(m.get('historico'))}")
     return f"<div class='rd'><b>{e(nombre)}</b>: " + " · ".join(partes) + "</div>"
 
 
