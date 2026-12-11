@@ -114,6 +114,7 @@ function buscador(inp,lst,lado){
 function ponerHash(){EST.ctx=null;location.hash=[EST.a,EST.b].filter(Boolean).join(',')}
 async function desdeHash(){
  const [idsTxt,cs,ct,cv,cc]=decodeURIComponent(location.hash.slice(1)).split('|');const ids=(idsTxt||'').split(',').filter(Boolean);EST.a=ids[0]||null;EST.b=ids[1]||null;
+ if(!cs&&EST.ctx)EST.sup='todas';
  EST.ctx=null;
  if(cs){EST.ctx={sup:cs,torneo:ct||'',vel:cv===''||cv==null?null:+cv,circ:cc||''};if(['dura','tierra','hierba'].includes(cs))EST.sup=cs}
  if(EST.a&&IDX.por[EST.a])$('qa').value=IDX.por[EST.a][1];if(EST.b&&IDX.por[EST.b])$('qb').value=IDX.por[EST.b][1];
