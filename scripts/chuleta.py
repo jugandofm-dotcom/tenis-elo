@@ -192,7 +192,8 @@ def analizar(partidos, idx, sr):
             rfin = modelo.modelo(m)
         except Exception:
             rfin = None
-        filas.append({"rfin": rfin, "mk": LINEAS.get(r.get("matchId"), {}), "an": an, "r": r, "c": c, "hora": hora, "torneo": torneo, "circ": NOMBRE_CIRC[r["tour"]], "sup": sup,
+        sup_txt = "cubierta" if superficie_calc == "indoor" else sup
+        filas.append({"sup_txt": sup_txt, "rfin": rfin, "mk": LINEAS.get(r.get("matchId"), {}), "an": an, "r": r, "c": c, "hora": hora, "torneo": torneo, "circ": NOMBRE_CIRC[r["tour"]], "sup": sup,
                       "vel": vel, "A": A, "B": B, "avisos": avA + avB + c.get("avisos", [])})
     filas.sort(key=lambda f: (f["r"].get("startTime") or "", f["circ"], f["torneo"]))
     return filas
@@ -408,7 +409,7 @@ def generar(filas):
                      "handicap_justo_A": f"{hj:+g}" if hj is not None else "", "min_hcp_A": cuota(hA), "min_hcp_B": cuota(hB),
                      "total_justo": f"{tj:g}" if tj is not None else "", "min_mas": cuota(tm), "min_menos": cuota(tn),
                      "avisos": " | ".join(f["avisos"])})
-        clave = (f["hora"][:5], f["circ"], f["torneo"], f["sup"], f["vel"])
+        clave = (f["hora"][:5], f["circ"], f["torneo"], "dura (cubierta)" if f.get("sup_txt") == "cubierta" else f["sup"], f["vel"])
         bloques.setdefault(clave, []).append((f, gA, gB, hj, hA, hB, tj, tm, tn, pA))
     with open(RAIZ / "datos" / "chuletas" / f"{hoy:%Y-%m-%d}.csv", "w", newline="", encoding="utf-8") as fh:
         if csvf:
@@ -459,7 +460,7 @@ def generar(filas):
             id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
             texto = e(" ".join([f["A"]["nombre"], f["B"]["nombre"], f["torneo"], f["circ"]]).lower())
             partes.append(f"<tr class='pt' data-t='{texto}'><td>{e(f['hora'][6:])}</td><td><b>{e(f['A']['nombre'])}</b> vs <b>{e(f['B']['nombre'])}</b> "
-                          f"<a href='jugadores.html#{e(id1)},{e(id2)}|{quote(f['sup'])}|{quote(f['torneo'])}|{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>ver fichas</a>{av}</td>"
+                          f"<a href='jugadores.html#{e(id1)},{e(id2)}|{quote(f.get('sup_txt') or f['sup'])}|{quote(f['torneo'])}|{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>ver fichas</a>{av}</td>"
                           f"<td>{prob}{vex}</td><td class='cu'>{gan}</td><td class='cu'>{hjt}</td><td class='cu'>{tjt}</td></tr>")
         partes.append("</table></div></section>")
     cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"

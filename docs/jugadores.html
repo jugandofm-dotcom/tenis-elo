@@ -117,7 +117,7 @@ async function desdeHash(){
  const [idsTxt,cs,ct,cv,cc]=decodeURIComponent(location.hash.slice(1)).split('|');const ids=(idsTxt||'').split(',').filter(Boolean);EST.a=ids[0]||null;EST.b=ids[1]||null;
  if(!cs&&EST.ctx)EST.sup='todas';
  EST.ctx=null;
- if(cs){EST.ctx={sup:cs,torneo:ct||'',vel:cv===''||cv==null?null:+cv,circ:cc||''};if(['dura','tierra','hierba'].includes(cs))EST.sup=cs}
+ if(cs){EST.ctx={sup:cs,torneo:ct||'',vel:cv===''||cv==null?null:+cv,circ:cc||''};if(['dura','cubierta','tierra','hierba'].includes(cs))EST.sup=cs}
  if(EST.a&&IDX.por[EST.a])$('qa').value=IDX.por[EST.a][1];if(EST.b&&IDX.por[EST.b])$('qb').value=IDX.por[EST.b][1];
  if(!EST.a){return}
  $('main').innerHTML='<p class="vacio">Cargando ficha…</p>';
@@ -128,7 +128,8 @@ async function cargar(id){if(FICHAS[id])return FICHAS[id];const r=await fetch(`j
 
 /* ===== cálculos ===== */
 function hoy(){return document.lastModifiedDate||new Date()}
-function filtrados(f){return f.partidos.filter(p=>EST.sup==='todas'||SUPN[p[P.sup]]===EST.sup)}
+const SK=x=>x==='cubierta'?'dura':x;
+function filtrados(f){return f.partidos.filter(p=>EST.sup==='todas'||(EST.sup==='cubierta'?(SUPN[p[P.sup]]==='dura'&&p[P.indoor]==='True'):SUPN[p[P.sup]]===EST.sup))}
 function resumen(ps){
  const c=ps.filter(p=>p[P.estado]!=='walkover');const n=c.length;if(!n)return null;
  const w=c.filter(p=>p[P.gana]).length;
@@ -170,7 +171,7 @@ function tendencia(f,d){const h=f.elo_hist;if(!h.length)return null;const lim=ne
 /* ===== pintar ===== */
 function pintar(){
  const A=FICHAS[EST.a],B=EST.b?FICHAS[EST.b]:null;
- const fil=`<div class="ia"><button id="iabtn">📋 Copiar para IA (ChatGPT, Gemini…)</button><span class="sub" id="iamsg">Copia todos los datos de ${B?'los dos jugadores':'este jugador'} con su explicación, para pegarlos en una IA gratuita.</span><textarea id="iatxt" readonly></textarea></div><div class="filtros">${['todas','dura','tierra','hierba'].map(s=>`<button data-s="${s}" class="${EST.sup===s?'on':''}">${s==='todas'?'Todas las superficies':s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`;
+ const fil=`<div class="ia"><button id="iabtn">📋 Copiar para IA (ChatGPT, Gemini…)</button><span class="sub" id="iamsg">Copia todos los datos de ${B?'los dos jugadores':'este jugador'} con su explicación, para pegarlos en una IA gratuita.</span><textarea id="iatxt" readonly></textarea></div><div class="filtros">${['todas','dura','cubierta','tierra','hierba'].map(s=>`<button data-s="${s}" class="${EST.sup===s?'on':''}">${s==='todas'?'Todas las superficies':s==='cubierta'?'Dura cubierta':s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`;
  let h=fil;
  if(B){h+=comparar(A,B)}
  h+=`<div class="cols ${B?'dos':''}">${[A,B].filter(Boolean).map((f,i)=>`<div>${ficha(f,B?(i?'B':'A'):'')}</div>`).join('')}</div>`;
@@ -267,7 +268,7 @@ function comparar(A,B){
  const c3=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
  const yA=resumen(filtrados(A).filter(p=>p[P.fecha]>=c3)),yB=resumen(filtrados(B).filter(p=>p[P.fecha]>=c3));
  const sup=EST.sup==='todas'?null:EST.sup;
- const eA=sup?A['val_'+sup]:A.val,eB=sup?B['val_'+sup]:B.val,p=1/(1+Math.pow(10,(eB-eA)/400));
+ const eA=sup?A['val_'+SK(sup)]:A.val,eB=sup?B['val_'+SK(sup)]:B.val,p=1/(1+Math.pow(10,(eB-eA)/400));
  const h2h=A.partidos.filter(x=>x[P.rid]===B.id);
  const fila=(t,a,b,fmt,mayorMejor=true)=>{const ok=a!=null&&b!=null&&mayorMejor!==null,ma=ok&&(mayorMejor?a>b:a<b),mb=ok&&(mayorMejor?b>a:b<a);return `<tr><td>${t}</td><td class="num ${ma?'mejor':''}" style="color:var(--A)">${fmt(a)}</td><td class="num ${mb?'mejor':''}" style="color:var(--B)">${fmt(b)}</td></tr>`};
  const sA=estado(A),sB=estado(B);
@@ -289,8 +290,8 @@ function comparar(A,B){
   ${fila('12 meses: puntos ganados al resto',yA&&yA.rpw/100,yB&&yB.rpw/100,x=>pct(x))}
   ${fila('12 meses: juegos de saque ganados',yA&&yA.hold,yB&&yB.hold,x=>pct(x,0))}
   ${fila('12 meses: breaks por juego al resto',yA&&yA.brk,yB&&yB.brk,x=>pct(x,0))}
-  ${fila('Saque corregido por rival'+(sup?' ('+sup+')':''),A.saque_resto&&A.saque_resto[sup?'saque_'+sup:'saque'],B.saque_resto&&B.saque_resto[sup?'saque_'+sup:'saque'],x=>x==null?'–':n1(x)+'%')}
-  ${fila('Resto corregido por rival'+(sup?' ('+sup+')':''),A.saque_resto&&A.saque_resto[sup?'resto_'+sup:'resto'],B.saque_resto&&B.saque_resto[sup?'resto_'+sup:'resto'],x=>x==null?'–':n1(x)+'%')}
+  ${fila('Saque corregido por rival'+(sup?' ('+sup+')':''),A.saque_resto&&A.saque_resto[sup?'saque_'+SK(sup):'saque'],B.saque_resto&&B.saque_resto[sup?'saque_'+SK(sup):'saque'],x=>x==null?'–':n1(x)+'%')}
+  ${fila('Resto corregido por rival'+(sup?' ('+sup+')':''),A.saque_resto&&A.saque_resto[sup?'resto_'+SK(sup):'resto'],B.saque_resto&&B.saque_resto[sup?'resto_'+SK(sup):'resto'],x=>x==null?'–':n1(x)+'%')}
   ${fila('Días desde el último partido',sA.d,sB.d,x=>x??'–',null)}
   ${fila('Partidos últimos 7 días',sA.ult7,sB.ult7,x=>x,null)}
   ${fila('Horas en pista últimos 7 días',sA.m7/60,sB.m7/60,x=>n1(x),null)}
@@ -349,7 +350,7 @@ function textoIA(A,B){
   const h=A.partidos.filter(x=>x[P.rid]===B.id);L.push('');L.push('=== CARA A CARA (desde 2025) ===');
   L.push(h.length?h.map(x=>`  ${x[P.fecha]} ${x[P.torneo]} (${SUPN[x[P.sup]]||''}): ganó ${x[P.gana]?A.nombre:B.nombre} ${x[P.res]}`).join('\n'):'  Sin enfrentamientos.');
   const p=1/(1+Math.pow(10,(B.val-A.val)/400));L.push(`Probabilidad según valoración de mercado general: ${A.nombre} ${pct(p,0)} - ${B.nombre} ${pct(1-p,0)}.`);
-  if(sup){const ps2=1/(1+Math.pow(10,(B['val_'+sup]-A['val_'+sup])/400));L.push(`Probabilidad según valoración de mercado en ${sup}: ${A.nombre} ${pct(ps2,0)} - ${B.nombre} ${pct(1-ps2,0)}.`)}}
+  if(sup){const ps2=1/(1+Math.pow(10,(B['val_'+SK(sup)]-A['val_'+SK(sup)])/400));L.push(`Probabilidad según valoración de mercado en ${sup}: ${A.nombre} ${pct(ps2,0)} - ${B.nombre} ${pct(1-ps2,0)}.`)}}
  L.push('');L.push('MI PREGUNTA: ');
  return L.join('\n');
 }
