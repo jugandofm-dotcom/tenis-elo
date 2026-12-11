@@ -75,7 +75,7 @@ svg text{font-family:inherit}
 
 <script>
 const $=id=>document.getElementById(id);
-const IDX={lista:[],por:{}}, FICHAS={}, EST={a:null,b:null,sup:'todas'};
+const IDX={lista:[],por:{}}, FICHAS={}, EST={a:null,b:null,sup:'todas',ctx:null};
 const SUPN={hard:'dura',clay:'tierra',grass:'hierba',carpet:'dura'};
 const TOURN={atp:'ATP','challenger-men':'Challenger',wta:'WTA','challenger-women':'WTA 125'};
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -111,9 +111,11 @@ function buscador(inp,lst,lado){
  function elegir(j){I.value=j[1];L.style.display='none';EST[lado]=j[0];if(lado==='b'&&!I.value)EST.b=null;ponerHash()}
  I.addEventListener('change',()=>{if(!I.value.trim()){EST[lado]=null;ponerHash()}});
 }
-function ponerHash(){location.hash=[EST.a,EST.b].filter(Boolean).join(',')}
+function ponerHash(){EST.ctx=null;location.hash=[EST.a,EST.b].filter(Boolean).join(',')}
 async function desdeHash(){
- const ids=location.hash.slice(1).split(',').filter(Boolean);EST.a=ids[0]||null;EST.b=ids[1]||null;
+ const [idsTxt,cs,ct,cv,cc]=decodeURIComponent(location.hash.slice(1)).split('|');const ids=(idsTxt||'').split(',').filter(Boolean);EST.a=ids[0]||null;EST.b=ids[1]||null;
+ EST.ctx=null;
+ if(cs){EST.ctx={sup:cs,torneo:ct||'',vel:cv===''||cv==null?null:+cv,circ:cc||''};if(['dura','tierra','hierba'].includes(cs))EST.sup=cs}
  if(EST.a&&IDX.por[EST.a])$('qa').value=IDX.por[EST.a][1];if(EST.b&&IDX.por[EST.b])$('qb').value=IDX.por[EST.b][1];
  if(!EST.a){return}
  $('main').innerHTML='<p class="vacio">Cargando ficha…</p>';
@@ -311,8 +313,12 @@ function grafica(el,f){
 /* ===== Texto para IA ===== */
 function textoIA(A,B){
  const ref=new Date().toISOString().slice(0,10),L=[];
+ let sup=EST.sup!=='todas'?EST.sup:null,ctx=EST.ctx,tor=ctx&&ctx.torneo,vel=ctx?ctx.vel:null;
+ if(!tor&&B){const ta=A.partidos.find(p=>dias(p[P.fecha],ref)<=7),tb=B.partidos.find(p=>dias(p[P.fecha],ref)<=7);
+  if(ta&&tb&&ta[P.torneo]===tb[P.torneo]){tor=ta[P.torneo]+' (probable: ambos lo están jugando esta semana)';vel=ta[P.vel];if(!sup)sup=SUPN[ta[P.sup]]}}
+ const ctxTxt=`PARTIDO A ANALIZAR: ${B?A.nombre+' vs '+B.nombre:A.nombre} — Torneo: ${tor||'no consta'}${ctx&&ctx.circ?' ('+ctx.circ+')':''}. Superficie: ${sup||'no consta'}. Velocidad de la pista: ${vel!=null?n1(vel)+' puntos':'no consta'}.`;
  L.push('Eres un analista de tenis. Te paso datos objetivos de '+(B?'dos jugadores que se enfrentan':'un jugador')+', sacados de una base propia con todos los partidos de ATP, Challenger, WTA y WTA 125 desde enero de 2025 (fuente: Flashscore). Interprétalos para ayudarme a entender el partido: nivel, forma, estado físico, estilo (saque/resto) y qué puede pasar. Sé concreto, apóyate en los números, señala dudas y no inventes datos que no estén aquí.');
- L.push('');L.push('GLOSARIO:');
+ L.push('');L.push(ctxTxt);L.push('');L.push('GLOSARIO:');
  L.push('- Valoración de mercado: nivel del jugador construido con lo que daban las casas de apuestas en cada partido (90%) y el resultado (10%). La diferencia entre dos jugadores equivale a una probabilidad: 100 puntos ≈ 64%, 200 ≈ 76%, 400 ≈ 91%. Hay una general y una por superficie.');
  L.push('- Elo clásico: nivel calculado solo con resultados (secundario).');
  L.push('- Victorias vs. lo esperado: victorias reales menos las que esperaban las casas por sus cuotas. Positivo = rinde por encima de lo que cree el mercado.');
@@ -336,7 +342,8 @@ function textoIA(A,B){
  L.push(...bloque(A));if(B){L.push(...bloque(B));
   const h=A.partidos.filter(x=>x[P.rid]===B.id);L.push('');L.push('=== CARA A CARA (desde 2025) ===');
   L.push(h.length?h.map(x=>`  ${x[P.fecha]} ${x[P.torneo]} (${SUPN[x[P.sup]]||''}): ganó ${x[P.gana]?A.nombre:B.nombre} ${x[P.res]}`).join('\n'):'  Sin enfrentamientos.');
-  const p=1/(1+Math.pow(10,(B.val-A.val)/400));L.push(`Probabilidad según valoración de mercado general: ${A.nombre} ${pct(p,0)} - ${B.nombre} ${pct(1-p,0)} (ajusta por superficie con las valoraciones de cada una).`)}
+  const p=1/(1+Math.pow(10,(B.val-A.val)/400));L.push(`Probabilidad según valoración de mercado general: ${A.nombre} ${pct(p,0)} - ${B.nombre} ${pct(1-p,0)}.`);
+  if(sup){const ps2=1/(1+Math.pow(10,(B['val_'+sup]-A['val_'+sup])/400));L.push(`Probabilidad según valoración de mercado en ${sup}: ${A.nombre} ${pct(ps2,0)} - ${B.nombre} ${pct(1-ps2,0)}.`)}}
  L.push('');L.push('MI PREGUNTA: ');
  return L.join('\n');
 }

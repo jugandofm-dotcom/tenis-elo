@@ -7,6 +7,7 @@ Genera docs/index.html (la página que se ve en el móvil) y datos/chuletas/AAAA
 Uso: APIFY_TOKEN=... python scripts/chuleta.py      |   python scripts/chuleta.py --archivo programados.json
 """
 import csv, html, json, os, sys, urllib.request
+from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -298,7 +299,7 @@ def generar(filas):
             tjt = f"{tj:g} · {cuota(tm)} / {cuota(tn)}" if tj is not None else "–"
             id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
             partes.append(f"<tr><td>{e(f['hora'][6:])}</td><td><b>{e(f['A']['nombre'])}</b> vs <b>{e(f['B']['nombre'])}</b> "
-                          f"<a href='jugadores.html#{e(id1)},{e(id2)}'>ver fichas</a>{av}</td>"
+                          f"<a href='jugadores.html#{e(id1)},{e(id2)}|{quote(f['sup'])}|{quote(f['torneo'])}|{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>ver fichas</a>{av}</td>"
                           f"<td>{prob}</td><td>{cuota(gA)} / {cuota(gB)}</td><td>{e(hjt)}</td><td>{e(tjt)}</td></tr>")
         partes.append("</table></div>")
     cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
