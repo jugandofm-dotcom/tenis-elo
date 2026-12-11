@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import modelo
+import analisis as AN
 
 RAIZ = Path(__file__).resolve().parent.parent
 TOURS = ["atp", "wta", "challenger-men", "challenger-women"]
@@ -99,12 +100,17 @@ def analizar(partidos, idx, sr):
             m["velocidad_torneo"] = vel
         try:
             c = modelo.chuleta(m, valor_min=VALOR_MIN[r["tour"]])
+            rm = modelo.modelo(m)
         except Exception as e:  # datos raros: se marca y se sigue
             c = {"prob_A": None, "filas": [], "avisos": [f"Error del modelo: {e}"], "linea_justa_handicap": None, "linea_justa_total": None}
         hora = ""
         if r.get("startTime"):
             hora = datetime.fromisoformat(r["startTime"].replace("Z", "+00:00")).astimezone(MADRID).strftime("%d/%m %H:%M")
-        filas.append({"r": r, "c": c, "hora": hora, "torneo": torneo, "circ": NOMBRE_CIRC[r["tour"]], "sup": sup,
+        try:
+            an = AN.analizar(p1["playerId"], p2["playerId"], sup, vel, rm)
+        except Exception:
+            an = None
+        filas.append({"an": an, "r": r, "c": c, "hora": hora, "torneo": torneo, "circ": NOMBRE_CIRC[r["tour"]], "sup": sup,
                       "vel": vel, "A": A, "B": B, "avisos": avA + avB + c.get("avisos", [])})
     filas.sort(key=lambda f: (f["r"].get("startTime") or "", f["circ"], f["torneo"]))
     return filas
@@ -246,6 +252,23 @@ def texto_rend(nombre, r):
     return f"<div class='rd'><b>{e(nombre)}</b>: " + " · ".join(partes) + "</div>"
 
 
+def texto_analisis(an):
+    if not an:
+        return ""
+    e = html.escape
+    A, B = an["A"]["nombre"], an["B"]["nombre"]
+    fmt = lambda p: f"{p:.0%}"
+    cj = lambda p: f"{1 / p:.2f}".replace(".", ",")
+    aj = "".join(f"<li>{x:+.1f} pts para {e(A)}: {e(t)}</li>" for x, t in an["ajustes"]) or "<li>sin ajustes</li>"
+    rango = f" · Juegos: {an['rango'][0]}-{an['rango'][2]} (mediana {an['rango'][1]})" if an["rango"] and None not in an["rango"] else ""
+    estrellas = "★" * an["conf"] + "☆" * (5 - an["conf"])
+    return (f"<details class='an'><summary><b>Análisis:</b> {e(A)} <b>{fmt(an['final'])}</b> – {e(B)} <b>{fmt(1 - an['final'])}</b> · "
+            f"cuota justa {cj(an['final'])} / {cj(1 - an['final'])} · confianza {estrellas}</summary>"
+            f"<div>{e(an['resumen'])}</div>"
+            f"<div>Base (valoración en la superficie {an['A']['val_sup']} vs {an['B']['val_sup']}): {e(A)} {fmt(an['base'])} → ajuste total {an['total']:+.1f} pts{rango}</div>"
+            f"<ul>{aj}</ul></details>")
+
+
 def buscar(c, mercado, lado):
     for x in c["filas"]:
         if x["mercado"] == mercado and x["lado"] == lado:
@@ -292,6 +315,7 @@ def generar(filas):
                       "<th>Hándicap juegos<br>línea · mín. A / B</th><th>Total juegos<br>línea · mín. más / menos</th></tr>")
         for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
             av = "".join(f"<div class='av'>⚠ {e(a)}</div>" for a in f["avisos"])
+            av += texto_analisis(f.get("an"))
             av += texto_rend(f["A"]["nombre"], rendimiento((f["r"].get("player1") or {}).get("playerId")))
             av += texto_rend(f["B"]["nombre"], rendimiento((f["r"].get("player2") or {}).get("playerId")))
             prob = f"{pA * 100:.0f}%" if pA is not None else "–"
@@ -309,7 +333,9 @@ body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;pa
 h1{{font-size:22px;margin:4px 0}}h2{{font-size:16px;margin:22px 0 6px;color:#1f4d3a}}h2 small{{color:#666;font-weight:500}}
 .tw{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;background:#fff;font-size:14px}}
 th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-align:top}}th{{background:#ecebe5;font-size:12px}}
-.av{{color:#a1460c;font-size:12px;margin-top:3px}}.rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
+.av{{color:#a1460c;font-size:12px;margin-top:3px}}.an{{font-size:12.5px;margin:5px 0;background:#f3f6f2;border:1px solid #dfe8dc;border-radius:6px;padding:5px 8px;white-space:normal;max-width:640px}}
+.an summary{{cursor:pointer}}.an ul{{margin:4px 0 2px 16px;padding:0}}
+.rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
 a{{color:#1f4d3a}}</style></head><body>
 <h1>Chuleta de tenis</h1>
@@ -319,6 +345,7 @@ Las cuotas mínimas son orientativas: en las pruebas con los partidos de 2026, e
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} (hora de España). Partidos programados de hoy y mañana.
 Cuota mínima = a partir de esa cuota hay valor (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125).
 Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
+<br><b>Análisis</b> (pulsa para desplegar): parte de la valoración de mercado en la superficie y ajusta por forma (máx. ±4), saque/resto (±3), estado físico (±8) y cara a cara (±2), con un total máximo de ±10 puntos. Es un resumen ordenado de los datos, no una ventaja demostrada frente a las casas.
 <br><b>DR</b> (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: &lt;1 suele perder, 1-1,5 victoria ajustada, &gt;1,5 contundente.
 🟢/🔴 = apartados en los que más se salió de su media del año en ese partido.
 <br><a href="jugadores.html"><b>Fichas de jugadores</b></a> · <a href="calculadora.html">Calculadora</a> · <a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
