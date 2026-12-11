@@ -1,5 +1,5 @@
 hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
-11/12 15:45,Challenger,Copenhagen,dura,Gadamauri B.,De Jonge D.,0.703,"1,52","3,60",-2.5,"1,99","2,31",25.5,"2,22","2,07",De Jonge D.: valoración provisional (14 partidos) | De Jonge D.: retirada/walkover hace 24 días (2026-11-17) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+11/12 16:15,Challenger,Copenhagen,dura,Gadamauri B.,De Jonge D.,0.703,"1,52","3,60",-2.5,"1,99","2,31",25.5,"2,22","2,07",De Jonge D.: valoración provisional (14 partidos) | De Jonge D.: retirada/walkover hace 24 días (2026-11-17) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 11/12 16:30,Challenger,Rio de Janeiro,tierra,Roca Batalla O.,Guillen Meza A.,0.791,"1,33","5,01",-4.5,"2,35","1,90",22.5,"2,17","2,04",
 11/12 17:00,Challenger,Copenhagen,dura,Moller E.,Cazaux A.,0.335,"3,14","1,58",+2.5,"2,25","1,97",23.5,"2,07","2,13",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 11/12 17:00,Challenger,La Paz,tierra,Alvarez Valdes L. C.,Agamenone F.,0.722,"1,48","3,85",-3.5,"2,08","2,20",22.5,"2,07","2,22",
@@ -13,5 +13,5 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 12/12 05:00,Challenger,Nonthaburi 3,dura,Dellavedova M.,Hoole C.,0.506,"2,11","2,17",-0.5,"2,22","2,06",25.5,"2,15","2,13",Hoole C.: valoración provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 12/12 10:00,Challenger,Monastir 3,dura,Balshaw F.,Lagutin P.,0.545,"1,93","2,31",-0.5,"2,01","2,20",24.5,"2,03","2,18",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 12/12 10:00,Challenger,Monastir 3,dura,Bennani K.,Carballes Baena R.,0.441,"2,38","1,88",+1.5,"2,05","2,15",24.5,"2,04","2,17",
-12/12 10:00,Challenger,Trnava 2,dura,Ivanov I.,Karol M.,0.507,"2,07","2,13",-0.5,"2,18","2,02",25.5,"2,08","2,12",
-12/12 10:00,Challenger,Trnava 2,dura,Wiskandt M.,Maxted L.,0.200,"5,35","1,34",+3.5,"2,25","2,04",22.5,"2,01","2,29",
+12/12 11:00,Challenger,Trnava 2,dura,Ivanov I.,Karol M.,0.507,"2,07","2,13",-0.5,"2,18","2,02",25.5,"2,08","2,12",
+12/12 12:30,Challenger,Trnava 2,dura,Wiskandt M.,Maxted L.,0.200,"5,35","1,34",+3.5,"2,25","2,04",22.5,"2,01","2,29",
