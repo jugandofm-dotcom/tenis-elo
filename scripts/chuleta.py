@@ -98,18 +98,25 @@ def analizar(partidos, idx, sr):
              "A": A, "B": B, "peso_elo": PESO_ELO, "peso_elo_sup": 100}
         if vel is not None:
             m["velocidad_torneo"] = vel
+        an, vmin = None, VALOR_MIN[r["tour"]]
         try:
-            c = modelo.chuleta(m, valor_min=VALOR_MIN[r["tour"]])
             rm = modelo.modelo(m)
+            try:
+                an = AN.analizar(p1["playerId"], p2["playerId"], sup, vel, rm)
+            except Exception:
+                an = None
+            if an:
+                # Las cuotas salen de la probabilidad final del análisis; con confianza baja se exige +2% de valor
+                m["prob_objetivo"] = an["final"]
+                if an["conf"] <= 2:
+                    vmin += 2
+            c = modelo.chuleta(m, valor_min=vmin)
         except Exception as e:  # datos raros: se marca y se sigue
             c = {"prob_A": None, "filas": [], "avisos": [f"Error del modelo: {e}"], "linea_justa_handicap": None, "linea_justa_total": None}
+        c["valor_exigido"] = vmin
         hora = ""
         if r.get("startTime"):
             hora = datetime.fromisoformat(r["startTime"].replace("Z", "+00:00")).astimezone(MADRID).strftime("%d/%m %H:%M")
-        try:
-            an = AN.analizar(p1["playerId"], p2["playerId"], sup, vel, rm)
-        except Exception:
-            an = None
         filas.append({"an": an, "r": r, "c": c, "hora": hora, "torneo": torneo, "circ": NOMBRE_CIRC[r["tour"]], "sup": sup,
                       "vel": vel, "A": A, "B": B, "avisos": avA + avB + c.get("avisos", [])})
     filas.sort(key=lambda f: (f["r"].get("startTime") or "", f["circ"], f["torneo"]))
@@ -280,6 +287,16 @@ def buscar(c, mercado, lado):
     return None
 
 
+def justa(x):
+    return f"{x['cuota_justa']:.2f}".replace(".", ",") if x else "–"
+
+
+def celda(etq, x):
+    if not x:
+        return f"{etq}: –"
+    return f"{etq}: justa {justa(x)} · <b>mín. {cuota(x)}</b>"
+
+
 def cuota(x):
     return f"{x['cuota_minima']:.2f}".replace(".", ",") if x else "–"
 
@@ -315,20 +332,24 @@ def generar(filas):
     for (dia, circ, torneo, sup, vel), lista in sorted(bloques.items(), key=lambda kv: (kv[0][0][3:5] + kv[0][0][:2], kv[0][1], kv[0][2])):
         velt = f" · pista {vel:+.1f} pts" if vel is not None else " · velocidad sin dato"
         partes.append(f"<h2>{e(dia)} · {e(circ)} · {e(torneo)} <small>({e(sup)}{velt})</small></h2><div class='tw'><table>"
-                      "<tr><th>Hora</th><th>Partido</th><th>Prob.</th><th>Ganador<br>mín. A / B</th>"
-                      "<th>Hándicap juegos<br>línea · mín. A / B</th><th>Total juegos<br>línea · mín. más / menos</th></tr>")
+                      "<tr><th>Hora</th><th>Partido</th><th>Prob. final</th><th>Ganador</th>"
+                      "<th>Hándicap de juegos (línea de referencia)</th><th>Total de juegos (línea de referencia)</th></tr>")
         for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
             av = "".join(f"<div class='av'>⚠ {e(a)}</div>" for a in f["avisos"])
             av += texto_analisis(f.get("an"))
             av += texto_rend(f["A"]["nombre"], rendimiento((f["r"].get("player1") or {}).get("playerId")))
             av += texto_rend(f["B"]["nombre"], rendimiento((f["r"].get("player2") or {}).get("playerId")))
             prob = f"{pA * 100:.0f}%" if pA is not None else "–"
-            hjt = f"{f['A']['nombre'].split(' ')[0]} {hj:+g} · {cuota(hA)} / {cuota(hB)}" if hj is not None else "–"
-            tjt = f"{tj:g} · {cuota(tm)} / {cuota(tn)}" if tj is not None else "–"
+            nA, nB = e(f["A"]["nombre"]), e(f["B"]["nombre"])
+            fx = lambda v: f"{v:+g}".replace(".", ",")
+            gan = celda(nA, gA) + "<br>" + celda(nB, gB)
+            hjt = (celda(f"{nA} {fx(hj)}", hA) + "<br>" + celda(f"{nB} {fx(-hj)}", hB)) if hj is not None else "–"
+            tjt = (celda(f"Más de {tj:g}".replace(".", ","), tm) + "<br>" + celda(f"Menos de {tj:g}".replace(".", ","), tn)) if tj is not None else "–"
+            vex = f"<br><small>valor exigido {f['c'].get('valor_exigido', '')}%</small>"
             id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
             partes.append(f"<tr><td>{e(f['hora'][6:])}</td><td><b>{e(f['A']['nombre'])}</b> vs <b>{e(f['B']['nombre'])}</b> "
                           f"<a href='jugadores.html#{e(id1)},{e(id2)}|{quote(f['sup'])}|{quote(f['torneo'])}|{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>ver fichas</a>{av}</td>"
-                          f"<td>{prob}</td><td>{cuota(gA)} / {cuota(gB)}</td><td>{e(hjt)}</td><td>{e(tjt)}</td></tr>")
+                          f"<td>{prob}{vex}</td><td class='cu'>{gan}</td><td class='cu'>{hjt}</td><td class='cu'>{tjt}</td></tr>")
         partes.append("</table></div>")
     cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
     pagina = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -338,7 +359,7 @@ h1{{font-size:22px;margin:4px 0}}h2{{font-size:16px;margin:22px 0 6px;color:#1f4
 .tw{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;background:#fff;font-size:14px}}
 th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-align:top}}th{{background:#ecebe5;font-size:12px}}
 .av{{color:#a1460c;font-size:12px;margin-top:3px}}.an{{font-size:12.5px;margin:5px 0;background:#f3f6f2;border:1px solid #dfe8dc;border-radius:6px;padding:5px 8px;white-space:normal;max-width:640px}}
-.an summary{{cursor:pointer}}.an ul{{margin:4px 0 2px 16px;padding:0}}
+.an summary{{cursor:pointer}}td.cu{{font-size:13px;white-space:nowrap;line-height:1.6}}.an ul{{margin:4px 0 2px 16px;padding:0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
 a{{color:#1f4d3a}}</style></head><body>
@@ -347,7 +368,7 @@ a{{color:#1f4d3a}}</style></head><body>
 Las cuotas mínimas son orientativas: en las pruebas con los partidos de 2026, el modelo por sí solo no batió a las casas.
 Úsalas junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio.</p>
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} (hora de España). Partidos programados de hoy y mañana.
-Cuota mínima = a partir de esa cuota hay valor (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125).
+Las cuotas salen de la <b>probabilidad final del análisis</b>. Cuota justa = sin margen; <b>cuota mínima = a partir de esa cuota hay valor</b> (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125, +2% si la confianza es de 1-2 estrellas). Hándicap y total: línea de referencia (la más igualada según el modelo); si tu casa ofrece otra línea, usa la calculadora o la ficha.
 Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
 <br><b>Análisis</b> (pulsa para desplegar): parte de la valoración de mercado en la superficie y ajusta por forma (máx. ±4), saque/resto (±3), estado físico (±8) y cara a cara (±2), con un total máximo de ±10 puntos. Es un resumen ordenado de los datos, no una ventaja demostrada frente a las casas.
 <br><b>DR</b> (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: &lt;1 suele perder, 1-1,5 victoria ajustada, &gt;1,5 contundente.

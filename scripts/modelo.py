@@ -209,6 +209,8 @@ def modelo(m):
     if discrep:
         w = max(w, .8)
     target = w * (p_elo or 0) + (1 - w) * (p_stats if p_stats is not None else .5)
+    if m.get("prob_objetivo") is not None:  # probabilidad final fijada desde fuera (análisis de la chuleta)
+        target = min(.97, max(.03, m["prob_objetivo"]))
     lo, hi = -.3, .3
     for _ in range(34):
         mid = (lo + hi) / 2
