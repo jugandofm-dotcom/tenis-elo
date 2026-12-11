@@ -24,6 +24,18 @@ def num(x):
         return None
 
 
+def mercado_jugador(rec, gana):
+    """[línea de hándicap del jugador, su cuota, línea de total, cuota más, cuota menos] o None."""
+    if not rec:
+        return None
+    soy1 = rec["g1"] == gana  # el jugador es el "player1" de las cuotas
+    h = rec.get("hcp"); t = rec.get("tot")
+    hl = ho = None
+    if h:
+        hl, ho = (h[0], h[1]) if soy1 else (-h[0], h[2])
+    return [hl, ho, t[0] if t else None, t[1] if t else None, t[2] if t else None]
+
+
 def minutos(x):
     m = num(x)
     return m if m is not None and 15 <= m <= 420 else None
@@ -74,9 +86,42 @@ def prob_mercado(f, gana):
     return round((q if gana else 1 - q) * 100)
 
 
+def lineas_mercado():
+    """Línea principal (la más igualada al cierre) de hándicap y total de juegos de cada partido, con cuotas medias.
+    Fuente: datos/cuotas/*_GB.csv.gz. Devuelve {match_id: {"p1": nombre jugador1, "g1": jugador1 ganó,
+    "hcp": (línea jugador1, cuota jugador1, cuota jugador2), "tot": (línea, cuota más, cuota menos)}}"""
+    import glob, gzip
+    out = {}
+    pares = defaultdict(dict)
+    for ruta in sorted(glob.glob(str(RAIZ / "datos" / "cuotas" / "*_GB.csv.gz"))):
+        with gzip.open(ruta, "rt", encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh):
+                if r["ambito"] != "FULL_TIME" or r["tipo_linea"] != "GAMES" or r["mercado"] not in ("OVER_UNDER", "ASIAN_HANDICAP"):
+                    continue
+                o = num(r["media_cierre"])
+                if not o or o <= 1 or int(r["n_casas"] or 0) < 2:
+                    continue
+                d = pares[r["match_id"]]
+                d.setdefault("_g1", r["ganador"] == "player1")
+                d[(r["mercado"], float(r["linea"]), r["seleccion"])] = o
+    for mid, d in pares.items():
+        rec = {"g1": d.pop("_g1")}
+        cand = [(abs(o - d[("OVER_UNDER", L, "under")]), L, o, d[("OVER_UNDER", L, "under")])
+                for (m, L, sel), o in d.items() if m == "OVER_UNDER" and sel == "over" and ("OVER_UNDER", L, "under") in d]
+        if cand:
+            rec["tot"] = min(cand)[1:]
+        cand = [(abs(o - d[("ASIAN_HANDICAP", -L, "player2")]), L, o, d[("ASIAN_HANDICAP", -L, "player2")])
+                for (m, L, sel), o in d.items() if m == "ASIAN_HANDICAP" and sel == "player1" and ("ASIAN_HANDICAP", -L, "player2") in d]
+        if cand:
+            rec["hcp"] = min(cand)[1:]
+        out[mid] = rec
+    return out
+
+
 def main():
     filas = elo.leer_partidos()
     _, pred = elo.calcular(filas)
+    LM = lineas_mercado()
     pre = {p["match_id"]: p for p in pred}
     tabla = json.load(open(RAIZ / "datos" / "elo" / "elo.json", encoding="utf-8"))
     sr = json.load(open(RAIZ / "datos" / "saque_resto" / "saque_resto.json", encoding="utf-8"))
@@ -100,7 +145,11 @@ def main():
                                   f.get("ronda", ""), f[f"{rival}_id"], f[rival], elo_rival, f[f"{rival}_rank"],
                                   1 if gana else 0, res, f.get("estado", ""), minutos(f.get("minutos")),
                                   prob_mercado(f, gana), None if elo_prob is None else round(elo_prob * 100),
-                                  stats(f, "w" if gana else "l"), v])
+                                  stats(f, "w" if gana else "l"), v,
+                                  num(f.get("cuota_cierre_ganador" if gana else "cuota_cierre_perdedor")),
+                                  mercado_jugador(LM.get(f["match_id"]), gana),
+                                  [int(f["juegos_ganador"] or 0), int(f["juegos_perdedor"] or 0)] if gana else
+                                  [int(f["juegos_perdedor"] or 0), int(f["juegos_ganador"] or 0)]])
             if p:
                 hist[pid].append([f["fecha"], p["vmg_post"] if gana else p["vmp_post"], p["eg_post"] if gana else p["ep_post"]])
     mtos = defaultdict(list)

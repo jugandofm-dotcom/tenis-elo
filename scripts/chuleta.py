@@ -362,14 +362,59 @@ def texto_rend(nombre, r):
     return f"<div class='rd'><b>{e(nombre)}</b>: " + " · ".join(partes) + "</div>"
 
 
-def lectura_html(an, rA, rB, rf, mk, vel, sup):
+def bloque_yield(an, mk, hj, tj):
+    """Tabla de yield histórico de cada jugador en ganador, hándicap y más/menos, y una frase con el dato más llamativo."""
+    if not an:
+        return "", ""
+    A, B = an["A"]["nombre"], an["B"]["nombre"]
+    if mk and mk.get("ganador"):
+        cA, cB = mk["ganador"][0], mk["ganador"][1]
+    else:
+        cA, cB = 1 / an["final"], 1 / (1 - an["final"])
+    LhA = mk["hcp"][0] if mk and mk.get("hcp") else hj
+    Lt = mk["total"][0] if mk and mk.get("total") else tj
+    yA = AN.yields(an["id1"], cA, LhA, Lt) or {}
+    yB = AN.yields(an["id2"], cB, None if LhA is None else -LhA, Lt) or {}
+    nf = lambda x: f"{x:.2f}".replace(".", ",")
+    fx = lambda v: f"{v:+g}".replace(".", ",")
+
+    def c(d):
+        if not d or not d.get("n"):
+            return "<td class='nu'>sin datos</td>"
+        y = 0.0 if abs(d["y"]) < 0.005 else d["y"]
+        cl = "pos" if y > 0 else "neg" if y < 0 else ""
+        return f"<td><b class='{cl}'>{y:+.0%}</b> <small>({d['n']}{', pocos' if d['n'] < 15 else ''})</small></td>"
+    lt = "–" if Lt is None else f"{Lt:g}".replace(".", ",")
+    cab = f"<tr><th></th><th>Ganador</th><th>Hándicap</th><th>Más de {lt}</th><th>Menos de {lt}</th></tr>"
+
+    def fila(n, o, L, y):
+        return (f"<tr><td><b>{html.escape(n)}</b><br><small>cuota {nf(o)}" + (f" · hcp {fx(L)}" if L is not None else "") + "</small></td>"
+                + c(y.get("gan")) + c(y.get("hcp")) + c(y.get("mas")) + c(y.get("menos")) + "</tr>")
+    tabla = (f"<div class='yi'><h4>Yield histórico a cuotas y líneas parecidas</h4><table>{cab}{fila(A, cA, LhA, yA)}"
+             f"{fila(B, cB, None if LhA is None else -LhA, yB)}</table><div class='nu'>Rentabilidad de haber apostado siempre a ese jugador: "
+             f"ganador a cuotas ±20% de las de hoy (2025-26); hándicap y más/menos en sus partidos con línea ±1,5 juegos (2026, cuota media de cierre). "
+             f"Entre paréntesis, nº de partidos; con menos de 15, tómalo con cautela.</div></div>")
+    nombres = {"gan": "a ganador", "hcp": "a su hándicap", "mas": "al más de juegos en partidos", "menos": "al menos de juegos en partidos"}
+    cand = [(abs(d["y"]), n, k, d) for n, y in ((A, yA), (B, yB)) for k, d in y.items() if d and d.get("n", 0) >= 15 and abs(d["y"]) >= 0.10]
+    frase = ""
+    if cand:
+        _, n, k, d = max(cand, key=lambda z: z[0])
+        frase = f"Apostar {nombres[k]} de {n} en condiciones parecidas habría dado un {d['y']:+.0%} ({d['n']} partidos)."
+    return tabla, frase
+
+
+def lectura_html(an, rA, rB, rf, mk, vel, sup, frase_yield=""):
     try:
         ps = AN.lectura(an, rA, rB, rf, mk, vel, sup)
     except Exception as ex:
         return ""
     if not ps:
         return ""
-    return "<div class='lec'><h4>Lectura del partido</h4>" + "".join(f"<p>{html.escape(x)}</p>" for x in ps) + "</div>"
+    if frase_yield:
+        ps.append(("Rentabilidad", frase_yield))
+
+    filas = "".join(f"<dt>{html.escape(t)}</dt><dd>{html.escape(x)}</dd>" for t, x in ps)
+    return f"<div class='lec'><h4>Lectura del partido</h4><dl>{filas}</dl></div>"
 
 
 def texto_analisis(an):
@@ -516,6 +561,10 @@ def generar(filas):
                       f"{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>Ver fichas y comparar →</a>")
             avisos = "".join(f"<div class='av'>⚠ {e(a)}</div>" for a in f["avisos"])
             texto = e(" ".join([f["A"]["nombre"], f["B"]["nombre"], f["torneo"], f["circ"]]).lower())
+            try:
+                ytabla, yfrase = bloque_yield(an, mk, hj, tj)
+            except Exception:
+                ytabla, yfrase = "", ""
             partes.append(
                 f"<details class='pm' data-t='{texto}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span>"
@@ -524,7 +573,7 @@ def generar(filas):
                 f"<span class='ks'><span class='k'><i>Ganador</i>{r_gan}</span>"
                 f"<span class='k'><i>{l_tot}</i>{r_tot}</span>"
                 f"<span class='k'><i>{l_hcp}</i>{r_hcp}</span></span>"
-                f"</summary><div class='det'>{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'])}{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
+                f"</summary><div class='det'>{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
                 f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}{enlace}</div></details>")
         partes.append("</section>")
     cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
@@ -543,7 +592,7 @@ details.pm>summary::-webkit-details-marker{{display:none}}
 details.pm[open]>summary{{border-bottom:1px solid #e3e1da;background:#faf9f6;border-radius:10px 10px 0 0}}
 summary .h{{color:#666}}summary .k i{{display:block;font-style:normal;font-size:11px;color:#888}}summary .k{{font-weight:600;white-space:nowrap}}
 summary .p small{{color:#a1610c;font-size:11px}}
-.det{{padding:8px 12px 12px}}.lec{{background:#f6f9f4;border:1px solid #dfe8dc;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:14px;line-height:1.55}}.lec h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.lec p{{margin:4px 0}}.cjs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}}
+.det{{padding:8px 12px 12px}}.lec{{background:#f6f9f4;border:1px solid #dfe8dc;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:14px;line-height:1.55}}.lec h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.lec p{{margin:4px 0}}.lec dl{{margin:0}}.yi{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px;overflow-x:auto}}.yi h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.yi table{{border-collapse:collapse;width:100%}}.yi td,.yi th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.yi th{{font-size:12px;color:#777}}.lec dt{{font-weight:700;font-size:12.5px;color:#1f4d3a;margin-top:6px}}.lec dd{{margin:1px 0 0}}.cjs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}}
 .cj{{font-size:13px;line-height:1.6}}.cj h4{{margin:0 0 3px;font-size:13px;color:#1f4d3a}}
 a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:7px 12px;border-radius:8px;text-decoration:none;font-size:13px}}
 .ks{{display:contents}}
