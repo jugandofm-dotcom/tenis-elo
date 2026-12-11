@@ -1,5 +1,4 @@
 hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
-11/12 21:15,ATP,Next Gen Finals - Reggio Calabria,dura,Blanch Dar.,Schwaerzler J. J.,0.581,"1,77","2,46",-1.5,"2,01","2,11",24.5,"2,15","1,98",
 12/12 05:00,Challenger,Nonthaburi 3,dura,Jones M.,Purcell M.,0.192,"5,48","1,30",+3.5,"2,50","1,81",21.5,"1,99","2,23",
 12/12 05:00,Challenger,Nonthaburi 3,dura,Dellavedova M.,Hoole C.,0.506,"2,11","2,17",-0.5,"2,18","2,10",22.5,"2,26","2,03",Hoole C.: valoración provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 12/12 11:00,Challenger,Monastir 3,dura,Bennani K.,Carballes Baena R.,0.441,"2,38","1,88",+1.5,"2,15","2,05",21.5,"2,04","2,17",
@@ -9,4 +8,5 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 12/12 12:30,Challenger,Trnava 2,dura,Wiskandt M.,Maxted L.,0.202,"5,29","1,34",+4.5,"2,06","2,23",20.5,"2,04","2,25",
 12/12 14:00,Challenger,Rio de Janeiro,tierra,Villanueva G.,Gomez F. A.,0.402,"2,61","1,76",+2.5,"2,16","2,05",21.5,"2,15","2,06",
 12/12 14:30,Challenger,Copenhagen,dura,Cazaux A.,Gadamauri B.,0.788,"1,33","4,95",-4.5,"2,14","2,06",20.5,"2,05","2,15",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-12/12 16:00,Challenger,La Paz,tierra,Alves M.,Alvarez Valdes L. C.,0.249,"4,29","1,43",+4.5,"2,09","2,19",20.5,"2,13","2,15",Alves M.: retirada/walkover hace 10 días (2026-12-01) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+12/12 16:00,Challenger,La Paz,tierra,Alves M.,Alvarez Valdes L. C.,0.249,"4,29","1,43",+4.5,"2,08","2,20",20.5,"2,13","2,15",Alves M.: retirada/walkover hace 10 días (2026-12-01) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+12/12 16:00,Challenger,La Paz,tierra,Andrade da Silva L.,Ambrogi L. E.,0.488,"2,19","2,09",+0.5,"2,12","2,16",22.5,"2,15","2,13",
