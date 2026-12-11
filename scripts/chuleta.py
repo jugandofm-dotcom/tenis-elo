@@ -438,53 +438,85 @@ def generar(filas):
             w = csv.DictWriter(fh, fieldnames=list(csvf[0].keys())); w.writeheader(); w.writerows(csvf)
     e = html.escape
     partes = []
+    nf = lambda x: f"{x:.2f}".replace(".", ",")
     for (dia, circ, torneo, sup, vel), lista in sorted(bloques.items(), key=lambda kv: (kv[0][0][3:5] + kv[0][0][:2], kv[0][1], kv[0][2])):
-        velt = f" · pista {vel:+.1f} pts" if vel is not None else " · velocidad sin dato"
-        partes.append(f"<section class='blq' data-circ='{e(circ)}'><h2>{e(dia)} · {e(circ)} · {e(torneo)} <small>({e(sup)}{velt})</small></h2><div class='tw'><table>"
-                      "<tr><th>Hora</th><th>Partido</th><th>Prob. final</th><th>Ganador</th>"
-                      "<th>Hándicap de juegos</th><th>Total de juegos</th></tr>")
+        velt = f" · pista {vel:+.1f} pts".replace(".", ",") if vel is not None else " · velocidad sin dato"
+        partes.append(f"<section class='blq' data-circ='{e(circ)}'><h2>{e(dia)} · {e(circ)} · {e(torneo)} <small>({e(sup)}{velt})</small></h2>")
         for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
-            av = "".join(f"<div class='av'>⚠ {e(a)}</div>" for a in f["avisos"])
-            av += texto_analisis(f.get("an"))
-            av += texto_rend(f["A"]["nombre"], rendimiento((f["r"].get("player1") or {}).get("playerId")))
-            av += texto_rend(f["B"]["nombre"], rendimiento((f["r"].get("player2") or {}).get("playerId")))
-            prob = f"{pA * 100:.0f}%" if pA is not None else "–"
             nA, nB = e(f["A"]["nombre"]), e(f["B"]["nombre"])
             fx = lambda v: f"{v:+g}".replace(".", ",")
-            gan = celda(nA, gA) + "<br>" + celda(nB, gB)
             mk, rf, vm = f.get("mk") or {}, f.get("rfin"), (f["c"].get("valor_exigido") or 5) / 100
+            an = f.get("an")
+            id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
+            rA, rB = rendimiento(id1), rendimiento(id2)
+            minq = lambda o1, o2: nf((1 + vm) / ((1 / o1) / (1 / o1 + 1 / o2)))
+            # ---- Resumen (lo clave) ----
+            alerta = any("MTO" in x or "retir" in x or "walkover" in x for x in f["avisos"]) or bool((rA or {}).get("mto")) or bool((rB or {}).get("mto"))
+            disc_t = mk.get("total") and tj is not None and abs(tj - mk["total"][0]) >= 1.5
+            disc_h = mk.get("hcp") and hj is not None and abs(hj - mk["hcp"][0]) >= 1.5
+            iconos = (" 🚩" if alerta else "") + (" ⚠️" if (disc_t or disc_h) else "")
+            conf = ("★" * an["conf"] + "☆" * (5 - an["conf"])) if an else ""
+            prob = f"{pA * 100:.0f}%" if pA is not None else "–"
+            r_gan = f"{cuota(gA)} / {cuota(gB)}"
+            if mk.get("total"):
+                L, o1, o2, _ = mk["total"]
+                l_tot, r_tot = f"Total {f'{L:g}'.replace('.', ',')}", f"{minq(o1, o2)} / {minq(o2, o1)}"
+            elif tj is not None:
+                l_tot, r_tot = f"Total {f'{tj:g}'.replace('.', ',')}*", f"{cuota(tm)} / {cuota(tn)}"
+            else:
+                l_tot, r_tot = "Total", "–"
+            if mk.get("hcp"):
+                L, o1, o2, _ = mk["hcp"]
+                l_hcp, r_hcp = f"Hcp. {fx(L)}", f"{minq(o1, o2)} / {minq(o2, o1)}"
+            elif hj is not None:
+                l_hcp, r_hcp = f"Hcp. {fx(hj)}*", f"{cuota(hA)} / {cuota(hB)}"
+            else:
+                l_hcp, r_hcp = "Hcp.", "–"
+            # ---- Detalle (dentro del partido) ----
             def mcelda(etq, o1, o2, p_mod):
                 q = (1 / o1) / (1 / o1 + 1 / o2)
                 pm = "" if p_mod is None else f" · modelo {p_mod:.0%}"
-                nf = lambda x: f"{x:.2f}".replace(".", ",")
                 return f"{etq}: media {nf(o1)} · justa {nf(1 / q)} · <b>mín. {nf((1 + vm) / q)}</b>{pm}"
-            if mk.get("ganador"):
-                o1, o2, _ = mk["ganador"]
-                nf = lambda x: f"{x:.2f}".replace(".", ",")
-                gan += f"<div class='mk'>Mercado: {nA} {nf(o1)} / {nB} {nf(o2)} (sin margen {((1 / o1) / (1 / o1 + 1 / o2)):.0%})</div>"
-            mk_h = mk_t = ""
+            det = []
+            det.append("<div class='cj'><h4>Ganador</h4>" + celda(nA, gA) + "<br>" + celda(nB, gB)
+                       + (f"<div class='mk'>Mercado: {nA} {nf(mk['ganador'][0])} / {nB} {nf(mk['ganador'][1])} "
+                          f"(sin margen {((1 / mk['ganador'][0]) / (1 / mk['ganador'][0] + 1 / mk['ganador'][1])):.0%})</div>" if mk.get("ganador") else "")
+                       + f"<div class='nu'>valor exigido {f['c'].get('valor_exigido', '')}%</div></div>")
+            hcp = "<div class='cj'><h4>Hándicap de juegos</h4>"
             if mk.get("hcp") and rf:
                 L, o1, o2, n = mk["hcp"]
                 pa = sum(v for k, v in rf["diff"].items() if k + L > 0); pb = sum(v for k, v in rf["diff"].items() if -(k + L) > 0)
-                aviso = " ⚠️" if hj is not None and abs(hj - L) >= 1.5 else ""
-                mk_h = (f"<div class='mk'><b>Mercado</b> ({n} casas, {e(mk.get('hora', ''))}){aviso}<br>" + mcelda(f"{nA} {fx(L)}", o1, o2, pa) + "<br>"
-                        + mcelda(f"{nB} {fx(-L)}", o2, o1, pb) + "</div>")
+                hcp += (f"<div class='mk'><b>Mercado</b> ({n} casas, {e(mk.get('hora', ''))}){' ⚠️' if disc_h else ''}<br>"
+                        + mcelda(f"{nA} {fx(L)}", o1, o2, pa) + "<br>" + mcelda(f"{nB} {fx(-L)}", o2, o1, pb) + "</div>")
+            if hj is not None:
+                hcp += "<div class='nu'>Nuestra línea:<br>" + celda(f"{nA} {fx(hj)}", hA) + "<br>" + celda(f"{nB} {fx(-hj)}", hB) + "</div>"
+            det.append(hcp + "</div>")
+            tot = "<div class='cj'><h4>Total de juegos</h4>"
             if mk.get("total") and rf:
                 L, o1, o2, n = mk["total"]
                 po = sum(v for k, v in rf["tot"].items() if k > L); pu = sum(v for k, v in rf["tot"].items() if k < L)
-                aviso = " ⚠️" if tj is not None and abs(tj - L) >= 1.5 else ""
                 lt = f"{L:g}".replace(".", ",")
-                mk_t = (f"<div class='mk'><b>Mercado</b> ({n} casas, {e(mk.get('hora', ''))}){aviso}<br>" + mcelda(f"Más de {lt}", o1, o2, po) + "<br>"
-                        + mcelda(f"Menos de {lt}", o2, o1, pu) + "</div>")
-            hjt = mk_h + ("<div class='nu'>Nuestra línea:<br>" + celda(f"{nA} {fx(hj)}", hA) + "<br>" + celda(f"{nB} {fx(-hj)}", hB) + "</div>" if hj is not None else "–")
-            tjt = mk_t + ("<div class='nu'>Nuestra línea:<br>" + celda(f"Más de {tj:g}".replace(".", ","), tm) + "<br>" + celda(f"Menos de {tj:g}".replace(".", ","), tn) + "</div>" if tj is not None else "–")
-            vex = f"<br><small>valor exigido {f['c'].get('valor_exigido', '')}%</small>"
-            id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
+                tot += (f"<div class='mk'><b>Mercado</b> ({n} casas, {e(mk.get('hora', ''))}){' ⚠️' if disc_t else ''}<br>"
+                        + mcelda(f"Más de {lt}", o1, o2, po) + "<br>" + mcelda(f"Menos de {lt}", o2, o1, pu) + "</div>")
+            if tj is not None:
+                tot += ("<div class='nu'>Nuestra línea:<br>" + celda(f"Más de {tj:g}".replace(".", ","), tm) + "<br>"
+                        + celda(f"Menos de {tj:g}".replace(".", ","), tn) + "</div>")
+            det.append(tot + "</div>")
+            enlace = (f"<a class='bt' href='jugadores.html#{e(id1)},{e(id2)}|{quote(f.get('sup_txt') or f['sup'])}|{quote(f['torneo'])}|"
+                      f"{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>Ver fichas y comparar →</a>")
+            avisos = "".join(f"<div class='av'>⚠ {e(a)}</div>" for a in f["avisos"])
             texto = e(" ".join([f["A"]["nombre"], f["B"]["nombre"], f["torneo"], f["circ"]]).lower())
-            partes.append(f"<tr class='pt' data-t='{texto}'><td>{e(f['hora'][6:])}</td><td><b>{e(f['A']['nombre'])}</b> vs <b>{e(f['B']['nombre'])}</b> "
-                          f"<a href='jugadores.html#{e(id1)},{e(id2)}|{quote(f.get('sup_txt') or f['sup'])}|{quote(f['torneo'])}|{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>ver fichas</a>{av}</td>"
-                          f"<td>{prob}{vex}</td><td class='cu'>{gan}</td><td class='cu'>{hjt}</td><td class='cu'>{tjt}</td></tr>")
-        partes.append("</table></div></section>")
+            partes.append(
+                f"<details class='pm' data-t='{texto}'><summary>"
+                f"<span class='h'>{e(f['hora'][6:])}</span>"
+                f"<span class='j'><b>{nA}</b> vs <b>{nB}</b>{iconos}</span>"
+                f"<span class='p'><b>{prob}</b> <small>{conf}</small></span>"
+                f"<span class='ks'><span class='k'><i>Ganador</i>{r_gan}</span>"
+                f"<span class='k'><i>{l_tot}</i>{r_tot}</span>"
+                f"<span class='k'><i>{l_hcp}</i>{r_hcp}</span></span>"
+                f"</summary><div class='det'>{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
+                f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}{enlace}</div></details>")
+        partes.append("</section>")
     cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
     pagina = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chuleta de tenis</title><style>
@@ -494,7 +526,18 @@ h1{{font-size:22px;margin:4px 0}}h2{{font-size:16px;margin:22px 0 6px;color:#1f4
 th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-align:top}}th{{background:#ecebe5;font-size:12px}}
 .av{{color:#a1460c;font-size:12px;margin-top:3px}}.an{{font-size:12.5px;margin:5px 0;background:#f3f6f2;border:1px solid #dfe8dc;border-radius:6px;padding:5px 8px;white-space:normal;max-width:640px}}
 .an summary{{cursor:pointer}}td.cu{{font-size:13px;white-space:nowrap;line-height:1.6}}.mk{{background:#eef3fa;border-radius:6px;padding:3px 6px;margin-bottom:4px}}.nu{{color:#666;font-size:12px}}.an ul{{margin:4px 0 2px 16px;padding:0}}
-.ps{{margin:2px 0 2px 14px;padding:0}}.ps li{{margin:2px 0}}
+.ps{{margin:2px 0 2px 14px;padding:0}}
+details.pm{{background:#fff;border:1px solid #e3e1da;border-radius:10px;margin:6px 0}}
+details.pm>summary{{list-style:none;cursor:pointer;display:grid;grid-template-columns:48px minmax(200px,1.6fr) 90px repeat(3,minmax(120px,1fr));gap:8px;align-items:center;padding:9px 10px;font-size:14px}}
+details.pm>summary::-webkit-details-marker{{display:none}}
+details.pm[open]>summary{{border-bottom:1px solid #e3e1da;background:#faf9f6;border-radius:10px 10px 0 0}}
+summary .h{{color:#666}}summary .k i{{display:block;font-style:normal;font-size:11px;color:#888}}summary .k{{font-weight:600;white-space:nowrap}}
+summary .p small{{color:#a1610c;font-size:11px}}
+.det{{padding:8px 12px 12px}}.cjs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}}
+.cj{{font-size:13px;line-height:1.6}}.cj h4{{margin:0 0 3px;font-size:13px;color:#1f4d3a}}
+a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:7px 12px;border-radius:8px;text-decoration:none;font-size:13px}}
+.ks{{display:contents}}
+@media(max-width:760px){{details.pm>summary{{grid-template-columns:42px 1fr 62px;row-gap:6px}}.ks{{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;grid-column:1 / -1;padding-left:42px}}summary .k{{font-size:12.5px;white-space:normal}}}}.ps li{{margin:2px 0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
 a{{color:#1f4d3a}}
@@ -511,21 +554,21 @@ a{{color:#1f4d3a}}
 <p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Herramienta de apoyo.</b>
 Las cuotas mínimas son orientativas: en las pruebas con los partidos de 2026, el modelo por sí solo no batió a las casas.
 Úsalas junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio.</p>
-<p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} (hora de España). Partidos programados de hoy y mañana.
-Las cuotas salen de la <b>probabilidad final del análisis</b>. Cuota justa = sin margen; <b>cuota mínima = a partir de esa cuota hay valor</b> (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125, +2% si la confianza es de 1-2 estrellas). Hándicap y total: <b>la referencia es la línea del mercado</b> (media de las casas españolas a las 21:37; en las pruebas con 2026 es la que mejor acierta), con su cuota justa sin margen y la mínima para tener valor; "modelo X%" es lo que opina nuestro modelo de esa misma línea. Debajo, nuestra línea como segunda opinión: ⚠️ si se separa 1,5 juegos o más de la del mercado.
+<p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} · <a href="jugadores.html"><b>Fichas</b></a> · <a href="calculadora.html">Calculadora</a> · <b>Toca un partido para ver el detalle.</b></p>
+<details class="nota"><summary><b>Cómo leer la chuleta</b></summary>Partidos programados de hoy y mañana. En la lista: probabilidad final y confianza; <b>cuotas mínimas</b> de ganador (A / B), total (más / menos) y hándicap (Hcp., la línea es la del primer jugador; A / B), sobre la línea del mercado (* = nuestra línea si aún no hay mercado). 🚩 alerta física · ⚠️ nuestra línea se separa del mercado. Las cuotas salen de la <b>probabilidad final del análisis</b>. Cuota justa = sin margen; <b>cuota mínima = a partir de esa cuota hay valor</b> (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125, +2% si la confianza es de 1-2 estrellas). Hándicap y total: <b>la referencia es la línea del mercado</b> (media de las casas españolas a las 21:37; en las pruebas con 2026 es la que mejor acierta), con su cuota justa sin margen y la mínima para tener valor; "modelo X%" es lo que opina nuestro modelo de esa misma línea. Debajo, nuestra línea como segunda opinión: ⚠️ si se separa 1,5 juegos o más de la del mercado.
 Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
 <br><b>Análisis</b> (pulsa para desplegar): parte de la valoración de mercado en la superficie y ajusta por forma (máx. ±4), saque/resto (±3), estado físico (±8) y cara a cara (±2), con un total máximo de ±10 puntos. Es un resumen ordenado de los datos, no una ventaja demostrada frente a las casas.
 <br><b>DR</b> (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: &lt;1 suele perder, 1-1,5 victoria ajustada, &gt;1,5 contundente.
 🟢/🔴 = apartados en los que más se salió de su media del año en ese partido.
 🚩 MTO = atención médica en pista en los últimos 14 días (fuente: <a href="https://thetennistrader.com/tennis-medical-timeouts.html">The Tennis Trader</a>).
-<br><a href="jugadores.html"><b>Fichas de jugadores</b></a> · <a href="calculadora.html">Calculadora</a> · <a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
+</details><p class="nota" style="display:none"><a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
 {cuerpo}
 <script>
 const q=document.getElementById('q'),cnt=document.getElementById('cnt');let circ='Todos';
 const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function filtra(){{const t=norm(q.value.trim());let n=0;
  document.querySelectorAll('section.blq').forEach(s=>{{let vis=0;const okc=circ==='Todos'||s.dataset.circ===circ;
-  s.querySelectorAll('tr.pt').forEach(r=>{{const ok=okc&&(!t||norm(r.dataset.t).includes(t));r.style.display=ok?'':'none';if(ok){{vis++;n++}}}});
+  s.querySelectorAll('details.pm').forEach(r=>{{const ok=okc&&(!t||norm(r.dataset.t).includes(t));r.style.display=ok?'':'none';if(ok){{vis++;n++}}}});
   s.style.display=vis?'':'none'}});cnt.textContent=n+(n===1?' partido':' partidos');}}
 q.addEventListener('input',filtra);
 document.querySelectorAll('.fc button').forEach(b=>{{if(b.dataset.c===circ)b.classList.add('on');b.onclick=()=>{{circ=b.dataset.c;document.querySelectorAll('.fc button').forEach(x=>x.classList.toggle('on',x===b));filtra()}}}});
