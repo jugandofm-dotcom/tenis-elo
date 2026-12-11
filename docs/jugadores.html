@@ -151,6 +151,7 @@ function estado(f){
  ps.filter(p=>p[P.estado]==='retirada'&&!p[P.gana]&&dias(p[P.fecha],ref)<=60).forEach(p=>al.push(['roja',`Se retiró el ${fmtF(p[P.fecha])} en ${p[P.torneo]} ante ${p[P.rival]} (${p[P.res]}), hace ${dias(p[P.fecha],ref)} días`]));
  ps.filter(p=>p[P.estado]==='walkover'&&!p[P.gana]&&dias(p[P.fecha],ref)<=60).forEach(p=>al.push(['roja',`No se presentó (walkover) el ${fmtF(p[P.fecha])} en ${p[P.torneo]}, hace ${dias(p[P.fecha],ref)} días`]));
  ps.filter(p=>p[P.estado]==='retirada'&&p[P.gana]&&dias(p[P.fecha],ref)<=14).forEach(p=>al.push(['ambar',`Ganó por retirada del rival el ${fmtF(p[P.fecha])} (partido incompleto)`]));
+ (f.mto||[]).filter(m=>dias(m[0],ref)<=14).forEach(m=>{const dd=dias(m[0],ref);al.push([dd<=7?'roja':'ambar',`🚩 MTO ${dd===0?'hoy':dd===1?'ayer':'hace '+dd+' días'} (${fmtF(m[0])}) en ${m[1]}${m[2]?' con '+m[2]:''}${m[3]?', a los '+m[3]+' min':''}${m[4]?' · '+m[4]+' MTO esta temporada'+(m[4]>=15?' (los pide a menudo)':''):''}`])});
  if(d!=null&&d>28)al.push(['ambar',`Lleva ${d} días sin jugar (último partido: ${fmtF(ult[P.fecha])}, ${ult[P.torneo]})`]);
  const ult7=ps.filter(p=>dias(p[P.fecha],ref)<=7&&p[P.estado]!=='walkover'),ult14=ps.filter(p=>dias(p[P.fecha],ref)<=14&&p[P.estado]!=='walkover');
  const m7=ult7.reduce((s,p)=>s+(p[P.min]||0),0),m14=ult14.reduce((s,p)=>s+(p[P.min]||0),0);
@@ -199,7 +200,7 @@ function anterior(f){
 function bloqueAnterior(f){
  const o=anterior(f);if(!o)return '';const a=o.a,tot=o.dspw!=null?o.dspw+o.drpw:null,drc=d=>`<b class="${drCls(d)}">${n1(d,2)}</b>`;
  return `<div class="card"><h2>Partido anterior <span class="chip">${o.dias===0?"hoy":o.dias===1?"hace 1 día":"hace "+o.dias+" días"}</span></h2>
-  <div style="font-size:14px;line-height:1.6"><b class="${a[P.gana]?'W':'L'}">${a[P.gana]?'Ganó':'Perdió'}</b> vs ${esc(a[P.rival])} (${a[P.relo]??'–'}) · ${esc(a[P.res])}${a[P.estado]==='retirada'?' <b class="neg">RETIRADA</b>':''} · ${esc(a[P.torneo])}${a[P.min]?' · '+Math.round(a[P.min])+' min':''}<br>
+  <div style="font-size:14px;line-height:1.6">${(f.mto||[]).some(m=>m[0]===a[P.fecha])?'<b class="neg">🚩 Pidió atención médica (MTO) en este partido</b><br>':''}<b class="${a[P.gana]?'W':'L'}">${a[P.gana]?'Ganó':'Perdió'}</b> vs ${esc(a[P.rival])} (${a[P.relo]??'–'}) · ${esc(a[P.res])}${a[P.estado]==='retirada'?' <b class="neg">RETIRADA</b>':''} · ${esc(a[P.torneo])}${a[P.min]?' · '+Math.round(a[P.min])+' min':''}<br>
   ${o.etq?`Las casas le daban <b>${a[P.pm]}%</b> → <span class="${o.etq[0]}">${o.etq[1]}</span><br>`:''}
   ${a[P.st]?`Saque ${n1(a[P.st][S.spw])}% (${o.dspw>0?'+':''}${n1(o.dspw,0)}), resto ${n1(a[P.st][S.rpw])}% (${o.drpw>0?'+':''}${n1(o.drpw,0)}) vs. su media → ${tot>=5?`<span class="pos">jugó por encima de su nivel (${'+'+n1(tot,0)})</span>`:tot<=-5?`<span class="neg">jugó por debajo de su nivel (${n1(tot,0)})</span>`:`nivel normal (${(tot>0?'+':'')+n1(tot,0)})`}<br>
   <b>DR ${drc(o.dr)}</b> (${o.dr<1?'derrota':o.dr<=1.5?'victoria ajustada':'contundente'})<br>`:'Sin estadísticas de ese partido.<br>'}
@@ -225,7 +226,9 @@ function ficha(f,lado){
  // estado físico
  h+=`<div class="card"><h2>Estado y actividad</h2>${es.al.map(a=>`<div class="alerta ${a[0]}">${esc(a[1])}</div>`).join('')}
   <div class="kpis"><div class="kpi"><b>${es.ult7}</b><span>partidos últimos 7 días</span></div><div class="kpi"><b>${n1(es.m7/60)} h</b><span>en pista últimos 7 días</span></div>
-  <div class="kpi"><b>${es.ult14}</b><span>partidos últimos 14 días</span></div><div class="kpi"><b>${es.racha}</b><span>racha actual</span></div></div></div>`;
+  <div class="kpi"><b>${es.ult14}</b><span>partidos últimos 14 días</span></div><div class="kpi"><b>${es.racha}</b><span>racha actual</span></div>
+  <div class="kpi"><b>${(f.mto||[]).length?(f.mto[0][4]??(f.mto||[]).length):0}</b><span>MTO esta temporada${(f.mto||[]).length?' · último '+fmtF(f.mto[0][0]):''}</span></div></div>
+  <div class="nota">MTO: The Tennis Trader (registrados desde que se pegan a diario).</div></div>`;
  h+=bloqueAnterior(f);
  // evolución
  h+=`<div class="card"><h2>Evolución de la valoración de mercado</h2><div data-graf="${f.id}"></div><div class="nota">Cada punto es un partido: la valoración se ajusta a lo que daban las casas (90%) y al resultado (10%). Color por superficie: <span style="color:#1f5f99">●</span> dura <span style="color:#b85c2c">●</span> tierra <span style="color:#3d8a3a">●</span> hierba.</div></div>`;
@@ -331,6 +334,7 @@ function textoIA(A,B){
   const R=(t,r)=>r?`  ${t}: ${r.w}-${r.l} (${pct(r.w/r.n,0)}), valoración media rivales ${r.eloR?Math.round(r.eloR):'–'}, victorias vs. esperado ${r.mercN?n1(r.mercG-r.mercEsp):'–'}, DR medio ${n1(r.dr,2)}, saque ${r.spw!=null?n1(r.spw):'–'}%, resto ${r.rpw!=null?n1(r.rpw):'–'}%, juegos de saque ganados ${pct(r.hold,0)}, breaks/juego al resto ${pct(r.brk,0)}, min/partido ${r.min?Math.round(r.min):'–'}`:`  ${t}: sin partidos`;
   const o=[];o.push('');o.push('=== '+f.nombre+' ('+f.pais+', ranking '+(f.ranking||'–')+') ===');
   o.push(`Valoración de mercado: ${f.val} (dura ${f.val_dura}, tierra ${f.val_tierra}, hierba ${f.val_hierba}); cambio 30 días ${tendencia(f,30)}, 90 días ${tendencia(f,90)}. Elo clásico ${f.elo}.${f.provisional?' VALORACIÓN PROVISIONAL (pocos partidos).':''} Partidos en la base: ${f.partidos_elo}.`);
+  if((f.mto||[]).length)o.push('MTO registrados (fecha | torneo | marcador al parar | minuto | MTO en la temporada): '+f.mto.slice(0,6).map(m=>`${m[0]} | ${m[1]} | ${m[2]||'–'} | ${m[3]??'–'} | ${m[4]??'–'}`).join(' ; '));
   o.push('Estado: '+es.al.map(a=>a[1]).join(' | ')+`. Partidos últimos 7 días: ${es.ult7} (${n1(es.m7/60)} h). Racha: ${es.racha}.`);
   {const an=anterior(f);if(an){const a=an.a;o.push(`Partido anterior (hace ${an.dias} días): ${a[P.gana]?'ganó':'perdió'} vs ${a[P.rival]} (${a[P.relo]??'–'}) ${a[P.res]} en ${a[P.torneo]}; casas le daban ${a[P.pm]??'–'}%${an.etq?' → '+an.etq[1]:''}; DR ${n1(an.dr,2)}; saque ${an.dspw!=null?(an.dspw>0?'+':'')+n1(an.dspw,0):'–'} y resto ${an.drpw!=null?(an.drpw>0?'+':'')+n1(an.drpw,0):'–'} puntos vs. su media. Fortalezas: ${an.fo.join('; ')||'–'}. Debilidades: ${an.de.join('; ')||'–'}. DR medio semana ${n1(an.drSem,2)}, temporada ${n1(an.drTemp,2)}, histórico ${n1(an.drHist,2)}.`)}}
   o.push('Forma y estadísticas:');

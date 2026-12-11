@@ -84,6 +84,17 @@ def perfil(f, sup):
             tot = (st[0] - media([x[0] for x in año])) + (st[1] - media([x[1] for x in año]))
             if tot <= -8:
                 o["pen"] += 1; o["motivos"].append(f"jugó muy por debajo de su nivel en su último partido ({tot:+.0f})")
+    # MTO recientes (The Tennis Trader). Si los pide a menudo (≥15 en la temporada), pesan la mitad.
+    for m in f.get("mto") or []:
+        d = dias(m[0])
+        if d > 14:
+            break
+        frec = (m[4] or 0) >= 15
+        pen = (3 if d <= 7 else 1.5) * (0.5 if frec else 1)
+        o["pen"] += pen
+        o["motivos"].append(f"MTO hace {d} días en {m[1]}" + (f" ({m[2]}, {m[3]} min)" if m[2] else "")
+                            + (f", pide muchos ({m[4]} esta temporada)" if frec else ""))
+        break
     o["pen"] = min(o["pen"], 8)
     return o
 

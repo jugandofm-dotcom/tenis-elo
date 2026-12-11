@@ -196,7 +196,8 @@ def rendimiento(pid):
     drs = lambda cond: media([dr(p[16]) for p in ps if p[16] and dr(p[16]) is not None and cond(p)])
     medias = {"semana": drs(lambda p: dias(p[0]) <= 7), "temporada": drs(lambda p: p[0][:4] == str(hoy.year)),
               "historico": drs(lambda p: True)}
-    return {"sem": sem, "ant": a, "dr": medias}
+    mto = [m for m in (f.get("mto") or []) if dias(m[0]) <= 14]
+    return {"sem": sem, "ant": a, "dr": medias, "mto": mto, "mto_temp": (f.get("mto") or [[None] * 5])[0][4] if f.get("mto") else None}
 
 
 def texto_rend(nombre, r):
@@ -246,6 +247,9 @@ def texto_rend(nombre, r):
         mins = f", {int(a['min'])} min" if a["min"] else ""
         val = f" ({a['val_rival']})" if a["val_rival"] else ""
         partes.append(f"anterior (hace {a['dias']} d): {gp} vs {e(a['rival'])}{val} {e(a['res'])}{mins}{ret}{rend}{st}")
+    for x in r.get("mto") or []:
+        partes.insert(0, f"<b class='neg'>🚩 MTO {e(x[0][8:10] + '/' + x[0][5:7])} en {e(x[1])}</b>"
+                         + (f" ({e(x[2])}, {x[3]} min)" if x[2] else "") + (f", {x[4]} MTO esta temporada" if x[4] else ""))
     m = r.get("dr") or {}
     fmt = lambda v: "–" if v is None else f"<span class='{'neg' if v < 1 else 'pos' if v > 1.5 else ''}'>{v:.2f}</span>"
     partes.append(f"DR medio: semana {fmt(m.get('semana'))}, temporada {fmt(m.get('temporada'))}, histórico {fmt(m.get('historico'))}")
@@ -348,6 +352,7 @@ Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la
 <br><b>Análisis</b> (pulsa para desplegar): parte de la valoración de mercado en la superficie y ajusta por forma (máx. ±4), saque/resto (±3), estado físico (±8) y cara a cara (±2), con un total máximo de ±10 puntos. Es un resumen ordenado de los datos, no una ventaja demostrada frente a las casas.
 <br><b>DR</b> (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: &lt;1 suele perder, 1-1,5 victoria ajustada, &gt;1,5 contundente.
 🟢/🔴 = apartados en los que más se salió de su media del año en ese partido.
+🚩 MTO = atención médica en pista en los últimos 14 días (fuente: <a href="https://thetennistrader.com/tennis-medical-timeouts.html">The Tennis Trader</a>).
 <br><a href="jugadores.html"><b>Fichas de jugadores</b></a> · <a href="calculadora.html">Calculadora</a> · <a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
 {cuerpo}</body></html>"""
     (RAIZ / "docs" / "index.html").write_text(pagina, encoding="utf-8")

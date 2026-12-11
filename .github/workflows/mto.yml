@@ -1,0 +1,41 @@
+name: MTO pegados (se lanza solo al guardar mto/pegar_aqui.txt)
+
+on:
+  push:
+    paths:
+      - "mto/pegar_aqui.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: diario
+  cancel-in-progress: false
+
+jobs:
+  mto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 1. Leer los MTO pegados y guardarlos
+        run: python scripts/mto.py
+      - name: 2. Actualizar fichas
+        run: python scripts/fichas.py
+      - name: 3. Actualizar chuleta
+        continue-on-error: true
+        run: python scripts/chuleta.py
+      - name: 4. Guardar
+        run: |
+          git config user.name "mto-automatico"
+          git config user.email "actions@users.noreply.github.com"
+          git add datos/ docs/
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "MTO actualizados $(date -u +'%F %H:%M')"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && break; sleep 10; done

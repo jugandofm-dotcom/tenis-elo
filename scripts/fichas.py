@@ -103,6 +103,15 @@ def main():
                                   stats(f, "w" if gana else "l"), v])
             if p:
                 hist[pid].append([f["fecha"], p["vmg_post"] if gana else p["vmp_post"], p["eg_post"] if gana else p["ep_post"]])
+    mtos = defaultdict(list)
+    ruta_mto = RAIZ / "datos" / "mto" / "mto.csv"
+    if ruta_mto.exists():
+        with open(ruta_mto, newline="", encoding="utf-8") as fh:
+            for x in csv.DictReader(fh):
+                if x["jugador_id"]:
+                    mtos[x["jugador_id"]].append([x["fecha"], x["torneo"] or x["evento"], x["marcador"],
+                                                  int(x["minutos"]) if x["minutos"] else None,
+                                                  int(x["mtos_temporada"]) if x["mtos_temporada"].isdigit() else None])
     SALIDA.mkdir(parents=True, exist_ok=True)
     indice, escritos = [], 0
     for pid, (sx, j) in actual.items():
@@ -121,6 +130,7 @@ def main():
             "saque_resto": dict(zip(cols, sr_j)) if sr_j else None,
             "media_saque": sr.get(sx, {}).get("media_superficie"),
             "elo_hist": hist.get(pid, []),
+            "mto": sorted(mtos.get(pid, []), reverse=True),
             "partidos": ps[::-1],
         }
         ruta = SALIDA / f"{pid}.json"
