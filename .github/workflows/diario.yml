@@ -32,7 +32,8 @@ jobs:
             if [ "$intento" = 3 ]; then exit 1; fi
             echo "Fallo en el intento $intento, reintento en 2 minutos"; sleep 120
           done
-      - name: 1b. Guardar cuotas de todos los mercados (para comprobar el modelo)
+      - name: 1b. Guardar cuotas de todos los mercados (solo en la ejecución de la mañana, para ahorrar crédito)
+        if: github.event.schedule == '23 5 * * *' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: python scripts/cuotas.py diario
       - name: 2. Recalcular Elo

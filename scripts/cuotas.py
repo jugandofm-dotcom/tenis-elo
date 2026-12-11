@@ -4,7 +4,7 @@ Mercados: ganador, hándicap de juegos, hándicap de sets, total de juegos, tota
 y ganador y total de juegos del primer set. Por cada línea guarda: número de casas, media y máximo de apertura,
 media y máximo de cierre, y la cuota de Betfair, Betway y William Hill (que también operan en España).
 
-Diario:    APIFY_TOKEN=... python scripts/cuotas.py diario          (partidos terminados de los últimos 3 días, casas GB y ES)
+Diario:    APIFY_TOKEN=... python scripts/cuotas.py diario          (partidos terminados de los últimos 2 días, casas GB y ES; una vez al día)
 Histórico: APIFY_TOKEN=... python scripts/cuotas.py historico 2026  (torneo a torneo, casas GB)
 Salida: datos/cuotas/AAAA-MM_<pais>.csv.gz
 """
@@ -84,7 +84,7 @@ def apify(entrada, tope=0.3):
 
 def diario():
     for pais in ("GB", "ES"):
-        datos = apify({"mode": "matches", "dateFrom": "-3", "dateTo": "today", "tours": TOURS, "matchType": "singles",
+        datos = apify({"mode": "matches", "dateFrom": "-2", "dateTo": "today", "tours": TOURS, "matchType": "singles",
                        "status": "finished", "includeStatistics": False, "includeH2H": False, "includeRankings": False,
                        "includeOdds": True, "oddsCountry": pais, "oddsMarkets": "all", "maxItems": 5000})
         print(f"Cuotas {pais}: {len(datos)} partidos -> {guardar(datos, pais)} líneas")
