@@ -1,0 +1,26 @@
+hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
+11/12 11:00,Challenger,Monastir 3,dura,Ouakaa A.,Carballes Baena R.,0.288,"3,64","1,48",+3.5,"2,09","2,11",23.5,"2,19","2,02",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+11/12 11:00,Challenger,Monastir 3,dura,Balshaw F.,Pereira T.,0.645,"1,63","2,96",-2.5,"2,18","2,03",25.5,"2,12","2,08",
+11/12 11:00,Challenger,Trnava 2,dura,Karol M.,Paldanius O.,0.444,"2,37","1,89",+1.5,"2,03","2,18",25.5,"2,14","2,06",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+11/12 11:00,Challenger,Trnava 2,dura,Ivanov I.,Brunclik P.,0.393,"2,67","1,73",+1.5,"2,25","1,97",25.5,"2,15","2,05",
+11/12 12:30,Challenger,Monastir 3,dura,Bennani K.,Bailly G. A.,0.390,"2,69","1,72",+2.5,"2,01","2,20",24.5,"2,11","2,09",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+11/12 12:30,Challenger,Monastir 3,dura,Perez Contri S.,Lagutin P.,0.445,"2,36","1,89",+1.5,"2,05","2,15",24.5,"2,13","2,07",
+11/12 12:30,Challenger,Trnava 2,dura,Maxted L.,Pokorny L.,0.667,"1,57","3,15",-2.5,"2,10","2,10",25.5,"2,13","2,07",
+11/12 12:30,Challenger,Trnava 2,dura,Wiskandt M.,McHugh A.,0.384,"2,73","1,70",+2.5,"1,95","2,27",25.5,"2,14","2,06",
+11/12 13:00,Challenger,Copenhagen,dura,Miyoshi K.,Monday J.,0.474,"2,21","2,00",+0.5,"2,08","2,12",26.5,"2,18","2,03",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+11/12 13:00,Challenger,Copenhagen,dura,Kravchenko G.,Rincon D.,0.406,"2,59","1,77",+1.5,"2,19","2,02",25.5,"2,16","2,04",
+11/12 14:00,ATP,Next Gen Finals - Reggio Calabria,dura,Kumstat J.,Basile P.,0.761,"1,35","4,32",-2.5,"1,87","2,30",25.5,"1,95","2,18",Kumstat J.: retirada/walkover hace 30 días (2026-11-11 W/O)
+11/12 15:00,Challenger,Copenhagen,dura,Gadamauri B.,De Jonge D.,0.561,"1,87","2,39",-1.5,"2,19","2,02",25.5,"2,02","2,18",De Jonge D.: Elo provisional (14 partidos) | De Jonge D.: retirada/walkover hace 24 días (2026-11-17)
+11/12 15:00,Challenger,Rio de Janeiro,tierra,Rodriguez Taverna S.,Villanueva G.,0.440,"2,39","1,88",+1.5,"2,06","2,14",24.5,"2,06","2,14",
+11/12 15:00,Challenger,Rio de Janeiro,tierra,Gomez F. A.,Barranco Cosano J.,0.546,"1,92","2,31",-1.5,"2,19","2,02",24.5,"2,13","2,07",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+11/12 15:30,ATP,Next Gen Finals - Reggio Calabria,dura,Kouame M.,Sakamoto R.,0.363,"2,84","1,62",+2.5,"1,93","2,21",25.5,"2,18","1,95",Sakamoto R.: retirada/walkover hace 27 días (2026-11-14)
+11/12 16:30,Challenger,Rio de Janeiro,tierra,Roca Batalla O.,Guillen Meza A.,0.738,"1,42","4,01",-3.5,"2,02","2,19",22.5,"2,03","2,18",
+11/12 17:00,Challenger,Copenhagen,dura,Moller E.,Cazaux A.,0.263,"3,99","1,43",+3.5,"2,15","2,06",23.5,"2,21","2,00",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+11/12 17:00,Challenger,La Paz,tierra,Alvarez Valdes L. C.,Agamenone F.,0.581,"1,81","2,51",-1.5,"2,04","2,16",24.5,"2,13","2,07",
+11/12 17:00,Challenger,La Paz,tierra,De Dios F.,Ambrogi L. E.,0.169,"6,20","1,26",+4.5,"1,82","2,48",22.5,"2,16","2,05",De Dios F.: Elo provisional (6 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+11/12 18:30,Challenger,La Paz,tierra,Ficovich J. P.,Andrade da Silva L.,0.454,"2,31","1,92",+0.5,"2,20","2,01",25.5,"2,12","2,08",
+11/12 18:30,Challenger,La Paz,tierra,Aboian V.,Alves M.,0.683,"1,54","3,31",-2.5,"1,95","2,27",24.5,"2,10","2,10",Alves M.: retirada/walkover hace 10 días (2026-12-01)
+11/12 19:30,ATP,Next Gen Finals - Reggio Calabria,dura,Landaluce M.,Cina F.,0.570,"1,81","2,39",-1.5,"2,14","1,99",24.5,"1,92","2,22",
+11/12 20:00,Challenger,Rio de Janeiro,tierra,Storck F. L.,Rodriguez L. J.,0.499,"2,11","2,09",+0.5,"2,02","2,19",24.5,"2,12","2,08",Storck F. L.: Elo provisional (8 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+11/12 21:00,ATP,Next Gen Finals - Reggio Calabria,dura,Blanch Dar.,Schwaerzler J. J.,0.557,"1,85","2,32",-0.5,"1,96","2,17",25.5,"1,96","2,17",
+12/12 04:00,Challenger,Nonthaburi 3,dura,Dellavedova M.,Hoole C.,0.403,"2,61","1,76",+1.5,"2,20","2,00",25.5,"2,15","2,05",Hoole C.: Elo provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
