@@ -85,6 +85,8 @@ const fmtF=f=>f?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(2,4):'';
 const P={fecha:0,torneo:1,tour:2,sup:3,indoor:4,ronda:5,rid:6,rival:7,relo:8,rrank:9,gana:10,res:11,estado:12,min:13,pm:14,pe:15,st:16,vel:17};
 // columnas de estadísticas
 const S={spw:0,rpw:1,ace:2,df:3,p1:4,w1:5,w2:6,bps:7,bpf:8,bpg:9,bpo:10,sg:11,rg:12};
+const DR=st=>st&&st[S.spw]<100?st[S.rpw]/(100-st[S.spw]):null;
+const drCls=d=>d==null?'':d<1?'neg':d>1.5?'pos':'';
 
 async function init(){
  try{const r=await fetch('jugadores/indice.json',{cache:'no-cache'});const d=await r.json();
@@ -134,6 +136,7 @@ function resumen(ps){
   stN:st.length,spw:med(S.spw),rpw:med(S.rpw),p1:med(S.p1),w1:med(S.w1),w2:med(S.w2),
   aceSG:sg?sum(S.ace)/sg:null,dfSG:sg?sum(S.df)/sg:null,hold:sg?1-(bpf-bps)/sg:null,brk:rg?bpg/rg:null,
   bpSalv:bpf?bps/bpf:null,bpConv:bpo?bpg/bpo:null,
+  dr:(()=>{const v=st.map(DR).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null})(),
   min:(()=>{const v=c.map(p=>p[P.min]).filter(Boolean);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null})()};
 }
 function estado(f){
@@ -191,17 +194,17 @@ function ficha(f,lado){
  h+=`<div class="card"><h2>Evolución de la valoración de mercado</h2><div data-graf="${f.id}"></div><div class="nota">Cada punto es un partido: la valoración se ajusta a lo que daban las casas (90%) y al resultado (10%). Color por superficie: <span style="color:#1f5f99">●</span> dura <span style="color:#b85c2c">●</span> tierra <span style="color:#3d8a3a">●</span> hierba.</div></div>`;
  // forma
  const fila=(t,r)=>r?`<tr><td>${t}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pct(r.w/r.n,0)}</td><td class="num">${r.eloR?Math.round(r.eloR):'–'}</td>
-   <td class="num ${r.mercN?(r.mercG-r.mercEsp>0?'pos':'neg'):''}">${r.mercN?((r.mercG-r.mercEsp)>0?'+':'')+n1(r.mercG-r.mercEsp):'–'}</td><td class="num">${r.min?Math.round(r.min):'–'}</td></tr>`:'';
- h+=`<div class="card"><h2>Forma${EST.sup!=='todas'?' en '+EST.sup:''}</h2><div class="tw"><table><tr><th></th><th class="num">G-P</th><th class="num">% victorias</th><th class="num">Valoración media rivales</th><th class="num">Victorias vs. lo esperado por las casas</th><th class="num">Min/partido</th></tr>
+   <td class="num ${r.mercN?(r.mercG-r.mercEsp>0?'pos':'neg'):''}">${r.mercN?((r.mercG-r.mercEsp)>0?'+':'')+n1(r.mercG-r.mercEsp):'–'}</td><td class="num ${drCls(r.dr)}">${n1(r.dr,2)}</td><td class="num">${r.min?Math.round(r.min):'–'}</td></tr>`:'';
+ h+=`<div class="card"><h2>Forma${EST.sup!=='todas'?' en '+EST.sup:''}</h2><div class="tw"><table><tr><th></th><th class="num">G-P</th><th class="num">% victorias</th><th class="num">Valoración media rivales</th><th class="num">Victorias vs. lo esperado por las casas</th><th class="num">DR medio</th><th class="num">Min/partido</th></tr>
   ${fila('Últimos 10',ult10)}${fila('Últimos 25',ult25)}${fila('Últimos 3 meses',tres)}${fila('Últimos 12 meses',año)}</table></div>
-  <div class="nota">"Victorias vs. lo esperado": victorias reales menos las que esperaban las casas por sus cuotas de cierre. Positivo = está rindiendo por encima de lo que cree el mercado.</div>`;
+  <div class="nota">"Victorias vs. lo esperado": victorias reales menos las que esperaban las casas por sus cuotas de cierre. Positivo = está rindiendo por encima de lo que cree el mercado.<br>DR (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: menos de 1 suele perder, 1-1,5 victoria ajustada, más de 1,5 contundente.</div>`;
  // por circuito
  const porT={};ps.filter(p=>p[P.fecha]>=corte).forEach(p=>{(porT[p[P.tour]]=porT[p[P.tour]]||[]).push(p)});
  h+=`<h3>Últimos 12 meses por circuito</h3><div class="tw"><table><tr><th></th><th class="num">G-P</th><th class="num">% victorias</th><th class="num">Valoración media rivales</th></tr>${Object.entries(porT).map(([t,l])=>{const r=resumen(l);return r?`<tr><td>${TOURN[t]}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pct(r.w/r.n,0)}</td><td class="num">${r.eloR?Math.round(r.eloR):'–'}</td></tr>`:''}).join('')}</table></div></div>`;
  // saque y resto
- const col=(r)=>r?[pct(r.spw/100),pct(r.rpw/100),pct(r.hold,0),pct(r.brk,0),pct(r.p1/100,0),pct(r.w1/100,0),pct(r.w2/100,0),n1(r.aceSG,2),n1(r.dfSG,2),pct(r.bpSalv,0),pct(r.bpConv,0),r.stN]:Array(12).fill('–');
+ const col=(r)=>r?[n1(r.dr,2),pct(r.spw/100),pct(r.rpw/100),pct(r.hold,0),pct(r.brk,0),pct(r.p1/100,0),pct(r.w1/100,0),pct(r.w2/100,0),n1(r.aceSG,2),n1(r.dfSG,2),pct(r.bpSalv,0),pct(r.bpConv,0),r.stN]:Array(13).fill('–');
  const fil3=col(tres),fil12=col(año);
- const nom=['Puntos ganados al saque','Puntos ganados al resto','Juegos de saque ganados','Breaks por juego al resto','1.er saque dentro','Puntos ganados con 1.er saque','Puntos ganados con 2.º saque','Aces por juego de saque','Dobles faltas por juego de saque','Bolas de break salvadas','Bolas de break convertidas','Partidos con estadísticas'];
+ const nom=['Dominance Ratio medio','Puntos ganados al saque','Puntos ganados al resto','Juegos de saque ganados','Breaks por juego al resto','1.er saque dentro','Puntos ganados con 1.er saque','Puntos ganados con 2.º saque','Aces por juego de saque','Dobles faltas por juego de saque','Bolas de break salvadas','Bolas de break convertidas','Partidos con estadísticas'];
  h+=`<div class="card"><h2>Saque y resto${EST.sup!=='todas'?' en '+EST.sup:''}</h2><div class="tw"><table><tr><th></th><th class="num">Últimos 3 meses</th><th class="num">Últimos 12 meses</th></tr>${nom.map((n,i)=>`<tr><td>${n}</td><td class="num">${fil3[i]}</td><td class="num">${fil12[i]}</td></tr>`).join('')}</table></div>`;
  if(sr){h+=`<h3>Corregido por la calidad de los rivales (últimas 52 semanas, más peso a lo reciente)</h3><div class="tw"><table><tr><th></th><th class="num">General</th><th class="num">Dura</th><th class="num">Tierra</th><th class="num">Hierba</th></tr>
   <tr><td>Saque</td><td class="num">${n1(sr.saque)}%</td><td class="num">${n1(sr.saque_dura)}%</td><td class="num">${n1(sr.saque_tierra)}%</td><td class="num">${n1(sr.saque_hierba)}%</td></tr>
@@ -210,11 +213,11 @@ function ficha(f,lado){
   <div class="nota">Los valores corregidos indican cómo sacaría y restaría ante un rival medio. Con pocos partidos en una superficie se acercan al valor general.</div>`}
  h+=`</div>`;
  // partidos
- h+=`<div class="card"><h2>Partidos${EST.sup!=='todas'?' en '+EST.sup:''} <span class="chip">${ps.length}</span></h2><div class="tw"><table><tr><th>Fecha</th><th>Torneo</th><th>Ronda</th><th>Rival</th><th class="num">Val. rival</th><th></th><th>Resultado</th><th class="num">Min</th><th class="num">Prob. casas</th><th class="num">Saque</th><th class="num">Resto</th><th class="num">Aces/DF</th></tr>
+ h+=`<div class="card"><h2>Partidos${EST.sup!=='todas'?' en '+EST.sup:''} <span class="chip">${ps.length}</span></h2><div class="tw"><table><tr><th>Fecha</th><th>Torneo</th><th>Ronda</th><th>Rival</th><th class="num">Val. rival</th><th></th><th>Resultado</th><th class="num">Min</th><th class="num">Prob. casas</th><th class="num">Saque</th><th class="num">Resto</th><th class="num">DR</th><th class="num">Aces/DF</th></tr>
   ${ps.slice(0,60).map(p=>{const st=p[P.st];return `<tr><td>${fmtF(p[P.fecha])}</td><td>${esc(p[P.torneo])} <span class="chip">${TOURN[p[P.tour]]}</span> <span class="chip">${SUPN[p[P.sup]]||''}${p[P.indoor]==='True'?' cub.':''}</span>${p[P.vel]!=null?` <span class="chip" title="velocidad medida del torneo">${p[P.vel]>0?'+':''}${n1(p[P.vel])}</span>`:''}</td><td>${esc(p[P.ronda]||'')}</td>
    <td>${IDX.por[p[P.rid]]?`<a class="j" href="#${f.id},${p[P.rid]}">${esc(p[P.rival])}</a>`:esc(p[P.rival])}${p[P.rrank]?` <small class="sub">(${esc(p[P.rrank])})</small>`:''}</td><td class="num">${p[P.relo]??'–'}</td>
    <td class="${p[P.gana]?'W':'L'}">${p[P.gana]?'G':'P'}</td><td>${esc(p[P.res])}${p[P.estado]==='retirada'?' <span class="chip">ret.</span>':''}</td><td class="num">${p[P.min]?Math.round(p[P.min]):''}</td>
-   <td class="num">${p[P.pm]!=null?p[P.pm]+'%':''}</td><td class="num">${st?n1(st[S.spw]):''}</td><td class="num">${st?n1(st[S.rpw]):''}</td><td class="num">${st?st[S.ace]+'/'+st[S.df]:''}</td></tr>`}).join('')}</table></div>
+   <td class="num">${p[P.pm]!=null?p[P.pm]+'%':''}</td><td class="num">${st?n1(st[S.spw]):''}</td><td class="num">${st?n1(st[S.rpw]):''}</td><td class="num ${drCls(DR(st))}">${st?n1(DR(st),2):''}</td><td class="num">${st?st[S.ace]+'/'+st[S.df]:''}</td></tr>`}).join('')}</table></div>
   <div class="nota">Val. rival = su valoración de mercado justo antes del partido. Prob. casas = lo que daban las cuotas de cierre a este jugador. Saque/Resto = % de puntos ganados en ese partido. El número junto al torneo es su velocidad medida (puntos de saque por encima o por debajo de la media).</div></div>`;
  return h;
 }
@@ -237,6 +240,7 @@ function comparar(A,B){
   ${fila('Últimos 25: % victorias',rA&&rA.w/rA.n,rB&&rB.w/rB.n,x=>pct(x,0))}
   ${fila('Últimos 25: valoración media rivales',rA&&rA.eloR,rB&&rB.eloR,x=>x?Math.round(x):'–')}
   ${fila('Últimos 25: victorias vs. lo esperado',rA&&rA.mercN?rA.mercG-rA.mercEsp:null,rB&&rB.mercN?rB.mercG-rB.mercEsp:null,x=>x==null?'–':(x>0?'+':'')+n1(x))}
+  ${fila('12 meses: Dominance Ratio medio',yA&&yA.dr,yB&&yB.dr,x=>n1(x,2))}
   ${fila('12 meses: puntos ganados al saque',yA&&yA.spw/100,yB&&yB.spw/100,x=>pct(x))}
   ${fila('12 meses: puntos ganados al resto',yA&&yA.rpw/100,yB&&yB.rpw/100,x=>pct(x))}
   ${fila('12 meses: juegos de saque ganados',yA&&yA.hold,yB&&yB.hold,x=>pct(x,0))}

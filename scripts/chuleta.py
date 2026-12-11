@@ -119,6 +119,41 @@ def ficha(pid):
     return FICHAS[pid]
 
 
+def dr(st):
+    """Dominance Ratio: % puntos ganados al resto / % puntos perdidos al saque."""
+    if not st or st[0] is None or st[1] is None or st[0] >= 100:
+        return None
+    return round(st[1] / (100 - st[0]), 2)
+
+
+METRICAS = [  # (índice, nombre, mayor es mejor, cómo calcular por partido)
+    ("1.er saque dentro", True, lambda x: x[4]),
+    ("puntos con 1.er saque", True, lambda x: x[5]),
+    ("puntos con 2.º saque", True, lambda x: x[6]),
+    ("bolas de break salvadas", True, lambda x: 100 * x[7] / x[8] if x[8] else None),
+    ("bolas de break convertidas", True, lambda x: 100 * x[9] / x[10] if x[10] else None),
+    ("aces por juego de saque", True, lambda x: x[2] / x[11] if x[11] else None),
+    ("dobles faltas por juego de saque", False, lambda x: x[3] / x[11] if x[11] else None),
+]
+
+
+def fortalezas(st, año):
+    """Compara el partido con la media del año: devuelve (fortalezas, debilidades) con los 2 mayores desvíos."""
+    desv = []
+    for nombre, mejor_alto, fn in METRICAS:
+        v = fn(st)
+        hist = [fn(x) for x in año if fn(x) is not None]
+        if v is None or len(hist) < 5:
+            continue
+        m = sum(hist) / len(hist)
+        sd = (sum((h - m) ** 2 for h in hist) / len(hist)) ** 0.5 or 1
+        z = (v - m) / sd * (1 if mejor_alto else -1)
+        fmt = (lambda y: f"{y:.2f}") if "por juego" in nombre else (lambda y: f"{y:.0f}%")
+        desv.append((z, f"{nombre} {fmt(v)} (media {fmt(m)})"))
+    desv.sort()
+    return [t for z, t in desv[::-1][:2] if z >= 0.75], [t for z, t in desv[:2] if z <= -0.75]
+
+
 def rendimiento(pid):
     """Rendimiento de la semana y del partido anterior (columnas como en fichas.py)."""
     f = ficha(pid)
@@ -138,6 +173,7 @@ def rendimiento(pid):
     a = None
     if ant:
         año = [p[16] for p in ps if dias(p[0]) <= 365 and p[16]]
+        dr_año = [dr(x) for x in año if dr(x)]
         mspw = sum(x[0] for x in año) / len(año) if año else None
         mrpw = sum(x[1] for x in año) / len(año) if año else None
         st = ant[16]
@@ -146,7 +182,9 @@ def rendimiento(pid):
              "rend": round(ant[10] - ant[14] / 100, 2) if ant[14] is not None else None,
              "spw": st[0] if st else None, "rpw": st[1] if st else None,
              "dspw": round(st[0] - mspw, 1) if st and mspw else None, "drpw": round(st[1] - mrpw, 1) if st and mrpw else None,
-             "dias": dias(ant[0])}
+             "dias": dias(ant[0]), "dr": dr(st) if st else None,
+             "dr_media": sum(dr_año) / len(dr_año) if dr_año else None,
+             "fd": fortalezas(st, año) if st else ([], [])}
     return {"sem": sem, "ant": a}
 
 
@@ -185,6 +223,15 @@ def texto_rend(nombre, r):
                     st += f" → <span class='neg'>jugó por debajo de su nivel ({tot:+.0f})</span>"
                 else:
                     st += f" → nivel normal ({tot:+.0f})"
+        if a["dr"] is not None:
+            lect = "derrota" if a["dr"] < 1 else "victoria ajustada" if a["dr"] <= 1.5 else "contundente"
+            med = f", su media {a['dr_media']:.2f}" if a["dr_media"] else ""
+            st += f" · <b>DR {a['dr']:.2f}</b> ({lect}{med})"
+        fo, de = a["fd"]
+        if fo:
+            st += " · 🟢 " + "; ".join(e(x) for x in fo)
+        if de:
+            st += " · 🔴 " + "; ".join(e(x) for x in de)
         ret = " <b class='neg'>RETIRADA</b>" if a["estado"] == "retirada" and not a["gana"] else ""
         mins = f", {int(a['min'])} min" if a["min"] else ""
         val = f" ({a['val_rival']})" if a["val_rival"] else ""
@@ -265,6 +312,8 @@ Las cuotas mínimas son orientativas: en las pruebas con los partidos de 2026, e
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} (hora de España). Partidos programados de hoy y mañana.
 Cuota mínima = a partir de esa cuota hay valor (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125).
 Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
+<br><b>DR</b> (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: &lt;1 suele perder, 1-1,5 victoria ajustada, &gt;1,5 contundente.
+🟢/🔴 = apartados en los que más se salió de su media del año en ese partido.
 <br><a href="jugadores.html"><b>Fichas de jugadores</b></a> · <a href="calculadora.html">Calculadora</a> · <a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
 {cuerpo}</body></html>"""
     (RAIZ / "docs" / "index.html").write_text(pagina, encoding="utf-8")
