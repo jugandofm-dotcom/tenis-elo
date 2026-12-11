@@ -57,6 +57,9 @@ svg text{font-family:inherit}
 .barra i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--acc)}
 .cmp td:first-child{color:var(--mute)}
 .cmp td.mejor{font-weight:700}
+.ia{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.ia button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+.ia textarea{width:100%;height:160px;font-size:12px;display:none;margin-top:6px}
 </style>
 </head>
 <body>
@@ -162,12 +165,13 @@ function tendencia(f,d){const h=f.elo_hist;if(!h.length)return null;const lim=ne
 /* ===== pintar ===== */
 function pintar(){
  const A=FICHAS[EST.a],B=EST.b?FICHAS[EST.b]:null;
- const fil=`<div class="filtros">${['todas','dura','tierra','hierba'].map(s=>`<button data-s="${s}" class="${EST.sup===s?'on':''}">${s==='todas'?'Todas las superficies':s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`;
+ const fil=`<div class="ia"><button id="iabtn">📋 Copiar para IA (ChatGPT, Gemini…)</button><span class="sub" id="iamsg">Copia todos los datos de ${B?'los dos jugadores':'este jugador'} con su explicación, para pegarlos en una IA gratuita.</span><textarea id="iatxt" readonly></textarea></div><div class="filtros">${['todas','dura','tierra','hierba'].map(s=>`<button data-s="${s}" class="${EST.sup===s?'on':''}">${s==='todas'?'Todas las superficies':s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`;
  let h=fil;
  if(B){h+=comparar(A,B)}
  h+=`<div class="cols ${B?'dos':''}">${[A,B].filter(Boolean).map((f,i)=>`<div>${ficha(f,B?(i?'B':'A'):'')}</div>`).join('')}</div>`;
  $('main').innerHTML=h;
  document.querySelectorAll('.filtros button').forEach(b=>b.onclick=()=>{EST.sup=b.dataset.s;pintar()});
+ $('iabtn').onclick=async()=>{const t=textoIA(A,B);try{await navigator.clipboard.writeText(t);$('iamsg').textContent='¡Copiado! Pégalo en ChatGPT o Gemini y hazle tu pregunta al final.'}catch(e){const x=$('iatxt');x.style.display='block';x.value=t;x.select();$('iamsg').textContent='Selecciona todo el texto de abajo y cópialo.'}};
  document.querySelectorAll('[data-graf]').forEach(el=>grafica(el,FICHAS[el.dataset.graf]));
 }
 function ficha(f,lado){
@@ -273,6 +277,38 @@ function grafica(el,f){
  s+=`<polyline fill="none" stroke="#9a988f" stroke-width="1.5" points="${h.map(x=>X(x[0])+','+Y(x[1])).join(' ')}"/>`;
  h.forEach((x,i)=>{const p=ps[i];s+=`<circle cx="${X(x[0])}" cy="${Y(x[1])}" r="2.6" fill="${p?col[p[P.sup]]||'#666':'#666'}"><title>${fmtF(x[0])} · ${x[1]}${p?' · '+p[P.torneo]+' · '+(p[P.gana]?'G':'P')+' vs '+p[P.rival]:''}</title></circle>`});
  el.innerHTML=s+'</svg>';
+}
+
+/* ===== Texto para IA ===== */
+function textoIA(A,B){
+ const ref=new Date().toISOString().slice(0,10),L=[];
+ L.push('Eres un analista de tenis. Te paso datos objetivos de '+(B?'dos jugadores que se enfrentan':'un jugador')+', sacados de una base propia con todos los partidos de ATP, Challenger, WTA y WTA 125 desde enero de 2025 (fuente: Flashscore). Interprétalos para ayudarme a entender el partido: nivel, forma, estado físico, estilo (saque/resto) y qué puede pasar. Sé concreto, apóyate en los números, señala dudas y no inventes datos que no estén aquí.');
+ L.push('');L.push('GLOSARIO:');
+ L.push('- Valoración de mercado: nivel del jugador construido con lo que daban las casas de apuestas en cada partido (90%) y el resultado (10%). La diferencia entre dos jugadores equivale a una probabilidad: 100 puntos ≈ 64%, 200 ≈ 76%, 400 ≈ 91%. Hay una general y una por superficie.');
+ L.push('- Elo clásico: nivel calculado solo con resultados (secundario).');
+ L.push('- Victorias vs. lo esperado: victorias reales menos las que esperaban las casas por sus cuotas. Positivo = rinde por encima de lo que cree el mercado.');
+ L.push('- DR (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque. <1 suele perder, 1-1,5 victoria ajustada, >1,5 contundente.');
+ L.push('- Saque/resto corregido por rival: % de puntos que ganaría al saque/resto ante un rival medio (últimas 52 semanas).');
+ L.push('- Velocidad del torneo: puntos de saque por encima (+, rápida) o por debajo (−, lenta) de la media de su superficie, medida con nuestros datos.');
+ L.push('- Fecha de hoy: '+ref+'.');
+ const bloque=(f)=>{const es=estado(f),ps=f.partidos,sc=new Date(Date.now()-365*864e5).toISOString().slice(0,10),c3=new Date(Date.now()-92*864e5).toISOString().slice(0,10);
+  const R=(t,r)=>r?`  ${t}: ${r.w}-${r.l} (${pct(r.w/r.n,0)}), valoración media rivales ${r.eloR?Math.round(r.eloR):'–'}, victorias vs. esperado ${r.mercN?n1(r.mercG-r.mercEsp):'–'}, DR medio ${n1(r.dr,2)}, saque ${r.spw!=null?n1(r.spw):'–'}%, resto ${r.rpw!=null?n1(r.rpw):'–'}%, juegos de saque ganados ${pct(r.hold,0)}, breaks/juego al resto ${pct(r.brk,0)}, min/partido ${r.min?Math.round(r.min):'–'}`:`  ${t}: sin partidos`;
+  const o=[];o.push('');o.push('=== '+f.nombre+' ('+f.pais+', ranking '+(f.ranking||'–')+') ===');
+  o.push(`Valoración de mercado: ${f.val} (dura ${f.val_dura}, tierra ${f.val_tierra}, hierba ${f.val_hierba}); cambio 30 días ${tendencia(f,30)}, 90 días ${tendencia(f,90)}. Elo clásico ${f.elo}.${f.provisional?' VALORACIÓN PROVISIONAL (pocos partidos).':''} Partidos en la base: ${f.partidos_elo}.`);
+  o.push('Estado: '+es.al.map(a=>a[1]).join(' | ')+`. Partidos últimos 7 días: ${es.ult7} (${n1(es.m7/60)} h). Racha: ${es.racha}.`);
+  o.push('Forma y estadísticas:');
+  [['Esta semana',ps.filter(p=>dias(p[P.fecha],ref)<=7)],['Últimos 10',ps.slice(0,10)],['Últimos 3 meses',ps.filter(p=>p[P.fecha]>=c3)],['Temporada '+ref.slice(0,4),ps.filter(p=>p[P.fecha].slice(0,4)===ref.slice(0,4))],['Últimos 12 meses',ps.filter(p=>p[P.fecha]>=sc)],['Histórico desde 2025',ps]].forEach(([t,l])=>o.push(R(t,resumen(l))));
+  ['dura','tierra','hierba'].forEach(s=>{const r=resumen(ps.filter(p=>SUPN[p[P.sup]]===s&&p[P.fecha]>=sc));if(r)o.push(R('12 meses en '+s,r))});
+  if(f.saque_resto){const q=f.saque_resto;o.push(`Saque/resto corregido por rival: general ${q.saque}%/${q.resto}%; dura ${q.saque_dura}%/${q.resto_dura}%; tierra ${q.saque_tierra}%/${q.resto_tierra}%; hierba ${q.saque_hierba}%/${q.resto_hierba}%. Media del circuito al saque: dura ${(f.media_saque||{}).dura}%, tierra ${(f.media_saque||{}).tierra}%, hierba ${(f.media_saque||{}).hierba}%.`)}
+  o.push('Últimos 15 partidos (fecha | torneo | superficie | velocidad | ronda | rival (valoración) | G/P | resultado | min | prob. casas | saque% | resto% | DR | aces/DF):');
+  ps.slice(0,15).forEach(p=>{const st=p[P.st];o.push(`  ${p[P.fecha]} | ${p[P.torneo]} (${TOURN[p[P.tour]]}) | ${SUPN[p[P.sup]]||''}${p[P.indoor]==='True'?' cubierta':''} | ${p[P.vel]!=null?n1(p[P.vel]):'–'} | ${p[P.ronda]||'–'} | ${p[P.rival]} (${p[P.relo]??'–'}) | ${p[P.gana]?'G':'P'} | ${p[P.res]}${p[P.estado]==='retirada'?' (retirada)':''}${p[P.estado]==='walkover'?' (walkover)':''} | ${p[P.min]?Math.round(p[P.min]):'–'} | ${p[P.pm]!=null?p[P.pm]+'%':'–'} | ${st?n1(st[S.spw]):'–'} | ${st?n1(st[S.rpw]):'–'} | ${st?n1(DR(st),2):'–'} | ${st?st[S.ace]+'/'+st[S.df]:'–'}`)});
+  return o};
+ L.push(...bloque(A));if(B){L.push(...bloque(B));
+  const h=A.partidos.filter(x=>x[P.rid]===B.id);L.push('');L.push('=== CARA A CARA (desde 2025) ===');
+  L.push(h.length?h.map(x=>`  ${x[P.fecha]} ${x[P.torneo]} (${SUPN[x[P.sup]]||''}): ganó ${x[P.gana]?A.nombre:B.nombre} ${x[P.res]}`).join('\n'):'  Sin enfrentamientos.');
+  const p=1/(1+Math.pow(10,(B.val-A.val)/400));L.push(`Probabilidad según valoración de mercado general: ${A.nombre} ${pct(p,0)} - ${B.nombre} ${pct(1-p,0)} (ajusta por superficie con las valoraciones de cada una).`)}
+ L.push('');L.push('MI PREGUNTA: ');
+ return L.join('\n');
 }
 init();
 </script>
