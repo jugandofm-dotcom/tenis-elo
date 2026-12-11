@@ -14,8 +14,9 @@ h1{font-size:21px;margin:0 0 2px}
 .sub a{color:var(--acc)}
 .buscar{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px 4px;position:sticky;top:0;background:var(--bg);z-index:5}
 .campo{position:relative;flex:1;min-width:220px}
+.campo:focus-within{z-index:30}
 .campo input{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.lista{position:absolute;left:0;right:0;top:44px;background:#fff;border:1px solid var(--line);border-radius:10px;max-height:300px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.08);display:none}
+.lista{z-index:40;position:absolute;left:0;right:0;top:44px;background:#fff;border:1px solid var(--line);border-radius:10px;max-height:300px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.08);display:none}
 .lista div{padding:8px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .lista div:hover,.lista div.sel{background:#f0efec}
 .lista small{color:var(--mute)}
