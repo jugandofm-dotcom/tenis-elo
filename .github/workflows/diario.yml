@@ -39,6 +39,8 @@ jobs:
         run: python scripts/elo.py
       - name: 3. Recalcular saque/resto y velocidad de torneos
         run: python scripts/saque_resto.py
+      - name: 3b. Fichas de jugadores
+        run: python scripts/fichas.py
       - name: 4. Chuleta de hoy y mañana
         run: |
           for intento in 1 2 3; do

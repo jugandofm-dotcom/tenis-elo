@@ -117,7 +117,8 @@ def calcular(filas):
             continue
         eg, ep = elo_combinado(g, sup), elo_combinado(p, sup)
         pg = prob(eg, ep)
-        pred.append({"match_id": f["match_id"], "fecha": f["fecha"], "tour": f["tour"], "superficie": sup,
+        pred.append({"match_id": f["match_id"], "ganador_id": f["ganador_id"], "perdedor_id": f["perdedor_id"],
+                     "eg_pre": round(g.elo), "ep_pre": round(p.elo), "eg_post": round(g.elo), "ep_post": round(p.elo), "fecha": f["fecha"], "tour": f["tour"], "superficie": sup,
                      "ronda": f.get("ronda", ""), "estado": estado,
                      "ganador": g.nombre, "perdedor": p.nombre, "elo_ganador": round(eg), "elo_perdedor": round(ep),
                      "n_ganador": g.n, "n_perdedor": p.n, "prob_ganador": round(pg, 4),
@@ -143,6 +144,7 @@ def calcular(filas):
             g.sup[sup] += P["K_SUP"] * k(g.nsup[sup]) * (s - e2)
             p.sup[sup] -= P["K_SUP"] * k(p.nsup[sup]) * (s - e2)
             g.nsup[sup] += 1; p.nsup[sup] += 1
+        pred[-1]["eg_post"], pred[-1]["ep_post"] = round(g.elo), round(p.elo)
         for j in (g, p):
             j.n += 1
             j.ultimo = f["fecha"]

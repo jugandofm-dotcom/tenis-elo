@@ -87,7 +87,7 @@ def fila(r):
         _n(r.get("surface")), _n(r.get("indoor")), estado, _n(r.get("round")),
         _n(pg.get("playerId")), _n(pg.get("name")), _n(pg.get("country")), _n(pg.get("rank")),
         _n(pp.get("playerId")), _n(pp.get("name")), _n(pp.get("country")), _n(pp.get("rank")),
-        res, len(sets), jg, jp, _n(r.get("durationMinutes")),
+        res, len(sets), jg, jp, _n(r.get("durationMinutes")) if isinstance(r.get("durationMinutes"), (int, float)) and 15 <= r["durationMinutes"] <= 420 else "",
         *bloque(g), *bloque(p),
         _n(o.get(f"player{g}Average")), _n(o.get(f"player{p}Average")),
         _n(o.get(f"player{g}OpeningAverage")), _n(o.get(f"player{p}OpeningAverage")),

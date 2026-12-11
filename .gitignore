@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 .token
 datos/elo/predicciones.csv
+datos/backtest/

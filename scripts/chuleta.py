@@ -157,7 +157,9 @@ def generar(filas):
             prob = f"{pA * 100:.0f}%" if pA is not None else "–"
             hjt = f"{f['A']['nombre'].split(' ')[0]} {hj:+g} · {cuota(hA)} / {cuota(hB)}" if hj is not None else "–"
             tjt = f"{tj:g} · {cuota(tm)} / {cuota(tn)}" if tj is not None else "–"
-            partes.append(f"<tr><td>{e(f['hora'][6:])}</td><td><b>{e(f['A']['nombre'])}</b> vs <b>{e(f['B']['nombre'])}</b>{av}</td>"
+            id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
+            partes.append(f"<tr><td>{e(f['hora'][6:])}</td><td><b>{e(f['A']['nombre'])}</b> vs <b>{e(f['B']['nombre'])}</b> "
+                          f"<a href='jugadores.html#{e(id1)},{e(id2)}'>ver fichas</a>{av}</td>"
                           f"<td>{prob}</td><td>{cuota(gA)} / {cuota(gB)}</td><td>{e(hjt)}</td><td>{e(tjt)}</td></tr>")
         partes.append("</table></div>")
     cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
@@ -170,13 +172,13 @@ th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-
 .av{{color:#a1460c;font-size:12px;margin-top:3px}}.nota{{color:#555;font-size:13px;line-height:1.45}}
 a{{color:#1f4d3a}}</style></head><body>
 <h1>Chuleta de tenis</h1>
-<p style="background:#fbebeb;border:1px solid #e0a0a0;padding:10px;border-radius:8px;font-size:14px"><b>Modo prueba (en papel).</b>
-La validación con los ~21.000 partidos de 2026 muestra que el Elo propio, por sí solo, <b>no bate a las casas en el mercado de ganador</b>.
-Úsala para seguimiento y comparación, no para apostar dinero real todavía.</p>
+<p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Herramienta de apoyo.</b>
+Las cuotas mínimas son orientativas: en las pruebas con los partidos de 2026, el modelo por sí solo no batió a las casas.
+Úsalas junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio.</p>
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} (hora de España). Partidos programados de hoy y mañana.
 Cuota mínima = a partir de esa cuota hay valor (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125).
 Peso del Elo: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
-<br><a href="calculadora.html">Abrir la calculadora</a> · <a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
+<br><a href="jugadores.html"><b>Fichas de jugadores</b></a> · <a href="calculadora.html">Calculadora</a> · <a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
 {cuerpo}</body></html>"""
     (RAIZ / "docs" / "index.html").write_text(pagina, encoding="utf-8")
     return len(filas)
