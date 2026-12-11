@@ -260,28 +260,69 @@ def rendimiento(pid):
         esp = [p for p in semana if p[14] is not None]
         sem = {"g": g, "p": len(semana) - g, "min": sum(p[13] or 0 for p in semana),
                "vs": round(sum(p[10] - p[14] / 100 for p in esp), 2) if esp else None}
-    ant = ps[0] if ps else None
-    a = None
-    if ant:
-        año = [p[16] for p in ps if dias(p[0]) <= 365 and p[16]]
-        dr_año = [dr(x) for x in año if dr(x)]
-        mspw = sum(x[0] for x in año) / len(año) if año else None
-        mrpw = sum(x[1] for x in año) / len(año) if año else None
-        st = ant[16]
-        a = {"fecha": ant[0], "torneo": ant[1], "rival": ant[7], "val_rival": ant[8], "gana": ant[10], "res": ant[11],
-             "estado": ant[12], "min": ant[13], "prob": ant[14],
-             "rend": round(ant[10] - ant[14] / 100, 2) if ant[14] is not None else None,
-             "spw": st[0] if st else None, "rpw": st[1] if st else None,
-             "dspw": round(st[0] - mspw, 1) if st and mspw else None, "drpw": round(st[1] - mrpw, 1) if st and mrpw else None,
-             "dias": dias(ant[0]), "dr": dr(st) if st else None,
-             "dr_media": sum(dr_año) / len(dr_año) if dr_año else None,
-             "fd": fortalezas(st, año) if st else ([], [])}
+    año = [p[16] for p in ps if dias(p[0]) <= 365 and p[16]]
+    mspw = sum(x[0] for x in año) / len(año) if año else None
+    mrpw = sum(x[1] for x in año) / len(año) if año else None
+    fechas_mto = {m[0] for m in (f.get("mto") or [])}
+
+    def info(pp):
+        st = pp[16]
+        return {"fecha": pp[0], "torneo": pp[1], "ronda": pp[5], "rival": pp[7], "val_rival": pp[8], "gana": pp[10], "res": pp[11],
+                "estado": pp[12], "min": pp[13], "prob": pp[14],
+                "spw": st[0] if st else None, "rpw": st[1] if st else None,
+                "dspw": round(st[0] - mspw, 1) if st and mspw else None, "drpw": round(st[1] - mrpw, 1) if st and mrpw else None,
+                "dias": dias(pp[0]), "dr": dr(st) if st else None, "mto": pp[0] in fechas_mto,
+                "fd": fortalezas(st, año) if st else ([], [])}
+    a = info(ps[0]) if ps else None
+    sem_det = [info(pp) for pp in semana]
     media = lambda l: round(sum(l) / len(l), 2) if l else None
     drs = lambda cond: media([dr(p[16]) for p in ps if p[16] and dr(p[16]) is not None and cond(p)])
     medias = {"semana": drs(lambda p: dias(p[0]) <= 7), "temporada": drs(lambda p: p[0][:4] == str(hoy.year)),
               "historico": drs(lambda p: True)}
     mto = [m for m in (f.get("mto") or []) if dias(m[0]) <= 14]
-    return {"sem": sem, "ant": a, "dr": medias, "mto": mto, "mto_temp": (f.get("mto") or [[None] * 5])[0][4] if f.get("mto") else None}
+    return {"sem": sem, "ant": a, "sem_det": sem_det, "dr": medias, "mto": mto, "mto_temp": (f.get("mto") or [[None] * 5])[0][4] if f.get("mto") else None}
+
+
+def linea_partido(a):
+    """Una línea con el detalle de un partido: resultado frente a lo esperado, nivel, DR, fortalezas y debilidades."""
+    e = html.escape
+    gp = "G" if a["gana"] else "P"
+    rend = ""
+    if a["prob"] is not None:
+        if a["gana"] and a["prob"] < 45:
+            etiqueta, clase = "sobre-rindió (ganó sin ser favorito)", "pos"
+        elif not a["gana"] and a["prob"] > 55:
+            etiqueta, clase = "infra-rindió (perdió siendo favorito)", "neg"
+        else:
+            etiqueta, clase = "según lo esperado", ""
+        rend = f" · casas {a['prob']}% → <span class='{clase}'>{etiqueta}</span>"
+    st = ""
+    if a["spw"] is not None:
+        f = lambda v, d: f"{v:.0f}%" + ("" if d is None else f" ({d:+.0f})")
+        st = f" · saque {f(a['spw'], a['dspw'])}, resto {f(a['rpw'], a['drpw'])}"
+        if a["dspw"] is not None and a["drpw"] is not None:
+            tot = a["dspw"] + a["drpw"]
+            if tot >= 5:
+                st += f" → <span class='pos'>por encima de su nivel ({tot:+.0f})</span>"
+            elif tot <= -5:
+                st += f" → <span class='neg'>por debajo de su nivel ({tot:+.0f})</span>"
+            else:
+                st += f" → nivel normal ({tot:+.0f})"
+    if a["dr"] is not None:
+        lect = "derrota" if a["dr"] < 1 else "ajustada" if a["dr"] <= 1.5 else "contundente"
+        st += f" · <b class='{'neg' if a['dr'] < 1 else 'pos' if a['dr'] > 1.5 else ''}'>DR {a['dr']:.2f}</b> ({lect})"
+    fo, de = a["fd"]
+    if fo:
+        st += " · 🟢 " + "; ".join(e(x) for x in fo)
+    if de:
+        st += " · 🔴 " + "; ".join(e(x) for x in de)
+    ret = " <b class='neg'>RETIRADA</b>" if a["estado"] == "retirada" and not a["gana"] else ""
+    mto = " <b class='neg'>🚩 MTO</b>" if a.get("mto") else ""
+    mins = f", {int(a['min'])} min" if a["min"] else ""
+    val = f" ({a['val_rival']})" if a["val_rival"] else ""
+    cuando = "hoy" if a["dias"] == 0 else "ayer" if a["dias"] == 1 else f"hace {a['dias']} d"
+    ronda = f" {e(a['ronda'])}" if a.get("ronda") else ""
+    return f"<b>{a['fecha'][8:10]}/{a['fecha'][5:7]}</b> ({cuando}){ronda}: <b class='{'pos' if a['gana'] else 'neg'}'>{gp}</b> vs {e(a['rival'])}{val} {e(a['res'])}{mins}{ret}{mto}{rend}{st}"
 
 
 def texto_rend(nombre, r):
@@ -295,42 +336,11 @@ def texto_rend(nombre, r):
         partes.append(f"semana {s['g']}-{s['p']}, {round(s['min'] / 60, 1)} h{vs}")
     else:
         partes.append("sin partidos en los últimos 7 días")
-    a = r["ant"]
-    if a:
-        gp = "G" if a["gana"] else "P"
-        rend = ""
-        if a["prob"] is not None:
-            if a["gana"] and a["prob"] < 45:
-                etiqueta, clase = "sobre-rindió (ganó sin ser favorito)", "pos"
-            elif not a["gana"] and a["prob"] > 55:
-                etiqueta, clase = "infra-rindió (perdió siendo favorito)", "neg"
-            else:
-                etiqueta, clase = "resultado según lo esperado", ""
-            rend = f" · casas le daban {a['prob']}% → <span class='{clase}'>{etiqueta}</span>"
-        st = ""
-        if a["spw"] is not None:
-            f = lambda v, d: f"{v:.0f}%" + ("" if d is None else f" ({d:+.0f})")
-            st = f" · saque {f(a['spw'], a['dspw'])}, resto {f(a['rpw'], a['drpw'])} vs. su media"
-            if a["dspw"] is not None and a["drpw"] is not None:
-                tot = a["dspw"] + a["drpw"]
-                if tot >= 5:
-                    st += f" → <span class='pos'>jugó por encima de su nivel ({tot:+.0f})</span>"
-                elif tot <= -5:
-                    st += f" → <span class='neg'>jugó por debajo de su nivel ({tot:+.0f})</span>"
-                else:
-                    st += f" → nivel normal ({tot:+.0f})"
-        if a["dr"] is not None:
-            lect = "derrota" if a["dr"] < 1 else "victoria ajustada" if a["dr"] <= 1.5 else "contundente"
-            st += f" · <b>DR {a['dr']:.2f}</b> ({lect})"
-        fo, de = a["fd"]
-        if fo:
-            st += " · 🟢 " + "; ".join(e(x) for x in fo)
-        if de:
-            st += " · 🔴 " + "; ".join(e(x) for x in de)
-        ret = " <b class='neg'>RETIRADA</b>" if a["estado"] == "retirada" and not a["gana"] else ""
-        mins = f", {int(a['min'])} min" if a["min"] else ""
-        val = f" ({a['val_rival']})" if a["val_rival"] else ""
-        partes.append(f"anterior (hace {a['dias']} d): {gp} vs {e(a['rival'])}{val} {e(a['res'])}{mins}{ret}{rend}{st}")
+    lista = r.get("sem_det") or []
+    if lista:
+        partes.append("partidos de la semana:<ul class='ps'>" + "".join(f"<li>{linea_partido(a)}</li>" for a in lista) + "</ul>")
+    elif r["ant"]:
+        partes.append("anterior: " + linea_partido(r["ant"]))
     for x in r.get("mto") or []:
         partes.insert(0, f"<b class='neg'>🚩 MTO {e(x[0][8:10] + '/' + x[0][5:7])} en {e(x[1])}</b>"
                          + (f" ({e(x[2])}, {x[3]} min)" if x[2] else "") + (f", {x[4]} MTO esta temporada" if x[4] else ""))
@@ -472,6 +482,7 @@ h1{{font-size:22px;margin:4px 0}}h2{{font-size:16px;margin:22px 0 6px;color:#1f4
 th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-align:top}}th{{background:#ecebe5;font-size:12px}}
 .av{{color:#a1460c;font-size:12px;margin-top:3px}}.an{{font-size:12.5px;margin:5px 0;background:#f3f6f2;border:1px solid #dfe8dc;border-radius:6px;padding:5px 8px;white-space:normal;max-width:640px}}
 .an summary{{cursor:pointer}}td.cu{{font-size:13px;white-space:nowrap;line-height:1.6}}.mk{{background:#eef3fa;border-radius:6px;padding:3px 6px;margin-bottom:4px}}.nu{{color:#666;font-size:12px}}.an ul{{margin:4px 0 2px 16px;padding:0}}
+.ps{{margin:2px 0 2px 14px;padding:0}}.ps li{{margin:2px 0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
 a{{color:#1f4d3a}}
