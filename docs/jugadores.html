@@ -97,7 +97,7 @@ async function init(){
  try{const r=await fetch('jugadores/indice.json',{cache:'no-cache'});const d=await r.json();
   IDX.lista=d.jugadores;d.jugadores.forEach((j,i)=>IDX.por[j[0]]=j);
   const pos={hombres:0,mujeres:0};IDX.lista.forEach(j=>{j.pos=++pos[j[3]]});
-  $('sub').innerHTML=`${d.jugadores.length} jugadores y jugadoras (ATP, Challenger, WTA, WTA 125) · datos hasta el ${fmtF(d.actualizado)} · <a href="index.html">Chuleta</a> · <a href="calculadora.html">Calculadora</a>`;
+  $('sub').innerHTML=`${d.jugadores.length} jugadores y jugadoras (ATP, Challenger, WTA, WTA 125) · datos hasta el ${fmtF(d.actualizado)} · <a href="index.html">Chuleta</a> · <a href="ranking.html">Ranking</a> · <a href="calculadora.html">Calculadora</a>`;
  }catch(e){$('sub').textContent='No se pudo cargar el índice.';return}
  buscador('qa','la','a');buscador('qb','lb','b');
  window.addEventListener('hashchange',desdeHash);desdeHash();

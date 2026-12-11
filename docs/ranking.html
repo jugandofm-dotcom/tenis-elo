@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ranking por valoración de mercado · tenis</title>
+<style>
+:root{--bg:#f6f5f1;--ink:#1b1b1b;--mute:#6b6a65;--line:#e3e1da;--acc:#1f4d3a;--ok:#2f7d4f;--bad:#b3432b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{padding:14px 16px 4px}
+h1{font-size:21px;margin:0 0 2px}
+.sub{color:var(--mute);font-size:13px;line-height:1.5}
+.sub a{color:var(--acc)}
+.barra{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grupo{display:flex;gap:4px;flex-wrap:wrap}
+.grupo button{border:1px solid #d8d6ce;background:#fff;border-radius:16px;padding:6px 11px;font-size:13px;cursor:pointer}
+.grupo button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=search]{flex:1;min-width:180px;padding:9px 12px;font-size:16px;border:1px solid #d8d6ce;border-radius:10px}
+label.chk{font-size:13px;color:#444;display:flex;align-items:center;gap:5px}
+main{padding:4px 16px 40px;max-width:1100px;margin:0 auto}
+.tw{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--mute);background:#faf9f6;position:sticky;top:0}
+td.num,th.num{text-align:right}
+td.pos-n{color:var(--mute);width:36px}
+a.j{color:inherit;font-weight:600;text-decoration:none}
+a.j:hover{text-decoration:underline}
+.sube{color:var(--ok)}.baja{color:var(--bad)}
+.chip{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#ecebe5;color:#555;margin-left:4px}
+.mas{display:block;margin:12px auto;border:1px solid #d8d6ce;background:#fff;border-radius:10px;padding:9px 16px;font-size:14px;cursor:pointer}
+.nota{font-size:12.5px;color:var(--mute);margin:10px 2px;line-height:1.5}
+@media(max-width:640px){.oc{display:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Ranking por valoración de mercado</h1>
+ <div class="sub" id="sub">Cargando…</div>
+</header>
+<div class="barra">
+ <div class="grupo" id="gs"><button data-v="hombres" class="on">Hombres</button><button data-v="mujeres">Mujeres</button></div>
+ <div class="grupo" id="gf"><button data-v="" class="on">General</button><button data-v="dura">Dura</button><button data-v="tierra">Tierra</button><button data-v="hierba">Hierba</button></div>
+ <input type="search" id="q" placeholder="Buscar jugador o país…" autocomplete="off">
+ <label class="chk"><input type="checkbox" id="act" checked> Solo activos (60 días)</label>
+ <label class="chk"><input type="checkbox" id="prov" checked> Ocultar provisionales</label>
+</div>
+<main>
+ <div class="tw"><table><thead><tr><th>#</th><th>Jugador</th><th class="num">Valoración</th><th class="num">30 días</th><th class="num">90 días</th><th class="num oc">Ranking</th><th class="num oc">Elo clásico</th><th class="oc">Último torneo</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <button class="mas" id="mas">Ver más</button>
+ <p class="nota">Valoración de mercado: nivel construido con lo que daban las casas en cada partido (90%) y el resultado (10%). Una diferencia de 100 puntos equivale a un 64% de probabilidad de ganar; 200, a un 76%. Por superficie: su valoración en dura, tierra o hierba. "Provisional" = menos de 15 partidos en nuestros datos. Ranking = ranking oficial ATP/WTA en su último partido.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtF=f=>f?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(2,4):'';
+const TOUR={atp:'ATP','challenger-men':'Challenger',wta:'WTA','challenger-women':'WTA 125'};
+// columnas del índice: 0 id,1 nombre,2 país,3 sexo,4 valoración,5 ranking,6 último partido,7 partidos,8 elo clásico,9 último torneo,
+// 10 val dura,11 val tierra,12 val hierba,13 cambio 30 d,14 cambio 90 d,15 provisional,16 circuito del último partido
+const COL={'':4,dura:10,tierra:11,hierba:12};
+let J=[],sexo='hombres',sup='',n=100,act='';
+const cam=v=>v==null?'–':`<span class="${v>0?'sube':v<0?'baja':''}">${v>0?'+':''}${v}</span>`;
+function pinta(){
+ const q=norm($('q').value.trim()),lim=new Date(Date.now()-60*864e5).toISOString().slice(0,10),c=COL[sup];
+ let L=J.filter(j=>j[3]===sexo&&(!$('act').checked||j[6]>=lim)&&(!$('prov').checked||!j[15]));
+ L.sort((a,b)=>b[c]-a[c]);
+ const pos=new Map(L.map((j,i)=>[j[0],i+1]));
+ if(q)L=L.filter(j=>norm(j[1]).includes(q)||norm(j[2]).includes(q));
+ $('tb').innerHTML=L.slice(0,n).map(j=>`<tr><td class="pos-n">${pos.get(j[0])}</td><td><a class="j" href="jugadores.html#${j[0]}">${esc(j[1])}</a> <span class="chip">${esc(j[2])}</span>${j[15]?'<span class="chip">prov.</span>':''}</td>
+  <td class="num"><b>${j[c]}</b></td><td class="num">${cam(j[13])}</td><td class="num">${cam(j[14])}</td><td class="num oc">${esc(j[5]||'–')}</td><td class="num oc">${j[8]}</td>
+  <td class="oc">${esc(j[9]||'')} <span class="chip">${TOUR[j[16]]||''}</span> ${fmtF(j[6])}</td></tr>`).join('')||'<tr><td colspan="8" class="nota">Sin resultados.</td></tr>';
+ $('mas').style.display=L.length>n?'block':'none';
+}
+document.querySelectorAll('#gs button').forEach(b=>b.onclick=()=>{sexo=b.dataset.v;n=100;document.querySelectorAll('#gs button').forEach(x=>x.classList.toggle('on',x===b));pinta()});
+document.querySelectorAll('#gf button').forEach(b=>b.onclick=()=>{sup=b.dataset.v;n=100;document.querySelectorAll('#gf button').forEach(x=>x.classList.toggle('on',x===b));pinta()});
+['q','act','prov'].forEach(id=>$(id).addEventListener('input',()=>{n=100;pinta()}));
+$('mas').onclick=()=>{n+=100;pinta()};
+fetch('jugadores/indice.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{J=d.jugadores;act=d.actualizado;
+ $('sub').innerHTML=`Datos hasta el ${fmtF(d.actualizado)} · <a href="index.html">Chuleta</a> · <a href="jugadores.html">Fichas</a> · <a href="calculadora.html">Calculadora</a>`;pinta()})
+ .catch(()=>{$('sub').textContent='No se pudo cargar el ranking.'});
+</script>
+</body>
+</html>

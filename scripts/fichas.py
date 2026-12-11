@@ -137,7 +137,16 @@ def main():
         txt = json.dumps(ficha, ensure_ascii=False, separators=(",", ":"))
         if not ruta.exists() or ruta.read_text(encoding="utf-8") != txt:
             ruta.write_text(txt, encoding="utf-8"); escritos += 1
-        indice.append([pid, j["nombre"], j["pais"], sx, j["valoracion"], j["ranking"], ps[-1][0], j["partidos"], j["elo"], ps[-1][1]])
+        h = hist.get(pid, [])
+        def cambio(d):
+            if not h:
+                return None
+            lim = (date.fromisoformat(hoy) - timedelta(days=d)).isoformat()
+            antes = [x for x in h if x[0] < lim]
+            return h[-1][1] - (antes[-1][1] if antes else h[0][1])
+        indice.append([pid, j["nombre"], j["pais"], sx, j["valoracion"], j["ranking"], ps[-1][0], j["partidos"], j["elo"], ps[-1][1],
+                       j["val_dura"], j["val_tierra"], j["val_hierba"], cambio(30), cambio(90), 1 if j["provisional"] == "sí" else 0,
+                       ps[-1][2]])
     indice.sort(key=lambda x: -x[4])
     (SALIDA / "indice.json").write_text(json.dumps({"actualizado": hoy, "jugadores": indice}, ensure_ascii=False,
                                                    separators=(",", ":")), encoding="utf-8")
