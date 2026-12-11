@@ -127,7 +127,7 @@ def main():
         txt = json.dumps(ficha, ensure_ascii=False, separators=(",", ":"))
         if not ruta.exists() or ruta.read_text(encoding="utf-8") != txt:
             ruta.write_text(txt, encoding="utf-8"); escritos += 1
-        indice.append([pid, j["nombre"], j["pais"], sx, j["valoracion"], j["ranking"], ps[-1][0], j["partidos"], j["elo"]])
+        indice.append([pid, j["nombre"], j["pais"], sx, j["valoracion"], j["ranking"], ps[-1][0], j["partidos"], j["elo"], ps[-1][1]])
     indice.sort(key=lambda x: -x[4])
     (SALIDA / "indice.json").write_text(json.dumps({"actualizado": hoy, "jugadores": indice}, ensure_ascii=False,
                                                    separators=(",", ":")), encoding="utf-8")

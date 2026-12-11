@@ -16,7 +16,7 @@ h1{font-size:21px;margin:0 0 2px}
 .campo{position:relative;flex:1;min-width:220px}
 .campo input{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .lista{position:absolute;left:0;right:0;top:44px;background:#fff;border:1px solid var(--line);border-radius:10px;max-height:300px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.08);display:none}
-.lista div{padding:8px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.lista div{padding:8px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .lista div:hover,.lista div.sel{background:#f0efec}
 .lista small{color:var(--mute)}
 main{padding:6px 16px 40px;max-width:1150px;margin:0 auto;overflow-x:hidden}
@@ -97,7 +97,7 @@ async function init(){
 }
 function buscador(inp,lst,lado){
  const I=$(inp),L=$(lst);let sel=0,res=[];
- const pinta=()=>{L.innerHTML=res.map((j,i)=>`<div data-i="${i}" class="${i===sel?'sel':''}"><span>${esc(j[1])} <small>${esc(j[2])}</small></span><small>${j[3]==='mujeres'?'WTA':'ATP'} · val. ${j[4]}${j[5]?' · rk '+j[5]:''}</small></div>`).join('');L.style.display=res.length?'block':'none'};
+ const pinta=()=>{L.innerHTML=res.map((j,i)=>`<div data-i="${i}" class="${i===sel?'sel':''}"><span>${esc(j[1])} <small>${esc(j[2])}</small></span><small>${j[3]==='mujeres'?'WTA':'ATP'} · val. ${j[4]}${j[5]?' · rk '+j[5]:''} · último: ${esc(j[9]||'')} ${fmtF(j[6])}</small></div>`).join('');L.style.display=res.length?'block':'none'};
  I.addEventListener('input',()=>{const q=norm(I.value.trim());sel=0;if(q.length<2){res=[];pinta();return}
   res=IDX.lista.filter(j=>norm(j[1]).includes(q)).sort((a,b)=>(norm(b[1]).startsWith(q)-norm(a[1]).startsWith(q))||b[4]-a[4]).slice(0,12);pinta()});
  I.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){sel=Math.min(sel+1,res.length-1);pinta();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);pinta();e.preventDefault()}else if(e.key==='Enter'&&res[sel]){elegir(res[sel])}else if(e.key==='Escape'){L.style.display='none'}});
