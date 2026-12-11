@@ -109,6 +109,89 @@ def analizar(partidos, idx, sr):
     return filas
 
 
+FICHAS = {}
+
+
+def ficha(pid):
+    if pid not in FICHAS:
+        ruta = RAIZ / "docs" / "jugadores" / f"{pid}.json"
+        FICHAS[pid] = json.load(open(ruta, encoding="utf-8")) if pid and ruta.exists() else None
+    return FICHAS[pid]
+
+
+def rendimiento(pid):
+    """Rendimiento de la semana y del partido anterior (columnas como en fichas.py)."""
+    f = ficha(pid)
+    if not f or not f["partidos"]:
+        return None
+    hoy = datetime.now(MADRID).date()
+    dias = lambda x: (hoy - datetime.fromisoformat(x).date()).days
+    ps = [p for p in f["partidos"] if p[12] != "walkover"]
+    semana = [p for p in ps if dias(p[0]) <= 7]
+    sem = None
+    if semana:
+        g = sum(p[10] for p in semana)
+        esp = [p for p in semana if p[14] is not None]
+        sem = {"g": g, "p": len(semana) - g, "min": sum(p[13] or 0 for p in semana),
+               "vs": round(sum(p[10] - p[14] / 100 for p in esp), 2) if esp else None}
+    ant = ps[0] if ps else None
+    a = None
+    if ant:
+        año = [p[16] for p in ps if dias(p[0]) <= 365 and p[16]]
+        mspw = sum(x[0] for x in año) / len(año) if año else None
+        mrpw = sum(x[1] for x in año) / len(año) if año else None
+        st = ant[16]
+        a = {"fecha": ant[0], "torneo": ant[1], "rival": ant[7], "val_rival": ant[8], "gana": ant[10], "res": ant[11],
+             "estado": ant[12], "min": ant[13], "prob": ant[14],
+             "rend": round(ant[10] - ant[14] / 100, 2) if ant[14] is not None else None,
+             "spw": st[0] if st else None, "rpw": st[1] if st else None,
+             "dspw": round(st[0] - mspw, 1) if st and mspw else None, "drpw": round(st[1] - mrpw, 1) if st and mrpw else None,
+             "dias": dias(ant[0])}
+    return {"sem": sem, "ant": a}
+
+
+def texto_rend(nombre, r):
+    e = html.escape
+    if not r:
+        return f"<div class='rd'><b>{e(nombre)}</b>: sin historial en nuestros datos</div>"
+    partes = []
+    s = r["sem"]
+    if s:
+        vs = "" if s["vs"] is None else f", <span class='{'pos' if s['vs'] > 0 else 'neg' if s['vs'] < 0 else ''}'>{s['vs']:+.1f} vs. casas</span>"
+        partes.append(f"semana {s['g']}-{s['p']}, {round(s['min'] / 60, 1)} h{vs}")
+    else:
+        partes.append("sin partidos en los últimos 7 días")
+    a = r["ant"]
+    if a:
+        gp = "G" if a["gana"] else "P"
+        rend = ""
+        if a["prob"] is not None:
+            if a["gana"] and a["prob"] < 45:
+                etiqueta, clase = "sobre-rindió (ganó sin ser favorito)", "pos"
+            elif not a["gana"] and a["prob"] > 55:
+                etiqueta, clase = "infra-rindió (perdió siendo favorito)", "neg"
+            else:
+                etiqueta, clase = "resultado según lo esperado", ""
+            rend = f" · casas le daban {a['prob']}% → <span class='{clase}'>{etiqueta}</span>"
+        st = ""
+        if a["spw"] is not None:
+            f = lambda v, d: f"{v:.0f}%" + ("" if d is None else f" ({d:+.0f})")
+            st = f" · saque {f(a['spw'], a['dspw'])}, resto {f(a['rpw'], a['drpw'])} vs. su media"
+            if a["dspw"] is not None and a["drpw"] is not None:
+                tot = a["dspw"] + a["drpw"]
+                if tot >= 5:
+                    st += f" → <span class='pos'>jugó por encima de su nivel ({tot:+.0f})</span>"
+                elif tot <= -5:
+                    st += f" → <span class='neg'>jugó por debajo de su nivel ({tot:+.0f})</span>"
+                else:
+                    st += f" → nivel normal ({tot:+.0f})"
+        ret = " <b class='neg'>RETIRADA</b>" if a["estado"] == "retirada" and not a["gana"] else ""
+        mins = f", {int(a['min'])} min" if a["min"] else ""
+        val = f" ({a['val_rival']})" if a["val_rival"] else ""
+        partes.append(f"anterior (hace {a['dias']} d): {gp} vs {e(a['rival'])}{val} {e(a['res'])}{mins}{ret}{rend}{st}")
+    return f"<div class='rd'><b>{e(nombre)}</b>: " + " · ".join(partes) + "</div>"
+
+
 def buscar(c, mercado, lado):
     for x in c["filas"]:
         if x["mercado"] == mercado and x["lado"] == lado:
@@ -155,6 +238,8 @@ def generar(filas):
                       "<th>Hándicap juegos<br>línea · mín. A / B</th><th>Total juegos<br>línea · mín. más / menos</th></tr>")
         for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
             av = "".join(f"<div class='av'>⚠ {e(a)}</div>" for a in f["avisos"])
+            av += texto_rend(f["A"]["nombre"], rendimiento((f["r"].get("player1") or {}).get("playerId")))
+            av += texto_rend(f["B"]["nombre"], rendimiento((f["r"].get("player2") or {}).get("playerId")))
             prob = f"{pA * 100:.0f}%" if pA is not None else "–"
             hjt = f"{f['A']['nombre'].split(' ')[0]} {hj:+g} · {cuota(hA)} / {cuota(hB)}" if hj is not None else "–"
             tjt = f"{tj:g} · {cuota(tm)} / {cuota(tn)}" if tj is not None else "–"
@@ -170,7 +255,8 @@ body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;pa
 h1{{font-size:22px;margin:4px 0}}h2{{font-size:16px;margin:22px 0 6px;color:#1f4d3a}}h2 small{{color:#666;font-weight:500}}
 .tw{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;background:#fff;font-size:14px}}
 th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-align:top}}th{{background:#ecebe5;font-size:12px}}
-.av{{color:#a1460c;font-size:12px;margin-top:3px}}.nota{{color:#555;font-size:13px;line-height:1.45}}
+.av{{color:#a1460c;font-size:12px;margin-top:3px}}.rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
+.pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
 a{{color:#1f4d3a}}</style></head><body>
 <h1>Chuleta de tenis</h1>
 <p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Herramienta de apoyo.</b>
