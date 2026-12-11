@@ -301,6 +301,16 @@ def cuota(x):
     return f"{x['cuota_minima']:.2f}".replace(".", ",") if x else "–"
 
 
+def opciones(hoy, es_portada):
+    """Opciones del selector de días: hoy (portada) y las copias guardadas, de la más reciente a la más antigua."""
+    fechas = sorted({p.stem[8:] for p in (RAIZ / "docs").glob("chuleta-*.html")} | {f"{hoy:%Y-%m-%d}"}, reverse=True)[:60]
+    ops = [f"<option value='index.html'{' selected' if es_portada else ''}>Hoy (última actualización)</option>"]
+    for d in fechas:
+        sel = " selected" if (not es_portada and d == f"{hoy:%Y-%m-%d}") else ""
+        ops.append(f"<option value='chuleta-{d}.html'{sel}>{d[8:10]}/{d[5:7]}/{d[:4]}</option>")
+    return "".join(ops)
+
+
 def generar(filas):
     hoy = datetime.now(MADRID)
     (RAIZ / "datos" / "chuletas").mkdir(parents=True, exist_ok=True)
@@ -331,7 +341,7 @@ def generar(filas):
     partes = []
     for (dia, circ, torneo, sup, vel), lista in sorted(bloques.items(), key=lambda kv: (kv[0][0][3:5] + kv[0][0][:2], kv[0][1], kv[0][2])):
         velt = f" · pista {vel:+.1f} pts" if vel is not None else " · velocidad sin dato"
-        partes.append(f"<h2>{e(dia)} · {e(circ)} · {e(torneo)} <small>({e(sup)}{velt})</small></h2><div class='tw'><table>"
+        partes.append(f"<section class='blq' data-circ='{e(circ)}'><h2>{e(dia)} · {e(circ)} · {e(torneo)} <small>({e(sup)}{velt})</small></h2><div class='tw'><table>"
                       "<tr><th>Hora</th><th>Partido</th><th>Prob. final</th><th>Ganador</th>"
                       "<th>Hándicap de juegos (línea de referencia)</th><th>Total de juegos (línea de referencia)</th></tr>")
         for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
@@ -347,10 +357,11 @@ def generar(filas):
             tjt = (celda(f"Más de {tj:g}".replace(".", ","), tm) + "<br>" + celda(f"Menos de {tj:g}".replace(".", ","), tn)) if tj is not None else "–"
             vex = f"<br><small>valor exigido {f['c'].get('valor_exigido', '')}%</small>"
             id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
-            partes.append(f"<tr><td>{e(f['hora'][6:])}</td><td><b>{e(f['A']['nombre'])}</b> vs <b>{e(f['B']['nombre'])}</b> "
+            texto = e(" ".join([f["A"]["nombre"], f["B"]["nombre"], f["torneo"], f["circ"]]).lower())
+            partes.append(f"<tr class='pt' data-t='{texto}'><td>{e(f['hora'][6:])}</td><td><b>{e(f['A']['nombre'])}</b> vs <b>{e(f['B']['nombre'])}</b> "
                           f"<a href='jugadores.html#{e(id1)},{e(id2)}|{quote(f['sup'])}|{quote(f['torneo'])}|{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>ver fichas</a>{av}</td>"
                           f"<td>{prob}{vex}</td><td class='cu'>{gan}</td><td class='cu'>{hjt}</td><td class='cu'>{tjt}</td></tr>")
-        partes.append("</table></div>")
+        partes.append("</table></div></section>")
     cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
     pagina = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chuleta de tenis</title><style>
@@ -362,8 +373,17 @@ th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-
 .an summary{{cursor:pointer}}td.cu{{font-size:13px;white-space:nowrap;line-height:1.6}}.an ul{{margin:4px 0 2px 16px;padding:0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
-a{{color:#1f4d3a}}</style></head><body>
-<h1>Chuleta de tenis</h1>
+a{{color:#1f4d3a}}
+.busca{{position:sticky;top:0;background:#f6f5f1;padding:8px 0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center}}
+.busca input{{flex:1;min-width:200px;padding:9px 12px;font-size:16px;border:1px solid #d8d6ce;border-radius:10px}}
+.busca select{{padding:8px;border-radius:10px;border:1px solid #d8d6ce;font-size:14px}}
+.fc button{{border:1px solid #d8d6ce;background:#fff;border-radius:16px;padding:5px 10px;font-size:13px;cursor:pointer;margin-right:4px}}
+.fc button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
+</style></head><body>
+<h1>Chuleta de tenis{{titulo_dia}}</h1>
+<div class="busca"><input id="q" placeholder="Buscar jugador o torneo…" autocomplete="off">
+<span class="fc">{''.join(f'<button data-c="{c}">{c}</button>' for c in ("Todos", "ATP", "Challenger", "WTA", "WTA 125"))}</span>
+<select id="dia" aria-label="Ver la chuleta de otro día">{{opciones_dias}}</select> <span id="cnt" class="nota"></span></div>
 <p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Herramienta de apoyo.</b>
 Las cuotas mínimas son orientativas: en las pruebas con los partidos de 2026, el modelo por sí solo no batió a las casas.
 Úsalas junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio.</p>
@@ -375,8 +395,23 @@ Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la
 🟢/🔴 = apartados en los que más se salió de su media del año en ese partido.
 🚩 MTO = atención médica en pista en los últimos 14 días (fuente: <a href="https://thetennistrader.com/tennis-medical-timeouts.html">The Tennis Trader</a>).
 <br><a href="jugadores.html"><b>Fichas de jugadores</b></a> · <a href="calculadora.html">Calculadora</a> · <a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
-{cuerpo}</body></html>"""
-    (RAIZ / "docs" / "index.html").write_text(pagina, encoding="utf-8")
+{cuerpo}
+<script>
+const q=document.getElementById('q'),cnt=document.getElementById('cnt');let circ='Todos';
+const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function filtra(){{const t=norm(q.value.trim());let n=0;
+ document.querySelectorAll('section.blq').forEach(s=>{{let vis=0;const okc=circ==='Todos'||s.dataset.circ===circ;
+  s.querySelectorAll('tr.pt').forEach(r=>{{const ok=okc&&(!t||norm(r.dataset.t).includes(t));r.style.display=ok?'':'none';if(ok){{vis++;n++}}}});
+  s.style.display=vis?'':'none'}});cnt.textContent=n+(n===1?' partido':' partidos');}}
+q.addEventListener('input',filtra);
+document.querySelectorAll('.fc button').forEach(b=>{{if(b.dataset.c===circ)b.classList.add('on');b.onclick=()=>{{circ=b.dataset.c;document.querySelectorAll('.fc button').forEach(x=>x.classList.toggle('on',x===b));filtra()}}}});
+document.getElementById('dia').onchange=e=>{{if(e.target.value)location.href=e.target.value}};
+filtra();
+</script></body></html>"""
+    (RAIZ / "docs" / "index.html").write_text(pagina.replace("{titulo_dia}", "").replace("{opciones_dias}", opciones(hoy, True)), encoding="utf-8")
+    # Copia del día para poder volver a ella (chuleta-AAAA-MM-DD.html)
+    (RAIZ / "docs" / f"chuleta-{hoy:%Y-%m-%d}.html").write_text(
+        pagina.replace("{titulo_dia}", f" · {hoy:%d/%m/%Y}").replace("{opciones_dias}", opciones(hoy, False)), encoding="utf-8")
     return len(filas)
 
 
