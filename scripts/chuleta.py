@@ -574,6 +574,10 @@ Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la
 </details><p class="nota" style="display:none"><a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
 {cuerpo}
 <script>
+// Si hay una versión más nueva publicada (la caché guarda la página unos minutos), recargar sola
+(function(){{const VER='{hoy:%Y%m%d%H%M%S}';if(location.pathname.includes('chuleta-'))return;
+ fetch(location.pathname+'?nc='+Date.now(),{{cache:'no-store'}}).then(r=>r.text()).then(t=>{{const m=t.match(/const VER='(\d+)'/);
+  if(m&&m[1]>VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}}).catch(()=>{{}})}})();
 const q=document.getElementById('q'),cnt=document.getElementById('cnt');let circ='Todos';
 const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function filtra(){{const t=norm(q.value.trim());let n=0;
