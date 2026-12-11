@@ -30,11 +30,13 @@ def main():
         lista = BT.pares(rows).get("OVER_UNDER")
         if not lista:
             continue
-        cand = [(abs(BT.f(a["media_cierre"]) - BT.f(b["media_cierre"])), ln) for ln, a, b in lista
-                if BT.f(a["media_cierre"]) and BT.f(b["media_cierre"])]
+        cand = [(abs(BT.f(a["media_cierre"]) - BT.f(b["media_cierre"])), ln, BT.justa(BT.f(a["media_apertura"]), BT.f(b["media_apertura"])))
+                for ln, a, b in lista if BT.f(a["media_cierre"]) and BT.f(b["media_cierre"])]
         if not cand:
             continue
-        ln = min(cand)[1]
+        _, ln, qap = min(cand)
+        if not qap:
+            continue
         p1 = rows[0]["ganador"] == "player1"
         id1, id2 = (fi["ganador_id"], fi["perdedor_id"]) if p1 else (fi["perdedor_id"], fi["ganador_id"])
         e1, e2 = (pr["vm_ganador"], pr["vm_perdedor"]) if p1 else (pr["vm_perdedor"], pr["vm_ganador"])
@@ -57,11 +59,12 @@ def main():
         m = {"circuito": circ, "superficie": {"hard": "dura", "clay": "tierra", "grass": "hierba", "indoor": "cubierta"}[supc],
              "grand_slam": any(s in fi["torneo"].lower() for s in BT.SLAMS), "next_gen": "next gen" in fi["torneo"].lower(),
              "A": A, "B": B, "peso_elo": 85, "peso_elo_sup": 100}
-        casos.append((m, vel.get((fi["torneo"], sx)), ln, total > ln, tour))
+        casos.append((m, vel.get((fi["torneo"], sx)), ln, total > ln, tour, qap))
     print(len(casos), "partidos de muestra", flush=True)
     for off in OFFS:
         s = n = ll = 0.0; real = 0; por = {}
-        for m, v, ln, over, tour in casos:
+        mez = {w: 0.0 for w in (0, .1, .2, .3, .5, 1)}
+        for m, v, ln, over, tour, qap in casos:
             m2 = dict(m, velocidad_torneo=(v or 0.0)); m2["sigma_dia"] = off
             try:
                 r = modelo.modelo(m2)
@@ -69,9 +72,13 @@ def main():
                 continue
             p = sum(x for k, x in r["tot"].items() if k > ln)
             s += p; n += 1; real += over; ll += -math.log(max(1e-6, p if over else 1 - p))
+            for w in mez:
+                pb = w * p + (1 - w) * qap
+                mez[w] += -math.log(max(1e-6, pb if over else 1 - pb))
             t = por.setdefault(tour, [0, 0.0, 0]); t[0] += 1; t[1] += p; t[2] += over
         print(f"sigma {off:.3f}: P(más) modelo {s / n:.1%} | real {real / n:.1%} | logloss {ll / n:.4f} | "
               + " ".join(f"{k}: {v[1] / v[0]:.0%} vs {v[2] / v[0]:.0%}" for k, v in por.items()), flush=True)
+        print("  logloss mezcla (peso del modelo -> logloss; mercado = apertura):", {w: round(x / n, 4) for w, x in mez.items()}, flush=True)
 
 
 if __name__ == "__main__":

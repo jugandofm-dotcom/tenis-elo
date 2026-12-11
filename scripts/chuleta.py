@@ -37,6 +37,77 @@ def programados():
         return json.load(r)
 
 
+def gasto_mes():
+    try:
+        url = f"https://api.apify.com/v2/users/me/usage/monthly?token={os.environ['APIFY_TOKEN']}"
+        with urllib.request.urlopen(url, timeout=60) as r:
+            return json.load(r)["data"].get("totalUsageCreditsUsdAfterVolumeDiscount", 0)
+    except Exception:
+        return 0
+
+
+def compactar_lineas(r):
+    """Línea principal del mercado (media de las casas españolas) de ganador, total y hándicap de juegos."""
+    om = [x for x in (r.get("oddsMarkets") or []) if x.get("scope") == "FULL_TIME" and x.get("odds")]
+    g = {}
+    for x in om:
+        g.setdefault((x["market"], x.get("lineType") or "", x.get("line"), x["selection"]), []).append(x["odds"])
+    med = lambda v: sum(v) / len(v)
+    out = {}
+    a, b = g.get(("HOME_AWAY", "", None, "player1")), g.get(("HOME_AWAY", "", None, "player2"))
+    if a and b:
+        out["ganador"] = [round(med(a), 3), round(med(b), 3), min(len(a), len(b))]
+    cand = []
+    for (mk, lt, ln, sel), v in g.items():
+        if mk == "OVER_UNDER" and lt == "GAMES" and sel == "over" and ("OVER_UNDER", "GAMES", ln, "under") in g:
+            u = g[("OVER_UNDER", "GAMES", ln, "under")]
+            if min(len(v), len(u)) >= 2:
+                cand.append((abs(med(v) - med(u)), ln, med(v), med(u), min(len(v), len(u))))
+    if cand:
+        _, ln, o, u, n = min(cand)
+        out["total"] = [ln, round(o, 3), round(u, 3), n]
+    cand = []
+    for (mk, lt, ln, sel), v in g.items():
+        if mk == "ASIAN_HANDICAP" and lt == "GAMES" and sel == "player1" and ln is not None:
+            u = g.get(("ASIAN_HANDICAP", "GAMES", -ln, "player2"))
+            if u and min(len(v), len(u)) >= 2:
+                cand.append((abs(med(v) - med(u)), ln, med(v), med(u), min(len(v), len(u))))
+    if cand:
+        _, ln, o, u, n = min(cand)
+        out["hcp"] = [ln, round(o, 3), round(u, 3), n]
+    return out
+
+
+def lineas_mercado():
+    """Con LINEAS=1 descarga las líneas de mañana (casas españolas) y las guarda; si no, usa las guardadas."""
+    carpeta = RAIZ / "datos" / "lineas"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    manana = (datetime.now(MADRID) + timedelta(days=1)).strftime("%Y-%m-%d")
+    if os.environ.get("LINEAS") == "1":
+        if gasto_mes() > float(os.environ.get("TOPE_MES", "4")):
+            print("Gasto de Apify del mes por encima del tope: no se descargan líneas.")
+        else:
+            entrada = {"mode": "matches", "dateFrom": "+1", "dateTo": "+1", "tours": TOURS, "matchType": "singles",
+                       "status": "scheduled", "includeStatistics": False, "includeH2H": False, "includeRankings": False,
+                       "includeOdds": True, "oddsCountry": "ES", "oddsMarkets": "all", "maxItems": 1500}
+            url = (f"https://api.apify.com/v2/acts/crawlplant~flashscore-tennis/run-sync-get-dataset-items"
+                   f"?token={os.environ['APIFY_TOKEN']}&format=json&clean=1&timeout=900&maxTotalChargeUsd=0.15")
+            req = urllib.request.Request(url, data=json.dumps(entrada).encode(), headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=960) as r:
+                datos = json.load(r)
+            lin = {x["matchId"]: compactar_lineas(x) for x in datos if x.get("matchId")}
+            lin = {k: v for k, v in lin.items() if v}
+            (carpeta / f"{manana}.json").write_text(json.dumps({"hora": datetime.now(MADRID).strftime("%d/%m %H:%M"), "lineas": lin},
+                                                               separators=(",", ":")), encoding="utf-8")
+            print(f"Líneas del mercado de mañana: {len(lin)} partidos")
+    todas = {}
+    for p in sorted(carpeta.glob("*.json"))[-3:]:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        for k, v in d["lineas"].items():
+            todas[k] = dict(v, hora=d["hora"])
+    return todas
+
+
 def cargar_tablas():
     elo = json.load(open(RAIZ / "datos" / "elo" / "elo.json", encoding="utf-8"))
     sr = json.load(open(RAIZ / "datos" / "saque_resto" / "saque_resto.json", encoding="utf-8"))
@@ -117,13 +188,18 @@ def analizar(partidos, idx, sr):
         hora = ""
         if r.get("startTime"):
             hora = datetime.fromisoformat(r["startTime"].replace("Z", "+00:00")).astimezone(MADRID).strftime("%d/%m %H:%M")
-        filas.append({"an": an, "r": r, "c": c, "hora": hora, "torneo": torneo, "circ": NOMBRE_CIRC[r["tour"]], "sup": sup,
+        try:
+            rfin = modelo.modelo(m)
+        except Exception:
+            rfin = None
+        filas.append({"rfin": rfin, "mk": LINEAS.get(r.get("matchId"), {}), "an": an, "r": r, "c": c, "hora": hora, "torneo": torneo, "circ": NOMBRE_CIRC[r["tour"]], "sup": sup,
                       "vel": vel, "A": A, "B": B, "avisos": avA + avB + c.get("avisos", [])})
     filas.sort(key=lambda f: (f["r"].get("startTime") or "", f["circ"], f["torneo"]))
     return filas
 
 
 FICHAS = {}
+LINEAS = {}
 
 
 def ficha(pid):
@@ -343,7 +419,7 @@ def generar(filas):
         velt = f" · pista {vel:+.1f} pts" if vel is not None else " · velocidad sin dato"
         partes.append(f"<section class='blq' data-circ='{e(circ)}'><h2>{e(dia)} · {e(circ)} · {e(torneo)} <small>({e(sup)}{velt})</small></h2><div class='tw'><table>"
                       "<tr><th>Hora</th><th>Partido</th><th>Prob. final</th><th>Ganador</th>"
-                      "<th>Hándicap de juegos (línea de referencia)</th><th>Total de juegos (línea de referencia)</th></tr>")
+                      "<th>Hándicap de juegos</th><th>Total de juegos</th></tr>")
         for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
             av = "".join(f"<div class='av'>⚠ {e(a)}</div>" for a in f["avisos"])
             av += texto_analisis(f.get("an"))
@@ -353,8 +429,32 @@ def generar(filas):
             nA, nB = e(f["A"]["nombre"]), e(f["B"]["nombre"])
             fx = lambda v: f"{v:+g}".replace(".", ",")
             gan = celda(nA, gA) + "<br>" + celda(nB, gB)
-            hjt = (celda(f"{nA} {fx(hj)}", hA) + "<br>" + celda(f"{nB} {fx(-hj)}", hB)) if hj is not None else "–"
-            tjt = (celda(f"Más de {tj:g}".replace(".", ","), tm) + "<br>" + celda(f"Menos de {tj:g}".replace(".", ","), tn)) if tj is not None else "–"
+            mk, rf, vm = f.get("mk") or {}, f.get("rfin"), (f["c"].get("valor_exigido") or 5) / 100
+            def mcelda(etq, o1, o2, p_mod):
+                q = (1 / o1) / (1 / o1 + 1 / o2)
+                pm = "" if p_mod is None else f" · modelo {p_mod:.0%}"
+                nf = lambda x: f"{x:.2f}".replace(".", ",")
+                return f"{etq}: media {nf(o1)} · justa {nf(1 / q)} · <b>mín. {nf((1 + vm) / q)}</b>{pm}"
+            if mk.get("ganador"):
+                o1, o2, _ = mk["ganador"]
+                nf = lambda x: f"{x:.2f}".replace(".", ",")
+                gan += f"<div class='mk'>Mercado: {nA} {nf(o1)} / {nB} {nf(o2)} (sin margen {((1 / o1) / (1 / o1 + 1 / o2)):.0%})</div>"
+            mk_h = mk_t = ""
+            if mk.get("hcp") and rf:
+                L, o1, o2, n = mk["hcp"]
+                pa = sum(v for k, v in rf["diff"].items() if k + L > 0); pb = sum(v for k, v in rf["diff"].items() if -(k + L) > 0)
+                aviso = " ⚠️" if hj is not None and abs(hj - L) >= 1.5 else ""
+                mk_h = (f"<div class='mk'><b>Mercado</b> ({n} casas, {e(mk.get('hora', ''))}){aviso}<br>" + mcelda(f"{nA} {fx(L)}", o1, o2, pa) + "<br>"
+                        + mcelda(f"{nB} {fx(-L)}", o2, o1, pb) + "</div>")
+            if mk.get("total") and rf:
+                L, o1, o2, n = mk["total"]
+                po = sum(v for k, v in rf["tot"].items() if k > L); pu = sum(v for k, v in rf["tot"].items() if k < L)
+                aviso = " ⚠️" if tj is not None and abs(tj - L) >= 1.5 else ""
+                lt = f"{L:g}".replace(".", ",")
+                mk_t = (f"<div class='mk'><b>Mercado</b> ({n} casas, {e(mk.get('hora', ''))}){aviso}<br>" + mcelda(f"Más de {lt}", o1, o2, po) + "<br>"
+                        + mcelda(f"Menos de {lt}", o2, o1, pu) + "</div>")
+            hjt = mk_h + ("<div class='nu'>Nuestra línea:<br>" + celda(f"{nA} {fx(hj)}", hA) + "<br>" + celda(f"{nB} {fx(-hj)}", hB) + "</div>" if hj is not None else "–")
+            tjt = mk_t + ("<div class='nu'>Nuestra línea:<br>" + celda(f"Más de {tj:g}".replace(".", ","), tm) + "<br>" + celda(f"Menos de {tj:g}".replace(".", ","), tn) + "</div>" if tj is not None else "–")
             vex = f"<br><small>valor exigido {f['c'].get('valor_exigido', '')}%</small>"
             id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
             texto = e(" ".join([f["A"]["nombre"], f["B"]["nombre"], f["torneo"], f["circ"]]).lower())
@@ -370,7 +470,7 @@ h1{{font-size:22px;margin:4px 0}}h2{{font-size:16px;margin:22px 0 6px;color:#1f4
 .tw{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;background:#fff;font-size:14px}}
 th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-align:top}}th{{background:#ecebe5;font-size:12px}}
 .av{{color:#a1460c;font-size:12px;margin-top:3px}}.an{{font-size:12.5px;margin:5px 0;background:#f3f6f2;border:1px solid #dfe8dc;border-radius:6px;padding:5px 8px;white-space:normal;max-width:640px}}
-.an summary{{cursor:pointer}}td.cu{{font-size:13px;white-space:nowrap;line-height:1.6}}.an ul{{margin:4px 0 2px 16px;padding:0}}
+.an summary{{cursor:pointer}}td.cu{{font-size:13px;white-space:nowrap;line-height:1.6}}.mk{{background:#eef3fa;border-radius:6px;padding:3px 6px;margin-bottom:4px}}.nu{{color:#666;font-size:12px}}.an ul{{margin:4px 0 2px 16px;padding:0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
 a{{color:#1f4d3a}}
@@ -388,7 +488,7 @@ a{{color:#1f4d3a}}
 Las cuotas mínimas son orientativas: en las pruebas con los partidos de 2026, el modelo por sí solo no batió a las casas.
 Úsalas junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio.</p>
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} (hora de España). Partidos programados de hoy y mañana.
-Las cuotas salen de la <b>probabilidad final del análisis</b>. Cuota justa = sin margen; <b>cuota mínima = a partir de esa cuota hay valor</b> (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125, +2% si la confianza es de 1-2 estrellas). Hándicap y total: línea de referencia (la más igualada según el modelo); si tu casa ofrece otra línea, usa la calculadora o la ficha.
+Las cuotas salen de la <b>probabilidad final del análisis</b>. Cuota justa = sin margen; <b>cuota mínima = a partir de esa cuota hay valor</b> (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125, +2% si la confianza es de 1-2 estrellas). Hándicap y total: <b>la referencia es la línea del mercado</b> (media de las casas españolas a las 21:37; en las pruebas con 2026 es la que mejor acierta), con su cuota justa sin margen y la mínima para tener valor; "modelo X%" es lo que opina nuestro modelo de esa misma línea. Debajo, nuestra línea como segunda opinión: ⚠️ si se separa 1,5 juegos o más de la del mercado.
 Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
 <br><b>Análisis</b> (pulsa para desplegar): parte de la valoración de mercado en la superficie y ajusta por forma (máx. ±4), saque/resto (±3), estado físico (±8) y cara a cara (±2), con un total máximo de ±10 puntos. Es un resumen ordenado de los datos, no una ventaja demostrada frente a las casas.
 <br><b>DR</b> (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: &lt;1 suele perder, 1-1,5 victoria ajustada, &gt;1,5 contundente.
@@ -421,6 +521,11 @@ def main():
     else:
         partidos = programados()
     idx, sr = cargar_tablas()
+    global LINEAS
+    try:
+        LINEAS = lineas_mercado()
+    except Exception as ex:
+        print("No se pudieron obtener las líneas del mercado:", ex)
     n = generar(analizar(partidos, idx, sr))
     print(f"Chuleta generada con {n} partidos.")
 

@@ -4,7 +4,8 @@ on:
   schedule:
     - cron: "23 5 * * *"    # 06:23 en España: resultados de la noche y chuleta de hoy
     - cron: "43 18 * * *"   # 19:43: chuleta de mañana (orden de juego ya publicado casi siempre)
-    - cron: "13 21 * * *"   # 22:13: repaso con el orden de juego completo
+    - cron: "37 20 * * *"   # 21:37: chuleta de mañana CON las líneas del mercado (casas españolas), lista para las 22:00
+    - cron: "13 21 * * *"   # 22:13: repaso con el orden de juego completo (reutiliza las líneas de las 21:37)
   workflow_dispatch:
 
 permissions:
@@ -45,6 +46,8 @@ jobs:
       - name: 3b. Fichas de jugadores
         run: python scripts/fichas.py
       - name: 4. Chuleta de hoy y mañana
+        env:
+          LINEAS: ${{ github.event.schedule == '37 20 * * *' && '1' || '0' }}
         run: |
           for intento in 1 2 3; do
             python scripts/chuleta.py && break
