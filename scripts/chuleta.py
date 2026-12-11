@@ -49,10 +49,11 @@ def datos_jugador(pid, nombre, sexo, sup, circ, superficie_calc, idx, sr):
     if j:
         nsup = int(j.get(f"partidos_{sup}") or 0)
         w = 0.5 * min(1, nsup / 20)
-        d["elo"] = float(j["elo"])
-        d["elo_sup"] = (1 - w) * float(j["elo"]) + w * float(j[f"elo_{sup}"])
+        # Valoración de mercado (general y de la superficie)
+        d["elo"] = float(j["valoracion"])
+        d["elo_sup"] = float(j[f"val_{sup}"])
         if j["provisional"] == "sí":
-            avisos.append(f"{nombre}: Elo provisional ({j['partidos']} partidos)")
+            avisos.append(f"{nombre}: valoración provisional ({j['partidos']} partidos)")
         if j.get("retiradas_recientes"):
             ult = j["retiradas_recientes"].split(" | ")[-1]
             try:
@@ -177,7 +178,7 @@ Las cuotas mínimas son orientativas: en las pruebas con los partidos de 2026, e
 Úsalas junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio.</p>
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} (hora de España). Partidos programados de hoy y mañana.
 Cuota mínima = a partir de esa cuota hay valor (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125).
-Peso del Elo: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
+Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
 <br><a href="jugadores.html"><b>Fichas de jugadores</b></a> · <a href="calculadora.html">Calculadora</a> · <a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
 {cuerpo}</body></html>"""
     (RAIZ / "docs" / "index.html").write_text(pagina, encoding="utf-8")

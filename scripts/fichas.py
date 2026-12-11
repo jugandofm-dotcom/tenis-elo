@@ -93,8 +93,8 @@ def main():
         for lado, gana in (("ganador", True), ("perdedor", False)):
             pid = f[f"{lado}_id"]; rival = "perdedor" if gana else "ganador"
             res = f["resultado"] if gana else girar(f["resultado"])
-            elo_rival = (p["ep_pre"] if gana else p["eg_pre"]) if p else None
-            elo_prob = (p["prob_ganador"] if gana else round(1 - p["prob_ganador"], 4)) if p else None
+            elo_rival = (p["vmp_pre"] if gana else p["vmg_pre"]) if p else None
+            elo_prob = (p["prob_vm_ganador"] if gana else round(1 - p["prob_vm_ganador"], 4)) if p else None
             v = vel.get(f"{sx}|{f['torneo']}")
             partidos[pid].append([f["fecha"], f["torneo"], f["tour"], f.get("superficie", ""), f.get("indoor", ""),
                                   f.get("ronda", ""), f[f"{rival}_id"], f[rival], elo_rival, f[f"{rival}_rank"],
@@ -102,7 +102,7 @@ def main():
                                   prob_mercado(f, gana), None if elo_prob is None else round(elo_prob * 100),
                                   stats(f, "w" if gana else "l"), v])
             if p:
-                hist[pid].append([f["fecha"], p["eg_post"] if gana else p["ep_post"]])
+                hist[pid].append([f["fecha"], p["vmg_post"] if gana else p["vmp_post"], p["eg_post"] if gana else p["ep_post"]])
     SALIDA.mkdir(parents=True, exist_ok=True)
     indice, escritos = [], 0
     for pid, (sx, j) in actual.items():
@@ -113,6 +113,8 @@ def main():
         cols = sr.get(sx, {}).get("columnas", [])
         ficha = {
             "id": pid, "nombre": j["nombre"], "pais": j["pais"], "sexo": sx, "ranking": j["ranking"],
+            "val": j["valoracion"], "val_dura": j["val_dura"], "val_tierra": j["val_tierra"], "val_hierba": j["val_hierba"],
+            "partidos_con_cuota": j["partidos_con_cuota"],
             "elo": j["elo"], "elo_dura": j["elo_dura"], "elo_tierra": j["elo_tierra"], "elo_hierba": j["elo_hierba"],
             "partidos_elo": j["partidos"], "partidos_sup": [j["partidos_dura"], j["partidos_tierra"], j["partidos_hierba"]],
             "provisional": j["provisional"] == "sí", "retiradas": j["retiradas_recientes"],
@@ -125,7 +127,7 @@ def main():
         txt = json.dumps(ficha, ensure_ascii=False, separators=(",", ":"))
         if not ruta.exists() or ruta.read_text(encoding="utf-8") != txt:
             ruta.write_text(txt, encoding="utf-8"); escritos += 1
-        indice.append([pid, j["nombre"], j["pais"], sx, j["elo"], j["ranking"], ps[-1][0], j["partidos"]])
+        indice.append([pid, j["nombre"], j["pais"], sx, j["valoracion"], j["ranking"], ps[-1][0], j["partidos"], j["elo"]])
     indice.sort(key=lambda x: -x[4])
     (SALIDA / "indice.json").write_text(json.dumps({"actualizado": hoy, "jugadores": indice}, ensure_ascii=False,
                                                    separators=(",", ":")), encoding="utf-8")

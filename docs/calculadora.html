@@ -111,7 +111,7 @@ input[type=range]{width:100%;accent-color:var(--court);min-height:32px}
  <div class="wrap main">
   <div class="stack-gap">
    <div class="card" id="dbcard">
-    <h2>Buscar en nuestro Elo</h2>
+    <h2>Buscar en nuestra valoración de mercado</h2>
     <p class="hint" id="dbmsg" style="margin-bottom:8px">Cargando la tabla de jugadores…</p>
     <div class="vs">
      <span></span><span class="h">Jugador A</span><span class="h">Jugador B</span>
@@ -431,15 +431,15 @@ const DB={elo:null,sr:null,idx:{hombres:new Map(),mujeres:new Map()}};
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const sexoAct=()=>read().tour==='WTA'?'mujeres':'hombres';
 const supAct=()=>({hard:'dura',indoor:'dura',clay:'tierra',grass:'hierba'})[read().surf];
-function dbLista(){const sx=sexoAct();const L=(DB.elo&&DB.elo[sx])||[];const ops=L.slice(0,4000).map(j=>`<option value="${j.nombre} · ${j.elo}${j.provisional==='sí'?' (prov.)':''}">`).join('');$('dla').innerHTML=ops;$('dlb').innerHTML=ops;
+function dbLista(){const sx=sexoAct();const L=(DB.elo&&DB.elo[sx])||[];const ops=L.slice(0,4000).map(j=>`<option value="${j.nombre} · ${j.valoracion}${j.provisional==='sí'?' (prov.)':''}">`).join('');$('dla').innerHTML=ops;$('dlb').innerHTML=ops;
  const T=DB.sr&&DB.sr.torneos?Object.keys(DB.sr.torneos).filter(k=>k.startsWith(sx+'|')).map(k=>k.split('|')[1]):[];$('dlt').innerHTML=[...new Set(T)].sort().map(t=>`<option value="${t}">`).join('')}
 function buscar(q){const sx=sexoAct();const L=(DB.elo&&DB.elo[sx])||[];const n=norm(String(q).split(' · ')[0]);if(!n)return null;
  return L.find(j=>norm(j.nombre)===n)||L.find(j=>norm(j.nombre).startsWith(n))||L.find(j=>norm(j.nombre).includes(n))||null}
 function rellenar(lado){const j=buscar($(lado==='a'?'qa':'qb').value);if(!j)return;const sx=sexoAct(),sup=supAct(),s=read();
- const nsup=+j['partidos_'+sup]||0,wsup=.5*Math.min(1,nsup/20),eS=(1-wsup)*(+j.elo)+wsup*(+j['elo_'+sup]);
+ const eS=+j['val_'+sup];
  const P=lado==='a'?['na','eag','eas','sa','ra','ia','aa']:['nb','ebg','ebs','sb','rb','ib','ab'];
- $(P[0]).value=j.nombre;$(P[1]).value=j.elo;$(P[2]).value=Math.round(eS);$(P[5]).value='';$(P[6]).value='';
- const sr=DB.sr&&DB.sr[sx];let txt=`${j.nombre}: Elo ${j.elo} (${sup} ${Math.round(eS)}), ${j.partidos} partidos${j.provisional==='sí'?' · PROVISIONAL':''}`;
+ $(P[0]).value=j.nombre;$(P[1]).value=j.valoracion;$(P[2]).value=Math.round(eS);$(P[5]).value='';$(P[6]).value='';
+ const sr=DB.sr&&DB.sr[sx];let txt=`${j.nombre}: valoración de mercado ${j.valoracion} (${sup} ${Math.round(eS)}), Elo clásico ${j.elo}, ${j.partidos} partidos${j.provisional==='sí'?' · PROVISIONAL':''}`;
  if(sr&&sr.jugadores[j.id]){const c=sr.columnas,v=sr.jugadores[j.id],g=k=>v[c.indexOf(k)];const ms=sr.media_superficie[sup]??sr.media_saque;const base=AVG[s.tour][s.surf]*100;
   $(P[3]).value=(base+(g('saque_'+sup)-ms)).toFixed(1);$(P[4]).value=((100-base)+(g('resto_'+sup)-(100-ms))).toFixed(1);txt+=` · saque ${g('saque_'+sup)}% resto ${g('resto_'+sup)}% en ${sup}`}
  else{$(P[3]).value='';$(P[4]).value='';txt+=' · sin estadísticas de saque'}

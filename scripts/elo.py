@@ -28,6 +28,8 @@ P = dict(
     ESCALA_MOV=float(os.environ.get("ESCALA_MOV", 4.0)),  # sensibilidad a la proporción de juegos
     K_SUP=1.0,                                            # K del Elo de superficie respecto al general
     PROVISIONAL=15,
+    # Valoración de mercado: se ajusta a lo que daban las casas (cuota de cierre), 90% mercado + 10% resultado
+    VM_K=250 * 0.7, VM_KN=8, VM_KSUP=60, VM_RES=0.1, VM_K_SIN_CUOTA=100 * 0.7,
 )
 
 
@@ -76,13 +78,14 @@ def leer_partidos():
 
 
 class Jugador:
-    __slots__ = ("nombre", "pais", "elo", "n", "sup", "nsup", "ultimo", "rank", "tour", "retiradas")
+    __slots__ = ("nombre", "pais", "elo", "n", "sup", "nsup", "ultimo", "rank", "tour", "retiradas", "vm", "vsup", "nvm", "ncuota")
 
     def __init__(self, nombre, pais, elo0):
         self.nombre, self.pais, self.elo, self.n = nombre, pais, elo0, 0
         self.sup = {s: elo0 for s in ("dura", "tierra", "hierba")}
         self.nsup = {s: 0 for s in ("dura", "tierra", "hierba")}
         self.ultimo, self.rank, self.tour, self.retiradas = "", "", "", []
+        self.vm, self.vsup, self.nvm, self.ncuota = elo0, {s: 0.0 for s in ("dura", "tierra", "hierba")}, 0, 0
 
 
 def elo_combinado(j, sup):
@@ -91,6 +94,41 @@ def elo_combinado(j, sup):
         return j.elo
     w = 0.5 * min(1.0, j.nsup[sup] / 20.0)
     return (1 - w) * j.elo + w * j.sup[sup]
+
+
+def vm_sup(j, sup):
+    return j.vm + (j.vsup.get(sup, 0.0) if sup else 0.0)
+
+
+def q_mercado(f):
+    try:
+        a, b = float(f["cuota_cierre_ganador"]), float(f["cuota_cierre_perdedor"])
+        if a > 1 and b > 1:
+            return (1 / a) / (1 / a + 1 / b)
+    except (ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def actualizar_vm(g, p, sup, f):
+    """Valoración de mercado: acerca la diferencia entre los dos a lo que decían las casas."""
+    e = prob(vm_sup(g, sup), vm_sup(p, sup))
+    q = q_mercado(f)
+    completo = f.get("estado") == "completo"
+    if q is None:
+        if not completo:
+            return
+        t, k = 1.0, P["VM_K_SIN_CUOTA"]
+    else:
+        t, k = ((1 - P["VM_RES"]) * q + P["VM_RES"] * 1.0) if completo else q, P["VM_K"]
+        g.ncuota += 1; p.ncuota += 1
+    err = t - e
+    g.vm += k * (1 + P["VM_KN"] / (g.nvm + 1)) * err
+    p.vm -= k * (1 + P["VM_KN"] / (p.nvm + 1)) * err
+    if sup:
+        g.vsup[sup] += P["VM_KSUP"] * err
+        p.vsup[sup] -= P["VM_KSUP"] * err
+    g.nvm += 1; p.nvm += 1
 
 
 def calcular(filas):
@@ -116,12 +154,15 @@ def calcular(filas):
             p.retiradas.append(f["fecha"] + " W/O")
             continue
         eg, ep = elo_combinado(g, sup), elo_combinado(p, sup)
+        vg, vp = vm_sup(g, sup), vm_sup(p, sup)
         pg = prob(eg, ep)
         pred.append({"match_id": f["match_id"], "ganador_id": f["ganador_id"], "perdedor_id": f["perdedor_id"],
                      "eg_pre": round(g.elo), "ep_pre": round(p.elo), "eg_post": round(g.elo), "ep_post": round(p.elo), "fecha": f["fecha"], "tour": f["tour"], "superficie": sup,
                      "ronda": f.get("ronda", ""), "estado": estado,
                      "ganador": g.nombre, "perdedor": p.nombre, "elo_ganador": round(eg), "elo_perdedor": round(ep),
                      "n_ganador": g.n, "n_perdedor": p.n, "prob_ganador": round(pg, 4),
+                     "vm_ganador": round(vg), "vm_perdedor": round(vp), "prob_vm_ganador": round(prob(vg, vp), 4),
+                     "vmg_pre": round(g.vm), "vmp_pre": round(p.vm), "vmg_post": round(g.vm), "vmp_post": round(p.vm),
                      "cuota_cierre_ganador": f.get("cuota_cierre_ganador", ""),
                      "cuota_cierre_perdedor": f.get("cuota_cierre_perdedor", ""),
                      "cuota_apertura_ganador": f.get("cuota_apertura_ganador", ""),
@@ -129,6 +170,8 @@ def calcular(filas):
                      "mejor_cuota_ganador": f.get("mejor_cuota_ganador", ""),
                      "mejor_cuota_perdedor": f.get("mejor_cuota_perdedor", ""),
                      "juegos_ganador": f.get("juegos_ganador", ""), "juegos_perdedor": f.get("juegos_perdedor", "")})
+        actualizar_vm(g, p, sup, f)
+        pred[-1]["vmg_post"], pred[-1]["vmp_post"] = round(g.vm), round(p.vm)
         if estado == "retirada":
             for j in (g, p):
                 j.ultimo = f["fecha"]
@@ -154,18 +197,20 @@ def calcular(filas):
 
 def guardar(jug, pred):
     SALIDA.mkdir(parents=True, exist_ok=True)
-    cab = ["id", "nombre", "pais", "elo", "elo_dura", "elo_tierra", "elo_hierba", "partidos",
+    cab = ["id", "nombre", "pais", "valoracion", "val_dura", "val_tierra", "val_hierba", "partidos_con_cuota",
+           "elo", "elo_dura", "elo_tierra", "elo_hierba", "partidos",
            "partidos_dura", "partidos_tierra", "partidos_hierba", "provisional", "ultimo_partido",
            "ultimo_circuito", "ranking", "retiradas_recientes"]
     todo = {}
     for sexo, tabla in jug.items():
         filas = []
         for pid, j in tabla.items():
-            filas.append([pid, j.nombre, j.pais, round(j.elo), round(j.sup["dura"]), round(j.sup["tierra"]),
+            filas.append([pid, j.nombre, j.pais, round(j.vm), round(vm_sup(j, "dura")), round(vm_sup(j, "tierra")),
+                          round(vm_sup(j, "hierba")), j.ncuota, round(j.elo), round(j.sup["dura"]), round(j.sup["tierra"]),
                           round(j.sup["hierba"]), j.n, j.nsup["dura"], j.nsup["tierra"], j.nsup["hierba"],
                           "sí" if j.n < P["PROVISIONAL"] else "no", j.ultimo, j.tour, j.rank,
                           " | ".join(j.retiradas[-3:])])
-        filas.sort(key=lambda x: -x[3])
+        filas.sort(key=lambda x: -x[3])  # ordenado por valoración de mercado
         with open(SALIDA / f"elo_{sexo}.csv", "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh); w.writerow(cab); w.writerows(filas)
         todo[sexo] = [dict(zip(cab, x)) for x in filas]

@@ -97,7 +97,7 @@ async function init(){
 }
 function buscador(inp,lst,lado){
  const I=$(inp),L=$(lst);let sel=0,res=[];
- const pinta=()=>{L.innerHTML=res.map((j,i)=>`<div data-i="${i}" class="${i===sel?'sel':''}"><span>${esc(j[1])} <small>${esc(j[2])}</small></span><small>${j[3]==='mujeres'?'WTA':'ATP'} · Elo ${j[4]}${j[5]?' · rk '+j[5]:''}</small></div>`).join('');L.style.display=res.length?'block':'none'};
+ const pinta=()=>{L.innerHTML=res.map((j,i)=>`<div data-i="${i}" class="${i===sel?'sel':''}"><span>${esc(j[1])} <small>${esc(j[2])}</small></span><small>${j[3]==='mujeres'?'WTA':'ATP'} · val. ${j[4]}${j[5]?' · rk '+j[5]:''}</small></div>`).join('');L.style.display=res.length?'block':'none'};
  I.addEventListener('input',()=>{const q=norm(I.value.trim());sel=0;if(q.length<2){res=[];pinta();return}
   res=IDX.lista.filter(j=>norm(j[1]).includes(q)).sort((a,b)=>(norm(b[1]).startsWith(q)-norm(a[1]).startsWith(q))||b[4]-a[4]).slice(0,12);pinta()});
  I.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){sel=Math.min(sel+1,res.length-1);pinta();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);pinta();e.preventDefault()}else if(e.key==='Enter'&&res[sel]){elegir(res[sel])}else if(e.key==='Escape'){L.style.display='none'}});
@@ -152,7 +152,7 @@ function estado(f){
  if(!al.some(a=>a[0]==='roja')&&d!=null&&d<=28)al.unshift(['verde',`Último partido hace ${d} días (${fmtF(ult[P.fecha])}, ${ult[P.torneo]})`]);
  return {al,d,ult7:ult7.length,ult14:ult14.length,m7,m14,racha:r?(r===1?(t?'Ganó el último':'Perdió el último'):`${r} ${t?'victorias':'derrotas'} seguidas`):'–'};
 }
-function eloSup(f){return {dura:f.elo_dura,tierra:f.elo_tierra,hierba:f.elo_hierba}}
+function eloSup(f){return {dura:f.val_dura,tierra:f.val_tierra,hierba:f.val_hierba}}
 function tendencia(f,d){const h=f.elo_hist;if(!h.length)return null;const lim=new Date(Date.now()-d*864e5).toISOString().slice(0,10);
  const antes=h.filter(x=>x[0]<lim);const base=antes.length?antes[antes.length-1][1]:h[0][1];return h[h.length-1][1]-base}
 
@@ -171,32 +171,33 @@ function ficha(f,lado){
  const ix=IDX.por[f.id]||[],es=estado(f),ps=filtrados(f),ult10=resumen(ps.slice(0,10)),ult25=resumen(ps.slice(0,25));
  const corte=new Date(Date.now()-365*864e5).toISOString().slice(0,10),c3=new Date(Date.now()-92*864e5).toISOString().slice(0,10);
  const año=resumen(ps.filter(p=>p[P.fecha]>=corte)),tres=resumen(ps.filter(p=>p[P.fecha]>=c3));
- const es_=eloSup(f),max=Math.max(...Object.values(es_),f.elo);
+ const es_=eloSup(f),max=Math.max(...Object.values(es_),f.val),min=Math.min(...Object.values(es_),f.val)-150;
  const t30=tendencia(f,30),t90=tendencia(f,90);
  const sr=f.saque_resto,ms=f.media_saque||{};
- let h=`<div class="card"><div class="cab"><div><div class="nombre ${lado}">${esc(f.nombre)}</div><div class="sub">${esc(f.pais)} · ${f.sexo==='mujeres'?'WTA / WTA 125':'ATP / Challenger'}${f.ranking?' · ranking '+esc(f.ranking):''}${f.provisional?' <span class="chip">Elo provisional</span>':''}</div></div>
-  <div class="sub" style="text-align:right">${ix.pos?`n.º <b>${ix.pos}</b> en nuestro Elo`:''}<br>${f.partidos_elo} partidos en 2025-26</div></div>
+ let h=`<div class="card"><div class="cab"><div><div class="nombre ${lado}">${esc(f.nombre)}</div><div class="sub">${esc(f.pais)} · ${f.sexo==='mujeres'?'WTA / WTA 125':'ATP / Challenger'}${f.ranking?' · ranking '+esc(f.ranking):''}${f.provisional?' <span class="chip">valoración provisional</span>':''}</div></div>
+  <div class="sub" style="text-align:right">${ix.pos?`n.º <b>${ix.pos}</b> en valoración de mercado`:''}<br>${f.partidos_elo} partidos en 2025-26 (${f.partidos_con_cuota} con cuotas)</div></div>
   <div class="kpis">
-   <div class="kpi"><b>${f.elo}</b><span>Elo general</span></div>
-   ${['dura','tierra','hierba'].map((s,i)=>`<div class="kpi"><b>${es_[s]}</b><span>Elo ${s} · ${f.partidos_sup[i]} part.</span><div class="barra"><i style="width:${Math.max(5,(es_[s]-1200)/(max-1200)*100)}%"></i></div></div>`).join('')}
-   <div class="kpi"><b class="${t30>0?'pos':t30<0?'neg':''}">${t30==null?'–':(t30>0?'+':'')+t30}</b><span>Elo últimos 30 días</span></div>
-   <div class="kpi"><b class="${t90>0?'pos':t90<0?'neg':''}">${t90==null?'–':(t90>0?'+':'')+t90}</b><span>Elo últimos 90 días</span></div>
+   <div class="kpi" style="background:#e5f4e4"><b>${f.val}</b><span>Valoración de mercado</span></div>
+   ${['dura','tierra','hierba'].map((s,i)=>`<div class="kpi"><b>${es_[s]}</b><span>en ${s} · ${f.partidos_sup[i]} part.</span><div class="barra"><i style="width:${Math.max(5,(es_[s]-min)/(max-min)*100)}%"></i></div></div>`).join('')}
+   <div class="kpi"><b class="${t30>0?'pos':t30<0?'neg':''}">${t30==null?'–':(t30>0?'+':'')+t30}</b><span>últimos 30 días</span></div>
+   <div class="kpi"><b class="${t90>0?'pos':t90<0?'neg':''}">${t90==null?'–':(t90>0?'+':'')+t90}</b><span>últimos 90 días</span></div>
+   <div class="kpi"><b style="color:#6b6a65">${f.elo}</b><span>Elo clásico (resultados)</span></div>
   </div></div>`;
  // estado físico
  h+=`<div class="card"><h2>Estado y actividad</h2>${es.al.map(a=>`<div class="alerta ${a[0]}">${esc(a[1])}</div>`).join('')}
   <div class="kpis"><div class="kpi"><b>${es.ult7}</b><span>partidos últimos 7 días</span></div><div class="kpi"><b>${n1(es.m7/60)} h</b><span>en pista últimos 7 días</span></div>
   <div class="kpi"><b>${es.ult14}</b><span>partidos últimos 14 días</span></div><div class="kpi"><b>${es.racha}</b><span>racha actual</span></div></div></div>`;
  // evolución
- h+=`<div class="card"><h2>Evolución del Elo</h2><div data-graf="${f.id}"></div><div class="nota">Cada punto es un partido. Color por superficie: <span style="color:#1f5f99">●</span> dura <span style="color:#b85c2c">●</span> tierra <span style="color:#3d8a3a">●</span> hierba.</div></div>`;
+ h+=`<div class="card"><h2>Evolución de la valoración de mercado</h2><div data-graf="${f.id}"></div><div class="nota">Cada punto es un partido: la valoración se ajusta a lo que daban las casas (90%) y al resultado (10%). Color por superficie: <span style="color:#1f5f99">●</span> dura <span style="color:#b85c2c">●</span> tierra <span style="color:#3d8a3a">●</span> hierba.</div></div>`;
  // forma
  const fila=(t,r)=>r?`<tr><td>${t}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pct(r.w/r.n,0)}</td><td class="num">${r.eloR?Math.round(r.eloR):'–'}</td>
    <td class="num ${r.mercN?(r.mercG-r.mercEsp>0?'pos':'neg'):''}">${r.mercN?((r.mercG-r.mercEsp)>0?'+':'')+n1(r.mercG-r.mercEsp):'–'}</td><td class="num">${r.min?Math.round(r.min):'–'}</td></tr>`:'';
- h+=`<div class="card"><h2>Forma${EST.sup!=='todas'?' en '+EST.sup:''}</h2><div class="tw"><table><tr><th></th><th class="num">G-P</th><th class="num">% victorias</th><th class="num">Elo medio rivales</th><th class="num">Victorias vs. lo esperado por las casas</th><th class="num">Min/partido</th></tr>
+ h+=`<div class="card"><h2>Forma${EST.sup!=='todas'?' en '+EST.sup:''}</h2><div class="tw"><table><tr><th></th><th class="num">G-P</th><th class="num">% victorias</th><th class="num">Valoración media rivales</th><th class="num">Victorias vs. lo esperado por las casas</th><th class="num">Min/partido</th></tr>
   ${fila('Últimos 10',ult10)}${fila('Últimos 25',ult25)}${fila('Últimos 3 meses',tres)}${fila('Últimos 12 meses',año)}</table></div>
   <div class="nota">"Victorias vs. lo esperado": victorias reales menos las que esperaban las casas por sus cuotas de cierre. Positivo = está rindiendo por encima de lo que cree el mercado.</div>`;
  // por circuito
  const porT={};ps.filter(p=>p[P.fecha]>=corte).forEach(p=>{(porT[p[P.tour]]=porT[p[P.tour]]||[]).push(p)});
- h+=`<h3>Últimos 12 meses por circuito</h3><div class="tw"><table><tr><th></th><th class="num">G-P</th><th class="num">% victorias</th><th class="num">Elo medio rivales</th></tr>${Object.entries(porT).map(([t,l])=>{const r=resumen(l);return r?`<tr><td>${TOURN[t]}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pct(r.w/r.n,0)}</td><td class="num">${r.eloR?Math.round(r.eloR):'–'}</td></tr>`:''}).join('')}</table></div></div>`;
+ h+=`<h3>Últimos 12 meses por circuito</h3><div class="tw"><table><tr><th></th><th class="num">G-P</th><th class="num">% victorias</th><th class="num">Valoración media rivales</th></tr>${Object.entries(porT).map(([t,l])=>{const r=resumen(l);return r?`<tr><td>${TOURN[t]}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pct(r.w/r.n,0)}</td><td class="num">${r.eloR?Math.round(r.eloR):'–'}</td></tr>`:''}).join('')}</table></div></div>`;
  // saque y resto
  const col=(r)=>r?[pct(r.spw/100),pct(r.rpw/100),pct(r.hold,0),pct(r.brk,0),pct(r.p1/100,0),pct(r.w1/100,0),pct(r.w2/100,0),n1(r.aceSG,2),n1(r.dfSG,2),pct(r.bpSalv,0),pct(r.bpConv,0),r.stN]:Array(12).fill('–');
  const fil3=col(tres),fil12=col(año);
@@ -209,12 +210,12 @@ function ficha(f,lado){
   <div class="nota">Los valores corregidos indican cómo sacaría y restaría ante un rival medio. Con pocos partidos en una superficie se acercan al valor general.</div>`}
  h+=`</div>`;
  // partidos
- h+=`<div class="card"><h2>Partidos${EST.sup!=='todas'?' en '+EST.sup:''} <span class="chip">${ps.length}</span></h2><div class="tw"><table><tr><th>Fecha</th><th>Torneo</th><th>Ronda</th><th>Rival</th><th class="num">Elo rival</th><th></th><th>Resultado</th><th class="num">Min</th><th class="num">Prob. casas</th><th class="num">Saque</th><th class="num">Resto</th><th class="num">Aces/DF</th></tr>
+ h+=`<div class="card"><h2>Partidos${EST.sup!=='todas'?' en '+EST.sup:''} <span class="chip">${ps.length}</span></h2><div class="tw"><table><tr><th>Fecha</th><th>Torneo</th><th>Ronda</th><th>Rival</th><th class="num">Val. rival</th><th></th><th>Resultado</th><th class="num">Min</th><th class="num">Prob. casas</th><th class="num">Saque</th><th class="num">Resto</th><th class="num">Aces/DF</th></tr>
   ${ps.slice(0,60).map(p=>{const st=p[P.st];return `<tr><td>${fmtF(p[P.fecha])}</td><td>${esc(p[P.torneo])} <span class="chip">${TOURN[p[P.tour]]}</span> <span class="chip">${SUPN[p[P.sup]]||''}${p[P.indoor]==='True'?' cub.':''}</span>${p[P.vel]!=null?` <span class="chip" title="velocidad medida del torneo">${p[P.vel]>0?'+':''}${n1(p[P.vel])}</span>`:''}</td><td>${esc(p[P.ronda]||'')}</td>
    <td>${IDX.por[p[P.rid]]?`<a class="j" href="#${f.id},${p[P.rid]}">${esc(p[P.rival])}</a>`:esc(p[P.rival])}${p[P.rrank]?` <small class="sub">(${esc(p[P.rrank])})</small>`:''}</td><td class="num">${p[P.relo]??'–'}</td>
    <td class="${p[P.gana]?'W':'L'}">${p[P.gana]?'G':'P'}</td><td>${esc(p[P.res])}${p[P.estado]==='retirada'?' <span class="chip">ret.</span>':''}</td><td class="num">${p[P.min]?Math.round(p[P.min]):''}</td>
    <td class="num">${p[P.pm]!=null?p[P.pm]+'%':''}</td><td class="num">${st?n1(st[S.spw]):''}</td><td class="num">${st?n1(st[S.rpw]):''}</td><td class="num">${st?st[S.ace]+'/'+st[S.df]:''}</td></tr>`}).join('')}</table></div>
-  <div class="nota">Elo rival = su nivel justo antes del partido. Prob. casas = lo que daban las cuotas de cierre a este jugador. Saque/Resto = % de puntos ganados en ese partido. El número junto al torneo es su velocidad medida (puntos de saque por encima o por debajo de la media).</div></div>`;
+  <div class="nota">Val. rival = su valoración de mercado justo antes del partido. Prob. casas = lo que daban las cuotas de cierre a este jugador. Saque/Resto = % de puntos ganados en ese partido. El número junto al torneo es su velocidad medida (puntos de saque por encima o por debajo de la media).</div></div>`;
  return h;
 }
 function comparar(A,B){
@@ -222,18 +223,19 @@ function comparar(A,B){
  const c3=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
  const yA=resumen(filtrados(A).filter(p=>p[P.fecha]>=c3)),yB=resumen(filtrados(B).filter(p=>p[P.fecha]>=c3));
  const sup=EST.sup==='todas'?null:EST.sup;
- const eA=sup?A['elo_'+sup]:A.elo,eB=sup?B['elo_'+sup]:B.elo,p=1/(1+Math.pow(10,(eB-eA)/400));
+ const eA=sup?A['val_'+sup]:A.val,eB=sup?B['val_'+sup]:B.val,p=1/(1+Math.pow(10,(eB-eA)/400));
  const h2h=A.partidos.filter(x=>x[P.rid]===B.id);
  const fila=(t,a,b,fmt,mayorMejor=true)=>{const ok=a!=null&&b!=null&&mayorMejor!==null,ma=ok&&(mayorMejor?a>b:a<b),mb=ok&&(mayorMejor?b>a:b<a);return `<tr><td>${t}</td><td class="num ${ma?'mejor':''}" style="color:var(--A)">${fmt(a)}</td><td class="num ${mb?'mejor':''}" style="color:var(--B)">${fmt(b)}</td></tr>`};
  const sA=estado(A),sB=estado(B);
  let h=`<div class="card"><h2>Comparación${sup?' en '+sup:''}</h2>
-  <div class="kpis"><div class="kpi"><b style="color:var(--A)">${pct(p,0)}</b><span>${esc(A.nombre)} según Elo${sup?' de '+sup:''}</span></div><div class="kpi"><b style="color:var(--B)">${pct(1-p,0)}</b><span>${esc(B.nombre)}</span></div>
+  <div class="kpis"><div class="kpi"><b style="color:var(--A)">${pct(p,0)}</b><span>${esc(A.nombre)} según valoración de mercado${sup?' en '+sup:''}</span></div><div class="kpi"><b style="color:var(--B)">${pct(1-p,0)}</b><span>${esc(B.nombre)}</span></div>
   <div class="kpi"><b>${h2h.filter(x=>x[P.gana]).length}-${h2h.filter(x=>!x[P.gana]).length}</b><span>Cara a cara 2025-26</span></div></div>
   <div class="tw"><table class="cmp" style="margin-top:10px"><tr><th></th><th class="num" style="color:var(--A)">${esc(A.nombre)}</th><th class="num" style="color:var(--B)">${esc(B.nombre)}</th></tr>
-  ${fila('Elo'+(sup?' '+sup:' general'),eA,eB,x=>x)}
-  ${fila('Elo últimos 90 días',tendencia(A,90),tendencia(B,90),x=>x==null?'–':(x>0?'+':'')+x)}
+  ${fila('Valoración de mercado'+(sup?' en '+sup:''),eA,eB,x=>x)}
+  ${fila('Elo clásico (resultados)',A.elo,B.elo,x=>x)}
+  ${fila('Valoración: cambio 90 días',tendencia(A,90),tendencia(B,90),x=>x==null?'–':(x>0?'+':'')+x)}
   ${fila('Últimos 25: % victorias',rA&&rA.w/rA.n,rB&&rB.w/rB.n,x=>pct(x,0))}
-  ${fila('Últimos 25: Elo medio rivales',rA&&rA.eloR,rB&&rB.eloR,x=>x?Math.round(x):'–')}
+  ${fila('Últimos 25: valoración media rivales',rA&&rA.eloR,rB&&rB.eloR,x=>x?Math.round(x):'–')}
   ${fila('Últimos 25: victorias vs. lo esperado',rA&&rA.mercN?rA.mercG-rA.mercEsp:null,rB&&rB.mercN?rB.mercG-rB.mercEsp:null,x=>x==null?'–':(x>0?'+':'')+n1(x))}
   ${fila('12 meses: puntos ganados al saque',yA&&yA.spw/100,yB&&yB.spw/100,x=>pct(x))}
   ${fila('12 meses: puntos ganados al resto',yA&&yA.rpw/100,yB&&yB.rpw/100,x=>pct(x))}
@@ -256,7 +258,7 @@ function grafica(el,f){
  const vs=h.map(x=>x[1]),lo=Math.floor((Math.min(...vs)-20)/50)*50,hi=Math.ceil((Math.max(...vs)+20)/50)*50;
  const X=t=>m.l+(W-m.l-m.r)*((new Date(t).getTime()-t0)/Math.max(1,t1-t0)),Y=v=>m.t+(H-m.t-m.b)*(1-(v-lo)/(hi-lo));
  const col={hard:'#1f5f99',clay:'#b85c2c',grass:'#3d8a3a',carpet:'#1f5f99'};
- let s=`<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del Elo">`;
+ let s=`<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de la valoración">`;
  for(let v=lo;v<=hi;v+=50){s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ecebe5"/><text x="${m.l-6}" y="${Y(v)+4}" font-size="10" text-anchor="end" fill="#888">${v}</text>`}
  const años=[...new Set(h.map(x=>x[0].slice(0,7)))].filter((x,i,a)=>x.endsWith('-01')||x.endsWith('-07'));
  años.forEach(a=>{const x=X(a+'-01');if(x>m.l)s+=`<text x="${x}" y="${H-6}" font-size="10" text-anchor="middle" fill="#888">${a.slice(5)==='01'?'ene ':'jul '}${a.slice(2,4)}</text>`});
