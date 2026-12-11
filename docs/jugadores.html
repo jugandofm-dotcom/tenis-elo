@@ -175,7 +175,7 @@ function pintar(){
  h+=`<div class="cols ${B?'dos':''}">${[A,B].filter(Boolean).map((f,i)=>`<div>${ficha(f,B?(i?'B':'A'):'')}</div>`).join('')}</div>`;
  $('main').innerHTML=h;
  document.querySelectorAll('.filtros button').forEach(b=>b.onclick=()=>{EST.sup=b.dataset.s;pintar()});
- $('iabtn').onclick=async()=>{const t=textoIA(A,B);try{await navigator.clipboard.writeText(t);$('iamsg').textContent='¡Copiado! Pégalo en ChatGPT o Gemini y hazle tu pregunta al final.'}catch(e){const x=$('iatxt');x.style.display='block';x.value=t;x.select();$('iamsg').textContent='Selecciona todo el texto de abajo y cópialo.'}};
+ $('iabtn').onclick=async()=>{const t=textoIA(A,B);try{if(window.AndroidBridge){if(window.AndroidBridge.copy(t)!=='ok')throw 0}else await navigator.clipboard.writeText(t);$('iamsg').textContent='¡Copiado! Pégalo en ChatGPT o Gemini y hazle tu pregunta al final.'}catch(e){const x=$('iatxt');x.style.display='block';x.value=t;x.select();$('iamsg').textContent='Selecciona todo el texto de abajo y cópialo.'}};
  document.querySelectorAll('[data-graf]').forEach(el=>grafica(el,FICHAS[el.dataset.graf]));
 }
 
