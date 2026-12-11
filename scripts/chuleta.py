@@ -83,7 +83,19 @@ def lineas_mercado():
     carpeta = RAIZ / "datos" / "lineas"
     carpeta.mkdir(parents=True, exist_ok=True)
     manana = (datetime.now(MADRID) + timedelta(days=1)).strftime("%Y-%m-%d")
-    if os.environ.get("LINEAS") == "1":
+    ruta_m = carpeta / f"{manana}.json"
+    reciente = ruta_m.exists() and (datetime.now().timestamp() - ruta_m.stat().st_mtime) < 90 * 60 \
+        and os.environ.get("GITHUB_ACTIONS") != "true"
+    if ruta_m.exists() and os.environ.get("GITHUB_ACTIONS") == "true":
+        try:  # en GitHub la fecha del archivo no sirve: se usa la hora guardada dentro
+            h = json.loads(ruta_m.read_text(encoding="utf-8"))["hora"]
+            t = datetime.strptime(f"{datetime.now(MADRID).year}/{h}", "%Y/%d/%m %H:%M").replace(tzinfo=MADRID)
+            reciente = (datetime.now(MADRID) - t).total_seconds() < 90 * 60
+        except Exception:
+            reciente = False
+    if os.environ.get("LINEAS") == "1" and reciente:
+        print("Líneas de mañana descargadas hace menos de 90 minutos: se reutilizan.")
+    elif os.environ.get("LINEAS") == "1":
         if gasto_mes() > float(os.environ.get("TOPE_MES", "4")):
             print("Gasto de Apify del mes por encima del tope: no se descargan líneas.")
         else:
