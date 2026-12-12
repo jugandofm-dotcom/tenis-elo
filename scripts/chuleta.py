@@ -625,7 +625,8 @@ def registrar_papel(puntos):
             filas[(r["match_id"], r["jugador_id"])] = r
     n = 0
     for p in puntos:
-        if p.get("x", -1) < 0.03 or p.get("casa") in (None, "media") or not p.get("mid") or not p.get("inicio"):
+        if p.get("x", -1) < 0.03 or p.get("casa") in (None, "media") or not p.get("mid") or not p.get("inicio") \
+                or not (1.5 <= (p.get("cuota") or 0) <= 3.5):  # en el backtest solo funcionó entre 1,50 y 3,50
             continue
         ini = datetime.fromisoformat(p["inicio"].replace("Z", "+00:00"))
         if ini <= ahora:
@@ -690,7 +691,7 @@ def resumen_papel():
                f"yield <b>{(ben / n if n else 0):+.1%}</b> · ganancia frente al cierre (CLV) <b>{(clv / nclv if nclv else 0):+.1%}</b>"
                ).replace(".", ",") if n else f"{len(filas)} selecciones registradas, aún sin resultados."
     return (f"<details class='papel'><summary>📒 Registro en papel (sin dinero): {resumen}</summary>"
-            f"<div class='nu'>Cada noche (21:07 y 21:37) se apunta, a 1 unidad, cada jugador al que alguna de tus casas paga un 3% o más por encima del precio justo, "
+            f"<div class='nu'>Cada noche (21:07 y 21:37) se apunta, a 1 unidad, cada jugador con cuota entre 1,50 y 3,50 al que alguna de tus casas paga un 3% o más por encima del precio justo, "
             f"con la cuota de ese momento. CLV: cuánto mejor era tu cuota que el precio justo al cierre; si sale positivo de forma sostenida, la estrategia tiene sentido "
             f"aunque haya rachas malas. Mira primero el CLV y luego el yield, que necesita cientos de apuestas.</div>"
             f"<div class='tw'><table><tr><th>Día</th><th>Jugador</th><th>Casa</th><th>Cuota</th><th>Valor</th><th>Resultado</th><th>CLV</th></tr>"
