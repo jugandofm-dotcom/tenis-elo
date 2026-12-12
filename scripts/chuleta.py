@@ -291,7 +291,9 @@ def rendimiento(pid):
     media = lambda l: round(sum(l) / len(l), 2) if l else None
     drs = lambda cond: media([dr(p[16]) for p in ps if p[16] and dr(p[16]) is not None and cond(p)])
     medias = {"semana": drs(lambda p: dias(p[0]) <= 7), "temporada": drs(lambda p: p[0][:4] == str(hoy.year)),
-              "historico": drs(lambda p: True)}
+              "historico": drs(lambda p: True),
+              # DR habitual en sus victorias y en sus derrotas (sin contar esta semana), para medir la forma sin el sesgo de ir ganando
+              "gana": drs(lambda p: dias(p[0]) > 7 and p[10]), "pierde": drs(lambda p: dias(p[0]) > 7 and not p[10])}
     mto = [m for m in (f.get("mto") or []) if dias(m[0]) <= 14]
     return {"sem": sem, "ant": a, "sem_det": sem_det, "dr": medias, "mto": mto, "mto_temp": (f.get("mto") or [[None] * 5])[0][4] if f.get("mto") else None}
 
@@ -506,8 +508,8 @@ def mapa_html(puntos):
          f"<rect x='{L}' y='{T}' width='{W - L - R}' height='{H - T - Bm}' fill='url(#fz)' opacity='.75'/>",
          f"<line x1='{sx(0)}' y1='{T}' x2='{sx(0)}' y2='{H - Bm}' stroke='#555' stroke-width='1' stroke-dasharray='4 4'/>",
          f"<line x1='{L}' y1='{sy(0)}' x2='{W - R}' y2='{sy(0)}' stroke='#555' stroke-width='1' stroke-dasharray='4 4'/>",
-         f"<text x='{W - R - 12}' y='{T + 34}' text-anchor='end' font-size='28' font-weight='800' fill='#1e7b45' opacity='.55'>VALOR</text>",
-         f"<text x='{L + 12}' y='{H - Bm - 14}' font-size='28' font-weight='800' fill='#a8382a' opacity='.55'>NO VALOR</text>"]
+         f"<text x='{W - R - 12}' y='{T + 34}' text-anchor='end' font-size='28' font-weight='800' fill='#1e7b45' opacity='.35'>VALOR</text>",
+         f"<text x='{L + 12}' y='{H - Bm - 14}' font-size='28' font-weight='800' fill='#a8382a' opacity='.35'>NO VALOR</text>"]
     for v in (-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3):
         g.append(f"<text x='{sx(v)}' y='{H - Bm + 18}' text-anchor='middle' font-size='13' fill='#555'>{v:+.0%}</text>")
     for v, t in ((1.5, "mejor"), (0, "su nivel"), (-1.5, "peor")):
@@ -517,24 +519,30 @@ def mapa_html(puntos):
     g.append(f"<text transform='translate(14,{(T + H - Bm) / 2}) rotate(-90)' text-anchor='middle' font-size='14' fill='#333' font-weight='600'>"
              f"Forma esta semana</text>")
     puestas = []
+    circulos = [(sx(p["x"]), sy(p["y"])) for p in puntos]
     for p in sorted(puntos, key=lambda p: -abs(p["x"])):
         x, y = sx(p["x"]), sy(p["y"])
         corto = p["nombre"].rsplit(" ", 1)[0] if " " in p["nombre"] else p["nombre"]
         borde = "#1e7b45" if p["x"] >= 0.02 else "#a8382a" if p["x"] < -0.03 else "#8a6d12"
-        anc = "end" if x > W - 160 else "start"
-        dx = -16 if anc == "end" else 16
         ancho = 9 * len(corto)
-        x0 = x + dx - (ancho if anc == "end" else 0)
-        ly = y
-        for d in (0, 18, -18, 36, -36, 54, -54, 72):
-            if not any(abs(ly + d - py) < 17 and x0 < px1 and x0 + ancho > px0 for px0, px1, py in puestas):
-                ly = y + d
+        pref = ["end", "start"] if x > W - 160 else ["start", "end"]
+        cand = [(a, d) for d in (0, 18, -18, 34, -34, 50, -50) for a in pref]
+        anc, ly = pref[0], y
+        for a, d in cand:
+            x0 = x + 16 - 0 if a == "start" else x - 16 - ancho
+            if not any(abs(y + d - py) < 17 and x0 < px1 and x0 + ancho > px0 for px0, px1, py in puestas) \
+                    and not any(abs(y + d - cy) < 12 and x0 < cx + 12 and x0 + ancho > cx - 12 for cx, cy in circulos):
+                anc, ly = a, y + d
                 break
+        dx = 16 if anc == "start" else -16
+        x0 = x + dx - (ancho if anc == "end" else 0)
         puestas.append((x0, x0 + ancho, ly))
+        guia = (f"<line x1='{x:.1f}' y1='{y:.1f}' x2='{x + dx * 0.8:.1f}' y2='{ly:.1f}' stroke='#555' stroke-width='1'/>"
+                if abs(ly - y) > 1 else "")
         tit = f"{p['nombre']}: valor {p['x']:+.0%} ({p['cat']}) · forma {p['y']:+.1f} · {p['n']} partidos esta semana"
         g.append(f"<g class='pt' data-circ='{e(p['circ'])}' data-dia='{e(p['dia'])}' data-t='{p['t']}' onclick=\"ir('{p['pid']}')\">"
                  f"<title>{e(tit)}</title>"
-                 f"<circle cx='{x:.1f}' cy='{y:.1f}' r='12' fill='{col_muestra(p['n'])}' stroke='{borde}' stroke-width='2.5'/>"
+                 f"{guia}<circle cx='{x:.1f}' cy='{y:.1f}' r='12' fill='{col_muestra(p['n'])}' stroke='{borde}' stroke-width='2.5'/>"
                  f"<text x='{x + dx:.1f}' y='{ly + 5:.1f}' text-anchor='{anc}' font-size='16' font-weight='700' fill='#222' "
                  f"paint-order='stroke' stroke='#fff' stroke-width='3'>{e(corto)}</text></g>")
     g.append("</svg>")
@@ -546,7 +554,8 @@ def mapa_html(puntos):
     return (f"<details class='mapa' open><summary>🗺️ Mapa del día: ¿valor y forma? ({len(puntos)} jugadores)</summary>{botones}"
             f"<div class='sc'>{''.join(g)}</div>{ley}<div class='nu'>Horizontal: lo que ganarías de media por euro a la cuota media del mercado "
             f"si nuestra probabilidad fuera la buena (las casas llevan su margen, por eso lo normal es estar algo por debajo de 0). "
-            f"Vertical: cómo está jugando esta semana frente a su nivel habitual (DR y victorias sobre lo esperado; un MTO reciente resta). "
+            f"Vertical: cómo está jugando esta semana: el DR de cada partido comparado con el que suele hacer él con ese mismo resultado "
+            f"(victorias con victorias), para que no salgan todos arriba solo por ir ganando; un MTO reciente resta. "
             f"Toca un jugador para abrir su partido. Recuerda: en las pruebas, nuestro modelo no batió al mercado; el valor es orientativo.</div></details>")
 
 

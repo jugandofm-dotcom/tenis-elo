@@ -195,10 +195,11 @@ function tendencia(f,d){const h=f.elo_hist;if(!h.length)return null;const lim=ne
 const RONDA={'Q1':'Q1','Q2':'Q2','Q3':'Q3','1/64-finals':'R128','1/32-finals':'R64','1/16-finals':'R32','1/8-finals':'R16','Quarter-finals':'QF','Semi-finals':'SF','Final':'F'};
 function formaNum(f){const ref=new Date().toISOString().slice(0,10),ps=f.partidos.filter(p=>p[P.estado]!=='walkover');
  const sem=ps.filter(p=>dias(p[P.fecha],ref)<=7);if(!sem.length)return {s:0,n:0};
+ // cada partido de la semana frente a su DR habitual con el mismo resultado (victorias con victorias, derrotas con derrotas)
  const m=l=>{const v=l.map(p=>DR(p[P.st])).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
- const ds=m(sem),dh=m(ps),ddr=(ds!=null&&dh)?ds-dh:0;
- const vs=sem.filter(p=>p[P.pm]!=null).reduce((s,p)=>s+p[P.gana]-p[P.pm]/100,0);
- let s=.6*Math.max(-2,Math.min(2,ddr/.35))+.4*Math.max(-2,Math.min(2,vs/.9));
+ const ant=ps.filter(p=>dias(p[P.fecha],ref)>7),bg=m(ant.filter(p=>p[P.gana])),bp=m(ant.filter(p=>!p[P.gana]));
+ const dif=sem.map(p=>{const d=DR(p[P.st]),b=p[P.gana]?bg:bp;return d!=null&&b?d-b:null}).filter(x=>x!=null);
+ let s=dif.length?Math.max(-2,Math.min(2,dif.reduce((a,b)=>a+b,0)/dif.length/.25)):0;
  if((f.mto||[]).some(x=>dias(x[0],ref)<=14))s-=.7;
  return {s:Math.max(-2,Math.min(2,s)),n:sem.length}}
 const etqForma=(s,n)=>!n?['⏸️','sin partidos esta semana','#888']:s>=.9?['🔥','en gran momento','#1e7b45']:s>=.35?['👍','en buena forma','#3f9d5d']:s>-.35?['➖','en su nivel','#b08a12']:['📉','en mal momento','#a8382a'];

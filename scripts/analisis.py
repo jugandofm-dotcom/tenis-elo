@@ -256,19 +256,28 @@ def _jugador(nombre, perf, rend, ficha_j):
 
 def forma_num(rend):
     """Puntuación de forma de la semana entre -2 y +2 (0 = en su nivel) y nº de partidos de la semana.
-    Mezcla el DR de la semana frente a su DR habitual (60%) y las victorias por encima de lo que esperaban las casas (40%).
+    Cada partido de la semana se compara con su DR habitual en partidos con el mismo resultado (victorias con victorias,
+    derrotas con derrotas). Así no sale "en forma" solo por haber ganado: quien sigue vivo en el cuadro siempre ha ganado.
     Una atención médica (MTO) en los últimos 14 días resta 0,7."""
     sem = (rend or {}).get("sem")
     if not sem:
         return 0.0, 0
-    drs = (rend or {}).get("dr") or {}
-    dsem, dhis = drs.get("semana"), drs.get("historico")
-    ddr = (dsem - dhis) if (dsem is not None and dhis) else 0
-    vs = sem["vs"] or 0
-    s = 0.6 * max(-2, min(2, ddr / 0.35)) + 0.4 * max(-2, min(2, vs / 0.9))
+    d = forma_dr(rend)
+    s = max(-2, min(2, d[0] / 0.25)) if d else 0.0
     if (rend or {}).get("mto"):
         s -= 0.7
     return round(max(-2, min(2, s)), 2), sem["g"] + sem["p"]
+
+
+def forma_dr(rend):
+    """(diferencia media de DR frente a lo habitual con el mismo resultado, DR medio semana, DR habitual) o None."""
+    drs = (rend or {}).get("dr") or {}
+    par = [(a["dr"], drs.get("gana") if a["gana"] else drs.get("pierde")) for a in (rend or {}).get("sem_det") or []
+           if a.get("dr") is not None]
+    par = [(x, b) for x, b in par if b]
+    if not par:
+        return None
+    return (sum(x - b for x, b in par) / len(par), sum(x for x, _ in par) / len(par), sum(b for _, b in par) / len(par))
 
 
 def etiqueta_forma(sc, n):
@@ -309,8 +318,9 @@ def _forma(nombre, perf, rend):
     g, p = sem["g"], sem["p"]
     etq = etiqueta_forma(*forma_num(rend))
     datos = [f"{g}-{p} ({_n(sem['min'] / 60)} h en pista)"]
-    if dsem is not None and dhis:
-        datos.append(f"DR {_n(dsem, 2)} (su media {_n(dhis, 2)})")
+    fd = forma_dr(rend)
+    if fd:
+        datos.append(f"DR {_n(fd[1], 2)} (lo habitual en él con esos resultados: {_n(fd[2], 2)})")
     if sem["vs"] is not None and abs(sem["vs"]) >= 0.3:
         datos.append(f"{sem['vs']:+.1f} victorias sobre lo que esperaban las casas".replace(".", ","))
     return _re.sub(r"(\d)\.(\d)", r"\1,\2", f"{etq} — " + ", ".join(datos) + (" · " + " · ".join(fis) if fis else ""))
