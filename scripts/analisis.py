@@ -35,9 +35,9 @@ def media(v):
     return sum(v) / len(v) if v else None
 
 
-def perfil(f, sup):
-    """Indicadores de un jugador a partir de su ficha."""
-    hoy = datetime.now(MADRID).date()
+def perfil(f, sup, hoy=None):
+    """Indicadores de un jugador a partir de su ficha. `hoy` permite reconstruir el pasado (backtest)."""
+    hoy = hoy or datetime.now(MADRID).date()
     dias = lambda x: (hoy - datetime.fromisoformat(x).date()).days
     ps = [p for p in f["partidos"] if p[12] != "walkover"]
     ult10 = ps[:10]
@@ -103,12 +103,13 @@ def prob(a, b):
     return 1 / (1 + 10 ** ((b - a) / 400))
 
 
-def analizar(id1, id2, sup, vel, r_modelo=None):
-    f1, f2 = ficha(id1), ficha(id2)
+def analizar(id1, id2, sup, vel, r_modelo=None, hoy=None, base=None, f1=None, f2=None):
+    f1, f2 = f1 or ficha(id1), f2 or ficha(id2)
     if not f1 or not f2:
         return None
-    A, B = perfil(f1, sup), perfil(f2, sup)
-    base = prob(A["val_sup"], B["val_sup"])
+    A, B = perfil(f1, sup, hoy), perfil(f2, sup, hoy)
+    if base is None:
+        base = prob(A["val_sup"], B["val_sup"])
     aj = []  # (puntos para A, texto)
     # 1. Forma (máx ±4)
     fa = fb = 0.0
