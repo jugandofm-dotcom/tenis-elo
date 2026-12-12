@@ -1,6 +1,4 @@
 hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
-12/12 05:00,Challenger,Nonthaburi 3,dura,Jones M.,Purcell M.,0.192,"5,48","1,30",+3.5,"2,50","1,81",21.5,"1,99","2,22",
-12/12 05:00,Challenger,Nonthaburi 3,dura,Dellavedova M.,Hoole C.,0.506,"2,11","2,17",-0.5,"2,18","2,10",22.5,"2,26","2,03",Hoole C.: valoración provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 12/12 11:00,Challenger,Monastir 3,dura,Bennani K.,Carballes Baena R.,0.441,"2,38","1,88",+1.5,"2,15","2,05",21.5,"2,04","2,17",
 12/12 11:00,Challenger,Trnava 2,dura,Ivanov I.,Karol M.,0.480,"2,19","2,02",+0.5,"2,12","2,08",22.5,"2,17","2,03",
 12/12 12:30,Challenger,Copenhagen,dura,Rincon D.,Monday J.,0.590,"1,78","2,56",-1.5,"1,97","2,24",22.5,"1,98","2,24",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
@@ -13,3 +11,4 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 12/12 18:30,Challenger,La Paz,tierra,Andrade da Silva L.,Ambrogi L. E.,0.488,"2,19","2,09",+0.5,"2,12","2,16",22.5,"2,15","2,13",
 12/12 19:00,ATP,Next Gen Finals - Reggio Calabria,dura,Landaluce M.,Sakamoto R.,0.572,"1,80","2,41",-1.5,"2,05","2,07",24.5,"2,18","1,95",Sakamoto R.: retirada/walkover hace 28 días (2026-11-14) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 12/12 20:30,ATP,Next Gen Finals - Reggio Calabria,dura,Kumstat J.,Blanch Dar.,0.639,"1,61","2,86",-2.5,"2,10","2,02",24.5,"2,00","2,12",
+13/12 04:00,Challenger,Nonthaburi 3,dura,Dellavedova M.,Purcell M.,0.286,"3,75","1,50",+3.5,"2,13","2,15",22.5,"2,28","2,01",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
