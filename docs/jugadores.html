@@ -61,6 +61,28 @@ svg text{font-family:inherit}
 .ia{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .ia button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer}
 .ia textarea{width:100%;height:160px;font-size:12px;display:none;margin-top:6px}
+.vz .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+@media(max-width:520px){.vz .tiles{grid-template-columns:1fr 1fr}.vz .tile b{font-size:15px}}
+details.cmpd>summary{cursor:pointer;font-size:16px;font-weight:700}
+.vz .tile{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fbfaf7}
+.vz .tile>span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:700}
+.vz .tile b{display:block;font-size:17px;margin:3px 0}.vz .tile em{font-style:normal;font-size:13px}.vz .tile small{color:var(--mute);font-size:12px}
+.gauge{position:relative;height:8px;border-radius:4px;margin-top:6px;background:linear-gradient(90deg,#c0392b,#e0b53c 50%,#1e7b45)}
+.gauge i{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;background:#1b1b1b;border-radius:2px}
+.gl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute)}
+.bolas{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding-bottom:2px}
+.bo{display:flex;flex-direction:column;align-items:center;gap:3px}
+.bo .bar{width:14px;height:44px;background:#f0efec;border-radius:3px;position:relative;display:block}
+.bo .bar i{position:absolute;bottom:0;left:0;right:0;border-radius:3px}
+.bo .dot{width:24px;height:24px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.bo .dot.g{background:#1e7b45}.bo .dot.p{background:#c0392b}
+.vz .sw{font-size:13.5px;line-height:1.7}
+.pf{display:grid;grid-template-columns:60px 1fr 50px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.pf .eje{position:relative;height:12px;background:#f0efec;border-radius:6px}
+.pf .eje:after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#888}
+.pf .eje i{position:absolute;top:0;bottom:0;border-radius:6px}
+.ti{margin:8px 0}.tl{display:flex;justify-content:space-between;font-size:13px;gap:8px}.tl span{color:var(--mute);text-align:center}
+.tb{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:3px}.tb i{display:block;height:100%}
 </style>
 </head>
 <body>
@@ -169,12 +191,63 @@ function eloSup(f){return {dura:f.val_dura,tierra:f.val_tierra,hierba:f.val_hier
 function tendencia(f,d){const h=f.elo_hist;if(!h.length)return null;const lim=new Date(Date.now()-d*864e5).toISOString().slice(0,10);
  const antes=h.filter(x=>x[0]<lim);const base=antes.length?antes[antes.length-1][1]:h[0][1];return h[h.length-1][1]-base}
 
+/* ===== Parte visual (de un vistazo) ===== */
+const RONDA={'Q1':'Q1','Q2':'Q2','Q3':'Q3','1/64-finals':'R128','1/32-finals':'R64','1/16-finals':'R32','1/8-finals':'R16','Quarter-finals':'QF','Semi-finals':'SF','Final':'F'};
+function formaNum(f){const ref=new Date().toISOString().slice(0,10),ps=f.partidos.filter(p=>p[P.estado]!=='walkover');
+ const sem=ps.filter(p=>dias(p[P.fecha],ref)<=7);if(!sem.length)return {s:0,n:0};
+ const m=l=>{const v=l.map(p=>DR(p[P.st])).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+ const ds=m(sem),dh=m(ps),ddr=(ds!=null&&dh)?ds-dh:0;
+ const vs=sem.filter(p=>p[P.pm]!=null).reduce((s,p)=>s+p[P.gana]-p[P.pm]/100,0);
+ let s=.6*Math.max(-2,Math.min(2,ddr/.35))+.4*Math.max(-2,Math.min(2,vs/.9));
+ if((f.mto||[]).some(x=>dias(x[0],ref)<=14))s-=.7;
+ return {s:Math.max(-2,Math.min(2,s)),n:sem.length}}
+const etqForma=(s,n)=>!n?['⏸️','sin partidos esta semana','#888']:s>=.9?['🔥','en gran momento','#1e7b45']:s>=.35?['👍','en buena forma','#3f9d5d']:s>-.35?['➖','en su nivel','#b08a12']:['📉','en mal momento','#a8382a'];
+const setsHTML=r=>esc(r||'').split(' ').map(x=>{const m=x.match(/^(\d+)-(\d+)/);return m?`<b class="${+m[1]>+m[2]?'W':'L'}">${x}</b>`:x}).join(' ');
+function lineaSemana(p){const rd=RONDA[p[P.ronda]]??p[P.ronda]??'';const c=p[18];
+ return `${rd?'['+esc(rd)+'] ':''}${p[P.gana]?'Gana a':'Pierde con'} ${esc(p[P.rival])} ${setsHTML(p[P.res])}${p[P.estado]==='retirada'?' <span class="chip">ret.</span>':''}${c?' · a cuota '+n1(c,2):''}`}
+function vistazo(f){
+ const es=estado(f),fo=formaNum(f),[ic,tx,co]=etqForma(fo.s,fo.n),t30=tendencia(f,30);
+ const peor=es.al.some(a=>a[0]==='roja')?['🔴','Alerta física','#a8382a']:es.al.some(a=>a[0]==='ambar')?['🟠','Ojo: revisar','#c97a12']:['🟢','Sin alertas','#1e7b45'];
+ const pos=(fo.s+2)/4*100;
+ const ult=f.partidos.filter(p=>p[P.estado]!=='walkover').slice(0,10).reverse();
+ const bol=ult.map(p=>{const d=DR(p[P.st]);return `<div class="bo" title="${esc(fmtF(p[P.fecha])+' · '+(p[P.gana]?'Ganó':'Perdió')+' vs '+p[P.rival]+' '+p[P.res]+(d!=null?' · DR '+n1(d,2):''))}">
+  <span class="bar"><i style="height:${d==null?0:Math.min(100,Math.max(4,d/2.5*100))}%;background:${d==null?'#ccc':d<1?'#c0392b':d>1.5?'#1e7b45':'#e0b53c'}"></i></span>
+  <span class="dot ${p[P.gana]?'g':'p'}">${p[P.gana]?'G':'P'}</span></div>`}).join('');
+ const sr=f.saque_resto,ms=f.media_saque||{},sup=EST.sup==='todas'?'dura':SK(EST.sup);
+ let perfil='';
+ if(sr&&ms[sup]!=null){const ds=sr['saque_'+sup]-ms[sup],dr_=sr['resto_'+sup]-(100-ms[sup]);
+  const bar=(t,v)=>`<div class="pf"><span>${t}</span><div class="eje"><i style="${v>=0?'left:50%':'right:50%'};width:${Math.min(50,Math.abs(v)/8*50)}%;background:${v>=0?'#1e7b45':'#c0392b'}"></i></div><b class="${v>=0?'pos':'neg'}">${v>0?'+':''}${n1(v)}</b></div>`;
+  perfil=`<h3>Saque y resto frente a la media del circuito (${sup}, corregido por rivales)</h3>${bar('Saque',ds)}${bar('Resto',dr_)}`}
+ const sem=f.partidos.filter(p=>p[P.estado]!=='walkover'&&dias(p[P.fecha],new Date().toISOString().slice(0,10))<=7);
+ return `<div class="card vz"><h2>De un vistazo</h2><div class="tiles">
+  <div class="tile" style="border-color:${co}"><span>Forma esta semana</span><b style="color:${co}">${ic} ${tx}</b><small>${fo.n?fo.n+' partido'+(fo.n>1?'s':''):''}</small><div class="gauge"><i style="left:${pos}%"></i></div><div class="gl"><span>peor</span><span>su nivel</span><span>mejor</span></div></div>
+  <div class="tile"><span>Valoración de mercado</span><b>${f.val} <em class="${t30>0?'pos':t30<0?'neg':''}">${t30==null?'':t30>0?'▲ +'+t30:t30<0?'▼ '+t30:'= 0'}</em></b><small>cambio en 30 días</small></div>
+  <div class="tile" style="border-color:${peor[2]}"><span>Estado físico</span><b style="color:${peor[2]}">${peor[0]} ${peor[1]}</b><small>${es.ult7} partidos y ${n1(es.m7/60)} h en 7 días</small></div>
+  <div class="tile"><span>Racha</span><b>${esc(es.racha)}</b><small>${es.d!=null?'último partido '+hd(es.d):''}</small></div></div>
+  <h3>Últimos 10 partidos (barra = DR: rojo &lt;1, amarillo 1-1,5, verde &gt;1,5)</h3><div class="bolas">${bol}</div>
+  ${sem.length?`<h3>Esta semana</h3><div class="sw">${sem.map(lineaSemana).join('<br>')}</div>`:''}
+  ${perfil}</div>`}
+function duelo(A,B){
+ const sup=EST.sup==='todas'?null:EST.sup,eA=sup?A['val_'+SK(sup)]:A.val,eB=sup?B['val_'+SK(sup)]:B.val,p=1/(1+Math.pow(10,(eB-eA)/400));
+ const fA=formaNum(A),fB=formaNum(B),h2h=A.partidos.filter(x=>x[P.rid]===B.id),g=h2h.filter(x=>x[P.gana]).length;
+ const yA=resumen(filtrados(A).slice(0,25)),yB=resumen(filtrados(B).slice(0,25));
+ const tira=(t,a,b,fmt,inv)=>{if(a==null||b==null)return '';let x=Math.max(.0001,inv?1/a:a),y=Math.max(.0001,inv?1/b:b);const pa=x/(x+y)*100;
+  return `<div class="ti"><div class="tl"><b style="color:var(--A)">${fmt(a)}</b><span>${t}</span><b style="color:var(--B)">${fmt(b)}</b></div><div class="tb"><i style="width:${pa}%;background:var(--A)"></i><i style="width:${100-pa}%;background:var(--B)"></i></div></div>`};
+ const [ia,ta,ca]=etqForma(fA.s,fA.n),[ib,tb,cb]=etqForma(fB.s,fB.n);
+ return `<div class="card vz"><h2>Duelo${sup?' en '+sup:''}</h2>
+  <div class="tiles"><div class="tile"><span>Para el mercado</span><b><span style="color:var(--A)">${pct(p,0)}</span> - <span style="color:var(--B)">${pct(1-p,0)}</span></b><small>según la valoración${sup?' en '+sup:''}</small></div>
+  <div class="tile"><span>Forma esta semana</span><b style="font-size:14px"><span style="color:var(--A)">${ia} ${ta}</span><br><span style="color:var(--B)">${ib} ${tb}</span></b></div>
+  <div class="tile"><span>Cara a cara</span><b><span style="color:var(--A)">${g}</span> - <span style="color:var(--B)">${h2h.length-g}</span></b><small>desde 2025</small></div></div>
+  ${tira('Probabilidad (valoración)',p,1-p,x=>pct(x,0))}
+  ${yA&&yB?tira('DR medio últimos 25',yA.dr,yB.dr,x=>n1(x,2))+tira('Puntos ganados al saque',yA.spw,yB.spw,x=>n1(x)+'%')+tira('Puntos ganados al resto',yA.rpw,yB.rpw,x=>n1(x)+'%')+tira('% victorias últimos 25',yA.w/yA.n,yB.w/yB.n,x=>pct(x,0)):''}
+  <div class="nota">Cada barra reparte el dato entre los dos: cuanto más larga la parte de un color, mejor ese jugador en ese apartado.</div></div>`}
+
 /* ===== pintar ===== */
 function pintar(){
  const A=FICHAS[EST.a],B=EST.b?FICHAS[EST.b]:null;
  const fil=`<div class="ia"><button id="iabtn">📋 Copiar para IA (ChatGPT, Gemini…)</button><span class="sub" id="iamsg">Copia todos los datos de ${B?'los dos jugadores':'este jugador'} con su explicación, para pegarlos en una IA gratuita.</span><textarea id="iatxt" readonly></textarea></div><div class="filtros">${['todas','dura','cubierta','tierra','hierba'].map(s=>`<button data-s="${s}" class="${EST.sup===s?'on':''}">${s==='todas'?'Todas las superficies':s==='cubierta'?'Dura cubierta':s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`;
  let h=fil;
- if(B){h+=comparar(A,B)}
+ if(B){h+=duelo(A,B)+comparar(A,B)}
  h+=`<div class="cols ${B?'dos':''}">${[A,B].filter(Boolean).map((f,i)=>`<div>${ficha(f,B?(i?'B':'A'):'')}</div>`).join('')}</div>`;
  $('main').innerHTML=h;
  document.querySelectorAll('.filtros button').forEach(b=>b.onclick=()=>{EST.sup=b.dataset.s;pintar()});
@@ -230,6 +303,7 @@ function ficha(f,lado){
    <div class="kpi"><b class="${t90>0?'pos':t90<0?'neg':''}">${t90==null?'–':(t90>0?'+':'')+t90}</b><span>últimos 90 días</span></div>
    <div class="kpi"><b style="color:#6b6a65">${f.elo}</b><span>Elo clásico (resultados)</span></div>
   </div></div>`;
+ h+=vistazo(f);
  // estado físico
  h+=`<div class="card"><h2>Estado y actividad</h2>${es.al.map(a=>`<div class="alerta ${a[0]}">${esc(a[1])}</div>`).join('')}
   <div class="kpis"><div class="kpi"><b>${es.ult7}</b><span>partidos últimos 7 días</span></div><div class="kpi"><b>${n1(es.m7/60)} h</b><span>en pista últimos 7 días</span></div>
@@ -277,9 +351,7 @@ function comparar(A,B){
  const h2h=A.partidos.filter(x=>x[P.rid]===B.id);
  const fila=(t,a,b,fmt,mayorMejor=true)=>{const ok=a!=null&&b!=null&&mayorMejor!==null,ma=ok&&(mayorMejor?a>b:a<b),mb=ok&&(mayorMejor?b>a:b<a);return `<tr><td>${t}</td><td class="num ${ma?'mejor':''}" style="color:var(--A)">${fmt(a)}</td><td class="num ${mb?'mejor':''}" style="color:var(--B)">${fmt(b)}</td></tr>`};
  const sA=estado(A),sB=estado(B);
- let h=`<div class="card"><h2>Comparación${sup?' en '+sup:''}</h2>
-  <div class="kpis"><div class="kpi"><b style="color:var(--A)">${pct(p,0)}</b><span>${esc(A.nombre)} según valoración de mercado${sup?' en '+sup:''}</span></div><div class="kpi"><b style="color:var(--B)">${pct(1-p,0)}</b><span>${esc(B.nombre)}</span></div>
-  <div class="kpi"><b>${h2h.filter(x=>x[P.gana]).length}-${h2h.filter(x=>!x[P.gana]).length}</b><span>Cara a cara 2025-26</span></div></div>
+ let h=`<details class="card cmpd"><summary>Comparación detallada${sup?' en '+sup:''} (tabla completa)</summary>
   <div class="tw"><table class="cmp" style="margin-top:10px"><tr><th></th><th class="num" style="color:var(--A)">${esc(A.nombre)}</th><th class="num" style="color:var(--B)">${esc(B.nombre)}</th></tr>
   ${fila('Valoración de mercado'+(sup?' en '+sup:''),eA,eB,x=>x)}
   ${fila('Elo clásico (resultados)',A.elo,B.elo,x=>x)}
@@ -302,7 +374,7 @@ function comparar(A,B){
   ${fila('Horas en pista últimos 7 días',sA.m7/60,sB.m7/60,x=>n1(x),null)}
   </table></div>`;
  if(h2h.length)h+=`<h3>Cara a cara</h3><div class="tw"><table><tr><th>Fecha</th><th>Torneo</th><th>Ronda</th><th>Ganador</th><th>Resultado (${esc(A.nombre)})</th></tr>${h2h.map(x=>`<tr><td>${fmtF(x[P.fecha])}</td><td>${esc(x[P.torneo])} <span class="chip">${SUPN[x[P.sup]]||''}</span></td><td>${esc(x[P.ronda]||'')}</td><td>${esc(x[P.gana]?A.nombre:B.nombre)}</td><td>${esc(x[P.res])}</td></tr>`).join('')}</table></div>`;
- return h+`</div>`;
+ return h+`</details>`;
 }
 function grafica(el,f){
  const h=f.elo_hist;if(h.length<2){el.innerHTML='<p class="nota">Aún no hay suficientes partidos.</p>';return}

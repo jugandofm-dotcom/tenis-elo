@@ -275,7 +275,7 @@ def etiqueta_forma(sc, n):
     if not n:
         return "sin partidos esta semana"
     return ("🔥 en gran momento" if sc >= 0.9 else "👍 en buena forma" if sc >= 0.35 else
-            "➖ normal" if sc > -0.35 else "📉 en mal momento")
+            "➖ en su nivel" if sc > -0.35 else "📉 en mal momento")
 
 
 def h2h(id1, id2):
