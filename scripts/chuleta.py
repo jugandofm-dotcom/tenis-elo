@@ -6,7 +6,7 @@ de cada torneo. No busca cuotas de las casas: da la cuota mínima a partir de la
 Genera docs/index.html (la página que se ve en el móvil) y datos/chuletas/AAAA-MM-DD.csv
 Uso: APIFY_TOKEN=... python scripts/chuleta.py      |   python scripts/chuleta.py --archivo programados.json
 """
-import csv, html, json, os, sys, urllib.request
+import csv, html, json, os, re, sys, urllib.request
 from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -284,6 +284,7 @@ def rendimiento(pid):
                 "spw": st[0] if st else None, "rpw": st[1] if st else None,
                 "dspw": round(st[0] - mspw, 1) if st and mspw else None, "drpw": round(st[1] - mrpw, 1) if st and mrpw else None,
                 "dias": dias(pp[0]), "dr": dr(st) if st else None, "mto": pp[0] in fechas_mto,
+                "cuota": pp[18] if len(pp) > 18 else None,
                 "fd": fortalezas(st, año) if st else ([], [])}
     a = info(ps[0]) if ps else None
     sem_det = [info(pp) for pp in semana]
@@ -403,6 +404,152 @@ def bloque_yield(an, mk, hj, tj):
     return tabla, frase
 
 
+# ---------- Parte visual: valor, forma, semana y mapa del día ----------
+VALOR_CAT = [(0.10, "Valor claro", "#1e7b45"), (0.05, "Bastante valor", "#3f9d5d"), (0.02, "Ligero valor", "#86c77f"),
+             (-0.03, "Cuota bien asignada", "#e0b53c"), (-9, "Sin valor", "#a8382a")]
+MUESTRA = [(0, "#ffffff", "sin partidos esta semana"), (1, "#c0392b", "1 partido"), (2, "#e67e22", "2 partidos"),
+           (3, "#8fd08a", "3 partidos"), (4, "#1e7b45", "4 o más")]
+RONDA = {"Q1": "Q1", "Q2": "Q2", "Q3": "Q3", "1/64-finals": "R128", "1/32-finals": "R64", "1/16-finals": "R32",
+         "1/8-finals": "R16", "Quarter-finals": "QF", "Semi-finals": "SF", "Final": "F"}
+
+
+def cat_valor(v):
+    for lim, nom, col in VALOR_CAT:
+        if v >= lim:
+            return nom, col
+    return VALOR_CAT[-1][1:]
+
+
+def col_muestra(n):
+    return MUESTRA[min(n, 4)][1]
+
+
+def cabecera_visual(A, B, id1, id2, pA, mk, rA, rB):
+    """Cuotas del mercado = nuestras cuotas + forma + H2H, en cajas de colores. Devuelve (html, puntos del mapa)."""
+    e = html.escape
+    nf = lambda x: f"{x:.2f}".replace(".", ",")
+    if pA is None:
+        return "", []
+    pB = 1 - pA
+    fa, na = AN.forma_num(rA)
+    fb, nb = AN.forma_num(rB)
+    g1, g2 = AN.h2h(id1, id2)
+    cajas = []
+    pts = []
+    if mk.get("ganador"):
+        oA, oB = mk["ganador"][0], mk["ganador"][1]
+        vA, vB = pA * oA - 1, pB * oB - 1
+        (cA, colA), (cB, colB) = cat_valor(vA), cat_valor(vB)
+        cajas.append(f"<div class='bx mc'><h5>Cuotas mercado</h5><div class='r'><span>{e(A)}</span><b>{nf(oA)}</b></div>"
+                     f"<div class='r'><span>{e(B)}</span><b>{nf(oB)}</b></div></div><span class='op'>vs</span>")
+        cajas.append(f"<div class='bx'><h5>Nuestras cuotas</h5><div class='r'><span>{e(A)}</span><b>{nf(1 / pA)}</b></div>"
+                     f"<div class='r'><span>{e(B)}</span><b>{nf(1 / pB)}</b></div></div><span class='op'>→</span>")
+        cajas.append(f"<div class='bx va'><h5>¿Hay valor?</h5>"
+                     f"<div class='r'><span>{e(A)}</span><span style='background:{colA}' title='{e(cA)}'>{vA:+.0%}</span></div>"
+                     f"<div class='r'><span>{e(B)}</span><span style='background:{colB}' title='{e(cB)}'>{vB:+.0%}</span></div></div>"
+                     f"<span class='op'>+</span>")
+        pts = [dict(nombre=A, x=vA, y=fa, n=na, col=colA, cat=cA), dict(nombre=B, x=vB, y=fb, n=nb, col=colB, cat=cB)]
+    else:
+        cajas.append(f"<div class='bx'><h5>Nuestras cuotas</h5><div class='r'><span>{e(A)}</span><b>{nf(1 / pA)}</b></div>"
+                     f"<div class='r'><span>{e(B)}</span><b>{nf(1 / pB)}</b></div><div style='font-size:11px;opacity:.8'>sin cuotas del mercado aún</div></div>"
+                     f"<span class='op'>+</span>")
+    et = lambda sc, n: AN.etiqueta_forma(sc, n).replace("en ", "", 1) + (f" ({n} part.)" if n else "")
+    cajas.append(f"<div class='bx fo'><h5>Forma semana</h5><div class='r'><span>{e(A)}</span><span>{e(et(fa, na))}</span></div>"
+                 f"<div class='r'><span>{e(B)}</span><span>{e(et(fb, nb))}</span></div></div><span class='op'>+</span>")
+    cajas.append(f"<div class='bx h2'><h5>H2H</h5><b>{g1}-{g2}</b></div>")
+    return "<div class='eq'>" + "".join(cajas) + "</div>", pts
+
+
+def _sets(res):
+    out = []
+    for st in (res or "").split():
+        m = re.match(r"(\d+)-(\d+)", st)
+        if m:
+            out.append(f"<span class='{'sw' if int(m.group(1)) > int(m.group(2)) else 'sl'}'>{html.escape(st)}</span>")
+        else:
+            out.append(html.escape(st))
+    return " ".join(out)
+
+
+def semana_html(A, rA, B, rB):
+    """Rondas de esta semana de cada jugador, una línea por partido."""
+    def col(nombre, r):
+        lista = (r or {}).get("sem_det") or []
+        if lista:
+            filas = []
+            for a in lista:
+                rd = RONDA.get(a.get("ronda") or "", a.get("ronda") or "")
+                ver = "Gana a" if a["gana"] else "Pierde con"
+                ret = " (ret.)" if a.get("estado") not in ("completo", None) else ""
+                cu = f" · a cuota {a['cuota']:.2f}".replace(".", ",") if a.get("cuota") else ""
+                filas.append(f"{'[' + html.escape(rd) + '] ' if rd else ''}{ver} {html.escape(a['rival'] or '')} {_sets(a['res'])}{ret}{cu}")
+            cuerpo = "<br>".join(filas)
+        else:
+            ant = (r or {}).get("ant")
+            cuerpo = "<span class='nu'>Sin partidos esta semana" + (f" (último hace {ant['dias']} días)" if ant else "") + "</span>"
+        return f"<div><h5>{html.escape(nombre)} · esta semana</h5>{cuerpo}</div>"
+    return f"<div class='sm'>{col(A, rA)}{col(B, rB)}</div>"
+
+
+def mapa_html(puntos):
+    """Mapa del día: valor (horizontal) frente a forma de la semana (vertical), un punto por jugador."""
+    if not puntos:
+        return ""
+    e = html.escape
+    W, H, L, R, T, Bm = 1000, 560, 60, 20, 20, 50
+    XM, YM = 0.30, 2.0
+    sx = lambda v: L + (max(-XM, min(XM, v)) + XM) / (2 * XM) * (W - L - R)
+    sy = lambda v: T + (YM - max(-YM, min(YM, v))) / (2 * YM) * (H - T - Bm)
+    g = [f"<svg id='mapa' viewBox='0 0 {W} {H}' xmlns='http://www.w3.org/2000/svg' font-family='system-ui,sans-serif'>",
+         "<defs><linearGradient id='fz' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='#d9928a'/>"
+         "<stop offset='0.42' stop-color='#f2e0a6'/><stop offset='0.55' stop-color='#eef0b8'/><stop offset='1' stop-color='#7fbf8e'/></linearGradient></defs>",
+         f"<rect x='{L}' y='{T}' width='{W - L - R}' height='{H - T - Bm}' fill='url(#fz)' opacity='.75'/>",
+         f"<line x1='{sx(0)}' y1='{T}' x2='{sx(0)}' y2='{H - Bm}' stroke='#555' stroke-width='1' stroke-dasharray='4 4'/>",
+         f"<line x1='{L}' y1='{sy(0)}' x2='{W - R}' y2='{sy(0)}' stroke='#555' stroke-width='1' stroke-dasharray='4 4'/>",
+         f"<text x='{W - R - 12}' y='{T + 34}' text-anchor='end' font-size='28' font-weight='800' fill='#1e7b45' opacity='.55'>VALOR</text>",
+         f"<text x='{L + 12}' y='{H - Bm - 14}' font-size='28' font-weight='800' fill='#a8382a' opacity='.55'>NO VALOR</text>"]
+    for v in (-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3):
+        g.append(f"<text x='{sx(v)}' y='{H - Bm + 18}' text-anchor='middle' font-size='13' fill='#555'>{v:+.0%}</text>")
+    for v, t in ((1.5, "mejor"), (0, "su nivel"), (-1.5, "peor")):
+        g.append(f"<text x='{L - 6}' y='{sy(v) + 4}' text-anchor='end' font-size='12' fill='#555'>{t}</text>")
+    g.append(f"<text x='{(L + W - R) / 2}' y='{H - 8}' text-anchor='middle' font-size='14' fill='#333' font-weight='600'>"
+             f"← sin valor · valor a la cuota del mercado (según nuestra probabilidad) · con valor →</text>")
+    g.append(f"<text transform='translate(14,{(T + H - Bm) / 2}) rotate(-90)' text-anchor='middle' font-size='14' fill='#333' font-weight='600'>"
+             f"Forma esta semana</text>")
+    puestas = []
+    for p in sorted(puntos, key=lambda p: -abs(p["x"])):
+        x, y = sx(p["x"]), sy(p["y"])
+        corto = p["nombre"].rsplit(" ", 1)[0] if " " in p["nombre"] else p["nombre"]
+        borde = "#1e7b45" if p["x"] >= 0.02 else "#a8382a" if p["x"] < -0.03 else "#8a6d12"
+        anc = "end" if x > W - 160 else "start"
+        dx = -16 if anc == "end" else 16
+        ancho = 9 * len(corto)
+        x0 = x + dx - (ancho if anc == "end" else 0)
+        ly = y
+        for d in (0, 18, -18, 36, -36, 54, -54, 72):
+            if not any(abs(ly + d - py) < 17 and x0 < px1 and x0 + ancho > px0 for px0, px1, py in puestas):
+                ly = y + d
+                break
+        puestas.append((x0, x0 + ancho, ly))
+        tit = f"{p['nombre']}: valor {p['x']:+.0%} ({p['cat']}) · forma {p['y']:+.1f} · {p['n']} partidos esta semana"
+        g.append(f"<g class='pt' data-circ='{e(p['circ'])}' data-dia='{e(p['dia'])}' data-t='{p['t']}' onclick=\"ir('{p['pid']}')\">"
+                 f"<title>{e(tit)}</title>"
+                 f"<circle cx='{x:.1f}' cy='{y:.1f}' r='12' fill='{col_muestra(p['n'])}' stroke='{borde}' stroke-width='2.5'/>"
+                 f"<text x='{x + dx:.1f}' y='{ly + 5:.1f}' text-anchor='{anc}' font-size='16' font-weight='700' fill='#222' "
+                 f"paint-order='stroke' stroke='#fff' stroke-width='3'>{e(corto)}</text></g>")
+    g.append("</svg>")
+    dias = sorted({p["dia"] for p in puntos}, key=lambda d: d[3:5] + d[:2])
+    botones = ("<div class='md'>" + "".join(f"<button data-d='{d}'{' class=on' if d == 'Todos' else ''}>{'Todos los días' if d == 'Todos' else d}</button>"
+                                           for d in ["Todos"] + dias) + "</div>") if len(dias) > 1 else ""
+    ley = ("<div class='ley'><b>Relleno = partidos esta semana:</b> " + "".join(f"<span><i style='background:{c}'></i>{t}</span>" for _, c, t in MUESTRA)
+           + "</div><div class='ley'><b>Valor:</b> " + "".join(f"<span><i style='background:{c}'></i>{n}</span>" for _, n, c in VALOR_CAT) + "</div>")
+    return (f"<details class='mapa' open><summary>🗺️ Mapa del día: ¿valor y forma? ({len(puntos)} jugadores)</summary>{botones}"
+            f"<div class='sc'>{''.join(g)}</div>{ley}<div class='nu'>Horizontal: lo que ganarías de media por euro a la cuota media del mercado "
+            f"si nuestra probabilidad fuera la buena (las casas llevan su margen, por eso lo normal es estar algo por debajo de 0). "
+            f"Vertical: cómo está jugando esta semana frente a su nivel habitual (DR y victorias sobre lo esperado; un MTO reciente resta). "
+            f"Toca un jugador para abrir su partido. Recuerda: en las pruebas, nuestro modelo no batió al mercado; el valor es orientativo.</div></details>")
+
+
 def lectura_html(an, rA, rB, rf, mk, vel, sup, frase_yield=""):
     try:
         ps = AN.lectura(an, rA, rB, rf, mk, vel, sup)
@@ -493,6 +640,8 @@ def generar(filas):
             w = csv.DictWriter(fh, fieldnames=list(csvf[0].keys())); w.writeheader(); w.writerows(csvf)
     e = html.escape
     partes = []
+    puntos = []
+    npart = 0
     nf = lambda x: f"{x:.2f}".replace(".", ",")
     for (dia, circ, torneo, sup, vel), lista in sorted(bloques.items(), key=lambda kv: (kv[0][0][3:5] + kv[0][0][:2], kv[0][1], kv[0][2])):
         velt = f" · pista {vel:+.1f} pts".replace(".", ",") if vel is not None else " · velocidad sin dato"
@@ -565,18 +714,30 @@ def generar(filas):
                 ytabla, yfrase = bloque_yield(an, mk, hj, tj)
             except Exception:
                 ytabla, yfrase = "", ""
+            npart += 1
+            pid = f"p{npart}"
+            try:
+                visual, pts = cabecera_visual(f["A"]["nombre"], f["B"]["nombre"], id1, id2, pA, mk, rA, rB)
+                semana = semana_html(f["A"]["nombre"], rA, f["B"]["nombre"], rB)
+            except Exception as ex:
+                print("Aviso cabecera visual:", ex)
+                visual, pts, semana = "", [], ""
+            for pt in pts:
+                puntos.append(dict(pt, pid=pid, circ=f["circ"], dia=dia, t=texto))
+            vchip = "".join(f"<i class='vd' style='background:{pt['col']}' title='{e(pt['cat'])}'></i>" for pt in pts)
             partes.append(
-                f"<details class='pm' data-t='{texto}'><summary>"
+                f"<details class='pm' id='{pid}' data-t='{texto}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span>"
-                f"<span class='j'><b>{nA}</b> vs <b>{nB}</b>{iconos}</span>"
+                f"<span class='j'><b>{nA}</b> vs <b>{nB}</b>{iconos}{(' ' + vchip) if vchip else ''}</span>"
                 f"<span class='p'><b>{prob}</b> <small>{conf}</small></span>"
                 f"<span class='ks'><span class='k'><i>Ganador</i>{r_gan}</span>"
                 f"<span class='k'><i>{l_tot}</i>{r_tot}</span>"
                 f"<span class='k'><i>{l_hcp}</i>{r_hcp}</span></span>"
-                f"</summary><div class='det'>{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
+                f"</summary><div class='det'>{visual}{semana}{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
                 f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}{enlace}</div></details>")
         partes.append("</section>")
-    cuerpo = "".join(partes) or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
+    cuerpo = mapa_html(puntos) + "".join(partes) if partes else ""
+    cuerpo = cuerpo or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
     pagina = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chuleta de tenis</title><style>
 body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:14px;background:#f6f5f1;color:#1b1b1b}}
@@ -595,7 +756,30 @@ summary .p small{{color:#a1610c;font-size:11px}}
 .det{{padding:8px 12px 12px}}.lec{{background:#f6f9f4;border:1px solid #dfe8dc;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:14px;line-height:1.55}}.lec h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.lec p{{margin:4px 0}}.lec dl{{margin:0}}.yi{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px;overflow-x:auto}}.yi h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.yi table{{border-collapse:collapse;width:100%}}.yi td,.yi th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.yi th{{font-size:12px;color:#777}}.lec dt{{font-weight:700;font-size:12.5px;color:#1f4d3a;margin-top:6px}}.lec dd{{margin:1px 0 0}}.cjs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}}
 .cj{{font-size:13px;line-height:1.6}}.cj h4{{margin:0 0 3px;font-size:13px;color:#1f4d3a}}
 a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:7px 12px;border-radius:8px;text-decoration:none;font-size:13px}}
-.ks{{display:contents}}
+.ks{{display:contents}}.vd{{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:3px;vertical-align:middle;border:1px solid rgba(0,0,0,.25)}}
+.eq{{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin:2px 0 10px;font-size:13px}}
+.eq .op{{align-self:center;font-size:22px;font-weight:700;color:#555}}
+.bx{{border-radius:10px;padding:6px 10px;min-width:118px;color:#fff;background:#1f3b4d}}
+.bx h5{{margin:0 0 4px;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;opacity:.85;font-weight:700}}
+.bx .r{{display:flex;justify-content:space-between;gap:10px;line-height:1.55;white-space:nowrap}}
+.bx .r b{{font-size:15px}}
+.bx.mc{{background:#d2591a}}
+.bx.va{{background:#fff;color:#1b1b1b;border:2px solid #ccc}}
+.bx.va .r span:last-child{{font-weight:700;border-radius:6px;padding:0 6px;color:#fff}}
+.bx.h2{{min-width:70px;text-align:center}}.bx.h2 b{{font-size:20px}}
+.sm{{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}}
+.sm>div{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.6}}
+.sm h5{{margin:0 0 3px;font-size:12px;color:#d2591a;text-transform:uppercase}}
+.sm .sw{{color:#2f7d4f;font-weight:700}}.sm .sl{{color:#b3432b;font-weight:700}}
+@media(max-width:760px){{.sm{{grid-template-columns:1fr}}.eq .op{{display:none}}.bx{{min-width:0;flex:1 1 40%}}.bx.fo{{flex-basis:100%}}.bx.fo .r{{white-space:normal}}}}
+.mapa{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0}}
+.mapa>summary{{cursor:pointer;font-weight:700;color:#1f4d3a;font-size:15px}}
+.mapa .sc{{overflow-x:auto}}.mapa svg{{min-width:720px;width:100%;height:auto;display:block}}
+.mapa g.pt{{cursor:pointer}}.mapa g.pt:hover circle{{stroke-width:4}}
+.mapa .ley{{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0}}
+.mapa .ley i{{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.3)}}
+.md button{{border:1px solid #d8d6ce;background:#fff;border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer;margin:4px 4px 0 0}}
+.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
 @media(max-width:760px){{details.pm>summary{{grid-template-columns:42px 1fr 62px;row-gap:6px}}.ks{{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;grid-column:1 / -1;padding-left:42px}}summary .k{{font-size:12.5px;white-space:normal}}}}.ps li{{margin:2px 0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
@@ -627,12 +811,16 @@ Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la
 (function(){{const VER='{hoy:%Y%m%d%H%M%S}';if(location.pathname.includes('chuleta-'))return;
  fetch(location.pathname+'?nc='+Date.now(),{{cache:'no-store'}}).then(r=>r.text()).then(t=>{{const m=t.match(/const VER='(\\d+)'/);
   if(m&&m[1]>VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}}).catch(()=>{{}})}})();
-const q=document.getElementById('q'),cnt=document.getElementById('cnt');let circ='Todos';
+const q=document.getElementById('q'),cnt=document.getElementById('cnt');let circ='Todos',mdia='Todos';
+function ir(id){{const d=document.getElementById(id);if(!d)return;q.value='';circ='Todos';document.querySelectorAll('.fc button').forEach(x=>x.classList.toggle('on',x.dataset.c==='Todos'));filtra();d.open=true;d.scrollIntoView({{behavior:'smooth',block:'start'}})}}
+document.querySelectorAll('.md button').forEach(b=>{{b.onclick=()=>{{mdia=b.dataset.d;document.querySelectorAll('.md button').forEach(x=>x.classList.toggle('on',x===b));filtra()}}}});
 const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function filtra(){{const t=norm(q.value.trim());let n=0;
  document.querySelectorAll('section.blq').forEach(s=>{{let vis=0;const okc=circ==='Todos'||s.dataset.circ===circ;
   s.querySelectorAll('details.pm').forEach(r=>{{const ok=okc&&(!t||norm(r.dataset.t).includes(t));r.style.display=ok?'':'none';if(ok){{vis++;n++}}}});
-  s.style.display=vis?'':'none'}});cnt.textContent=n+(n===1?' partido':' partidos');}}
+  s.style.display=vis?'':'none'}});
+ document.querySelectorAll('#mapa g.pt').forEach(g=>{{const ok=(circ==='Todos'||g.dataset.circ===circ)&&(!t||norm(g.dataset.t).includes(t))&&(mdia==='Todos'||g.dataset.dia===mdia);g.style.display=ok?'':'none'}});
+ cnt.textContent=n+(n===1?' partido':' partidos');}}
 q.addEventListener('input',filtra);
 document.querySelectorAll('.fc button').forEach(b=>{{if(b.dataset.c===circ)b.classList.add('on');b.onclick=()=>{{circ=b.dataset.c;document.querySelectorAll('.fc button').forEach(x=>x.classList.toggle('on',x===b));filtra()}}}});
 document.getElementById('dia').onchange=e=>{{if(e.target.value)location.href=e.target.value}};

@@ -254,6 +254,38 @@ def _jugador(nombre, perf, rend, ficha_j):
     return " ".join(frases)
 
 
+def forma_num(rend):
+    """Puntuación de forma de la semana entre -2 y +2 (0 = en su nivel) y nº de partidos de la semana.
+    Mezcla el DR de la semana frente a su DR habitual (60%) y las victorias por encima de lo que esperaban las casas (40%).
+    Una atención médica (MTO) en los últimos 14 días resta 0,7."""
+    sem = (rend or {}).get("sem")
+    if not sem:
+        return 0.0, 0
+    drs = (rend or {}).get("dr") or {}
+    dsem, dhis = drs.get("semana"), drs.get("historico")
+    ddr = (dsem - dhis) if (dsem is not None and dhis) else 0
+    vs = sem["vs"] or 0
+    s = 0.6 * max(-2, min(2, ddr / 0.35)) + 0.4 * max(-2, min(2, vs / 0.9))
+    if (rend or {}).get("mto"):
+        s -= 0.7
+    return round(max(-2, min(2, s)), 2), sem["g"] + sem["p"]
+
+
+def etiqueta_forma(sc, n):
+    if not n:
+        return "sin partidos esta semana"
+    return ("🔥 en gran momento" if sc >= 0.9 else "👍 en buena forma" if sc >= 0.35 else
+            "➖ normal" if sc > -0.35 else "📉 en mal momento")
+
+
+def h2h(id1, id2):
+    """(victorias de id1, victorias de id2) desde 2025."""
+    f = ficha(id1)
+    l = [p for p in (f or {}).get("partidos", []) if p[6] == id2 and p[12] != "walkover"]
+    g = sum(p[10] for p in l)
+    return g, len(l) - g
+
+
 def _forma(nombre, perf, rend):
     """Etiqueta clara de cómo llega el jugador esta semana."""
     sem = (rend or {}).get("sem")
@@ -275,14 +307,7 @@ def _forma(nombre, perf, rend):
     ddr = (dsem - dhis) if (dsem is not None and dhis) else 0
     vs = sem["vs"] or 0
     g, p = sem["g"], sem["p"]
-    if g >= 2 and (ddr >= 0.25 or vs >= 0.8):
-        etq = "🔥 en gran momento"
-    elif ddr <= -0.2 or vs <= -0.5 or p > g:
-        etq = "📉 en mal momento"
-    elif ddr >= 0.1 or vs >= 0.3:
-        etq = "👍 en buena forma"
-    else:
-        etq = "➖ normal"
+    etq = etiqueta_forma(*forma_num(rend))
     datos = [f"{g}-{p} ({_n(sem['min'] / 60)} h en pista)"]
     if dsem is not None and dhis:
         datos.append(f"DR {_n(dsem, 2)} (su media {_n(dhis, 2)})")
