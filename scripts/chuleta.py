@@ -445,7 +445,7 @@ def bloque_yield(an, mk, hj, tj):
 
 
 # ---------- Parte visual: valor, forma, semana y mapa del día ----------
-VALOR_CAT = [(0.06, "Valor claro", "#1e7b45"), (0.03, "Bastante valor", "#3f9d5d"), (0.01, "Ligero valor", "#86c77f"),
+VALOR_CAT = [(0.06, "Valor claro", "#1e7b45"), (0.04, "Bastante valor", "#3f9d5d"), (0.02, "Valor (apostable)", "#86c77f"),
              (-0.03, "Cuota justa", "#e0b53c"), (-9, "Sin valor", "#a8382a")]
 
 
@@ -601,7 +601,7 @@ def mapa_html(puntos):
     return (f"<details class='mapa' open><summary>🗺️ Mapa del día: ¿valor y forma? ({len(puntos)} jugadores)</summary>{botones}"
             f"<div class='sc'>{''.join(g)}</div>{ley}<div class='nu'>Horizontal: cuánto paga la mejor de tus casas (Sportium, Versus, Betway, Codere, Winamax) "
             f"por encima del precio justo (la media sin margen de todas las casas españolas, con un pequeño toque por forma). "
-            f"En el backtest de 2026, apostar cuando una casa paga un 3% o más por encima del precio justo fue lo único que salió positivo. "
+            f"En el backtest de 2026, apostar cuando una casa paga un 2-3% o más por encima del precio justo fue lo único que salió positivo. "
             f"bet365 y Solcasino no salen en los datos: compáralas tú con el precio justo. "
             f"Vertical: cómo está jugando esta semana: el DR de cada partido comparado con el que suele hacer él con ese mismo resultado "
             f"(victorias con victorias), para que no salgan todos arriba solo por ir ganando; un MTO reciente resta. "
@@ -625,7 +625,7 @@ def registrar_papel(puntos):
             filas[(r["match_id"], r["jugador_id"])] = r
     n = 0
     for p in puntos:
-        if p.get("x", -1) < 0.03 or p.get("casa") in (None, "media") or not p.get("mid") or not p.get("inicio") \
+        if p.get("x", -1) < 0.02 or p.get("casa") in (None, "media") or not p.get("mid") or not p.get("inicio") \
                 or not (1.5 <= (p.get("cuota") or 0) <= 3.5):  # en el backtest solo funcionó entre 1,50 y 3,50
             continue
         ini = datetime.fromisoformat(p["inicio"].replace("Z", "+00:00"))
@@ -691,7 +691,7 @@ def resumen_papel():
                f"yield <b>{(ben / n if n else 0):+.1%}</b> · ganancia frente al cierre (CLV) <b>{(clv / nclv if nclv else 0):+.1%}</b>"
                ).replace(".", ",") if n else f"{len(filas)} selecciones registradas, aún sin resultados."
     return (f"<details class='papel'><summary>📒 Registro en papel (sin dinero): {resumen}</summary>"
-            f"<div class='nu'>Cada noche (21:07 y 21:37) se apunta, a 1 unidad, cada jugador con cuota entre 1,50 y 3,50 al que alguna de tus casas paga un 3% o más por encima del precio justo, "
+            f"<div class='nu'>Cada noche (21:07 y 21:37) se apunta, a 1 unidad, cada jugador con cuota entre 1,50 y 3,50 al que alguna de tus casas paga un 2% o más por encima del precio justo, "
             f"con la cuota de ese momento. CLV: cuánto mejor era tu cuota que el precio justo al cierre; si sale positivo de forma sostenida, la estrategia tiene sentido "
             f"aunque haya rachas malas. Mira primero el CLV y luego el yield, que necesita cientos de apuestas.</div>"
             f"<div class='tw'><table><tr><th>Día</th><th>Jugador</th><th>Casa</th><th>Cuota</th><th>Valor</th><th>Resultado</th><th>CLV</th></tr>"
