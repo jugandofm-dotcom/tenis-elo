@@ -119,6 +119,23 @@ def lineas_mercado():
                 datos = json.load(r)
             lin = {x["matchId"]: compactar_lineas(x) for x in datos if x.get("matchId")}
             lin = {k: v for k, v in lin.items() if v}
+            # Winamax no sale en la lista española de Flashscore, pero sí en la francesa: se añade solo su cuota de ganador
+            try:
+                ent_fr = dict(entrada, oddsCountry="FR", oddsMarkets="match-winner")
+                req = urllib.request.Request(url.replace("maxTotalChargeUsd=0.15", "maxTotalChargeUsd=0.08"),
+                                             data=json.dumps(ent_fr).encode(), headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=960) as r:
+                    fr = json.load(r)
+                nw = 0
+                for x in fr:
+                    for b in ((x.get("odds") or {}).get("bookmakers") or []):
+                        if b.get("bookmaker") == "Winamax" and b.get("player1") and b.get("player2") and x.get("matchId") in lin \
+                                and lin[x["matchId"]].get("casas") is not None:
+                            lin[x["matchId"]]["casas"]["Winamax"] = [b["player1"], b["player2"]]
+                            nw += 1
+                print(f"Winamax (Flashscore Francia): {nw} partidos")
+            except Exception as ex:
+                print("Aviso: no se pudo leer Winamax:", ex)
             (carpeta / f"{manana}.json").write_text(json.dumps({"hora": datetime.now(MADRID).strftime("%d/%m %H:%M"), "lineas": lin},
                                                                separators=(",", ":")), encoding="utf-8")
             print(f"Líneas del mercado de mañana: {len(lin)} partidos")
@@ -233,7 +250,7 @@ FICHAS = {}
 LINEAS = {}
 PESO_FORMA = 0.25
 # Casas del usuario que aparecen en los datos de Flashscore España (bet365, Winamax y Solcasino no salen)
-MIS_CASAS = {"Sportium.es": "Sportium", "Versus.es": "Versus", "Betway": "Betway", "Codere": "Codere"}
+MIS_CASAS = {"Sportium.es": "Sportium", "Versus.es": "Versus", "Betway": "Betway", "Codere": "Codere", "Winamax": "Winamax"}
 
 
 def ficha(pid):
@@ -582,10 +599,10 @@ def mapa_html(puntos):
     ley = ("<div class='ley'><b>Relleno = partidos esta semana:</b> " + "".join(f"<span><i style='background:{c}'></i>{t}</span>" for _, c, t in MUESTRA)
            + "</div><div class='ley'><b>Valor:</b> " + "".join(f"<span><i style='background:{c}'></i>{n}</span>" for _, n, c in VALOR_CAT) + "</div>")
     return (f"<details class='mapa' open><summary>🗺️ Mapa del día: ¿valor y forma? ({len(puntos)} jugadores)</summary>{botones}"
-            f"<div class='sc'>{''.join(g)}</div>{ley}<div class='nu'>Horizontal: cuánto paga la mejor de tus casas (Sportium, Versus, Betway, Codere) "
+            f"<div class='sc'>{''.join(g)}</div>{ley}<div class='nu'>Horizontal: cuánto paga la mejor de tus casas (Sportium, Versus, Betway, Codere, Winamax) "
             f"por encima del precio justo (la media sin margen de todas las casas españolas, con un pequeño toque por forma). "
             f"En el backtest de 2026, apostar cuando una casa paga un 3% o más por encima del precio justo fue lo único que salió positivo. "
-            f"bet365, Winamax y Solcasino no salen en los datos: compáralas tú con el precio justo. "
+            f"bet365 y Solcasino no salen en los datos: compáralas tú con el precio justo. "
             f"Vertical: cómo está jugando esta semana: el DR de cada partido comparado con el que suele hacer él con ese mismo resultado "
             f"(victorias con victorias), para que no salgan todos arriba solo por ir ganando; un MTO reciente resta. "
             f"Toca un jugador para abrir su partido.</div></details>")
