@@ -57,6 +57,16 @@ def compactar_lineas(r):
     a, b = g.get(("HOME_AWAY", "", None, "player1")), g.get(("HOME_AWAY", "", None, "player2"))
     if a and b:
         out["ganador"] = [round(med(a), 3), round(med(b), 3), min(len(a), len(b))]
+        # cuota de cada casa y precio justo (media de las probabilidades sin margen de cada casa)
+        casas = {}
+        for x in om:
+            if x["market"] == "HOME_AWAY" and x.get("bookmaker"):
+                casas.setdefault(x["bookmaker"], {})[x["selection"]] = x["odds"]
+        casas = {k: [v["player1"], v["player2"]] for k, v in casas.items() if v.get("player1") and v.get("player2")}
+        if casas:
+            out["casas"] = casas
+            qs = [(1 / o1) / (1 / o1 + 1 / o2) for o1, o2 in casas.values()]
+            out["justa"] = round(sum(qs) / len(qs), 4)
     cand = []
     for (mk, lt, ln, sel), v in g.items():
         if mk == "OVER_UNDER" and lt == "GAMES" and sel == "over" and ("OVER_UNDER", "GAMES", ln, "under") in g:
@@ -188,8 +198,16 @@ def analizar(partidos, idx, sr):
                 an = AN.analizar(p1["playerId"], p2["playerId"], sup, vel, rm)
             except Exception:
                 an = None
+            mkr = LINEAS.get(r.get("matchId"), {})
+            if an and mkr.get("justa"):
+                # Con mercado: precio justo del mercado + un toque pequeño por forma (lo único que el backtest respalda;
+                # el físico y el H2H ya los cuenta de sobra el mercado). Ver scripts/backtest_ajustes.py
+                forma = sum(x for x, t in an["ajustes"] if t.startswith("forma"))
+                an["final_modelo"] = an["final"]
+                an["final"] = max(0.03, min(0.97, mkr["justa"] + PESO_FORMA * forma / 100))
+                an["desde_mercado"] = True
             if an:
-                # Las cuotas salen de la probabilidad final del análisis; con confianza baja se exige +2% de valor
+                # Las cuotas salen de la probabilidad final; con confianza baja se exige +2% de valor
                 m["prob_objetivo"] = an["final"]
                 if an["conf"] <= 2:
                     vmin += 2
@@ -213,6 +231,9 @@ def analizar(partidos, idx, sr):
 
 FICHAS = {}
 LINEAS = {}
+PESO_FORMA = 0.25
+# Casas del usuario que aparecen en los datos de Flashscore España (bet365, Winamax y Solcasino no salen)
+MIS_CASAS = {"Sportium.es": "Sportium", "Versus.es": "Versus", "Betway": "Betway", "Codere": "Codere"}
 
 
 def ficha(pid):
@@ -407,8 +428,16 @@ def bloque_yield(an, mk, hj, tj):
 
 
 # ---------- Parte visual: valor, forma, semana y mapa del día ----------
-VALOR_CAT = [(0.10, "Valor claro", "#1e7b45"), (0.05, "Bastante valor", "#3f9d5d"), (0.02, "Ligero valor", "#86c77f"),
-             (-0.03, "Cuota bien asignada", "#e0b53c"), (-9, "Sin valor", "#a8382a")]
+VALOR_CAT = [(0.06, "Valor claro", "#1e7b45"), (0.03, "Bastante valor", "#3f9d5d"), (0.01, "Ligero valor", "#86c77f"),
+             (-0.03, "Cuota justa", "#e0b53c"), (-9, "Sin valor", "#a8382a")]
+
+
+def mejor_casa(mk, lado):
+    """(cuota, casa) más alta entre tus casas para el jugador 0/1; si no hay, la media del mercado."""
+    c = [(v[lado], MIS_CASAS[k]) for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS]
+    if c:
+        return max(c)
+    return (mk["ganador"][lado], "media") if mk.get("ganador") else (None, None)
 MUESTRA = [(0, "#ffffff", "sin partidos esta semana"), (1, "#c0392b", "1 partido"), (2, "#e67e22", "2 partidos"),
            (3, "#8fd08a", "3 partidos"), (4, "#1e7b45", "4 o más")]
 RONDA = {"Q1": "Q1", "Q2": "Q2", "Q3": "Q3", "1/64-finals": "R128", "1/32-finals": "R64", "1/16-finals": "R32",
@@ -439,18 +468,19 @@ def cabecera_visual(A, B, id1, id2, pA, mk, rA, rB):
     cajas = []
     pts = []
     if mk.get("ganador"):
-        oA, oB = mk["ganador"][0], mk["ganador"][1]
+        (oA, kA), (oB, kB) = mejor_casa(mk, 0), mejor_casa(mk, 1)
         vA, vB = pA * oA - 1, pB * oB - 1
         (cA, colA), (cB, colB) = cat_valor(vA), cat_valor(vB)
-        cajas.append(f"<div class='bx mc'><h5>Cuotas mercado</h5><div class='r'><span>{e(A)}</span><b>{nf(oA)}</b></div>"
-                     f"<div class='r'><span>{e(B)}</span><b>{nf(oB)}</b></div></div><span class='op'>vs</span>")
-        cajas.append(f"<div class='bx'><h5>Nuestras cuotas</h5><div class='r'><span>{e(A)}</span><b>{nf(1 / pA)}</b></div>"
+        cajas.append(f"<div class='bx mc'><h5>Mejor cuota en tus casas</h5><div class='r'><span>{e(A)}</span><b>{nf(oA)} <small>{e(kA)}</small></b></div>"
+                     f"<div class='r'><span>{e(B)}</span><b>{nf(oB)} <small>{e(kB)}</small></b></div></div><span class='op'>vs</span>")
+        cajas.append(f"<div class='bx'><h5>Precio justo</h5><div class='r'><span>{e(A)}</span><b>{nf(1 / pA)}</b></div>"
                      f"<div class='r'><span>{e(B)}</span><b>{nf(1 / pB)}</b></div></div><span class='op'>→</span>")
         cajas.append(f"<div class='bx va'><h5>¿Hay valor?</h5>"
                      f"<div class='r'><span>{e(A)}</span><span style='background:{colA}' title='{e(cA)}'>{vA:+.0%}</span></div>"
                      f"<div class='r'><span>{e(B)}</span><span style='background:{colB}' title='{e(cB)}'>{vB:+.0%}</span></div></div>"
                      f"<span class='op'>+</span>")
-        pts = [dict(nombre=A, x=vA, y=fa, n=na, col=colA, cat=cA), dict(nombre=B, x=vB, y=fb, n=nb, col=colB, cat=cB)]
+        pts = [dict(nombre=A, x=vA, y=fa, n=na, col=colA, cat=cA, casa=kA, cuota=oA, prob=pA, lado=0),
+               dict(nombre=B, x=vB, y=fb, n=nb, col=colB, cat=cB, casa=kB, cuota=oB, prob=pB, lado=1)]
     else:
         cajas.append(f"<div class='bx'><h5>Nuestras cuotas</h5><div class='r'><span>{e(A)}</span><b>{nf(1 / pA)}</b></div>"
                      f"<div class='r'><span>{e(B)}</span><b>{nf(1 / pB)}</b></div><div style='font-size:11px;opacity:.8'>sin cuotas del mercado aún</div></div>"
@@ -499,7 +529,7 @@ def mapa_html(puntos):
         return ""
     e = html.escape
     W, H, L, R, T, Bm = 1000, 560, 60, 20, 20, 50
-    XM, YM = 0.30, 2.0
+    XM, YM = 0.12, 2.0
     sx = lambda v: L + (max(-XM, min(XM, v)) + XM) / (2 * XM) * (W - L - R)
     sy = lambda v: T + (YM - max(-YM, min(YM, v))) / (2 * YM) * (H - T - Bm)
     g = [f"<svg id='mapa' viewBox='0 0 {W} {H}' xmlns='http://www.w3.org/2000/svg' font-family='system-ui,sans-serif'>",
@@ -510,12 +540,12 @@ def mapa_html(puntos):
          f"<line x1='{L}' y1='{sy(0)}' x2='{W - R}' y2='{sy(0)}' stroke='#555' stroke-width='1' stroke-dasharray='4 4'/>",
          f"<text x='{W - R - 12}' y='{T + 34}' text-anchor='end' font-size='28' font-weight='800' fill='#1e7b45' opacity='.35'>VALOR</text>",
          f"<text x='{L + 12}' y='{H - Bm - 14}' font-size='28' font-weight='800' fill='#a8382a' opacity='.35'>NO VALOR</text>"]
-    for v in (-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3):
+    for v in (-0.12, -0.08, -0.04, 0, 0.04, 0.08, 0.12):
         g.append(f"<text x='{sx(v)}' y='{H - Bm + 18}' text-anchor='middle' font-size='13' fill='#555'>{v:+.0%}</text>")
     for v, t in ((1.5, "mejor"), (0, "su nivel"), (-1.5, "peor")):
         g.append(f"<text x='{L - 6}' y='{sy(v) + 4}' text-anchor='end' font-size='12' fill='#555'>{t}</text>")
     g.append(f"<text x='{(L + W - R) / 2}' y='{H - 8}' text-anchor='middle' font-size='14' fill='#333' font-weight='600'>"
-             f"← sin valor · valor a la cuota del mercado (según nuestra probabilidad) · con valor →</text>")
+             f"← sin valor · mejor cuota de tus casas frente al precio justo · con valor →</text>")
     g.append(f"<text transform='translate(14,{(T + H - Bm) / 2}) rotate(-90)' text-anchor='middle' font-size='14' fill='#333' font-weight='600'>"
              f"Forma esta semana</text>")
     puestas = []
@@ -552,11 +582,102 @@ def mapa_html(puntos):
     ley = ("<div class='ley'><b>Relleno = partidos esta semana:</b> " + "".join(f"<span><i style='background:{c}'></i>{t}</span>" for _, c, t in MUESTRA)
            + "</div><div class='ley'><b>Valor:</b> " + "".join(f"<span><i style='background:{c}'></i>{n}</span>" for _, n, c in VALOR_CAT) + "</div>")
     return (f"<details class='mapa' open><summary>🗺️ Mapa del día: ¿valor y forma? ({len(puntos)} jugadores)</summary>{botones}"
-            f"<div class='sc'>{''.join(g)}</div>{ley}<div class='nu'>Horizontal: lo que ganarías de media por euro a la cuota media del mercado "
-            f"si nuestra probabilidad fuera la buena (las casas llevan su margen, por eso lo normal es estar algo por debajo de 0). "
+            f"<div class='sc'>{''.join(g)}</div>{ley}<div class='nu'>Horizontal: cuánto paga la mejor de tus casas (Sportium, Versus, Betway, Codere) "
+            f"por encima del precio justo (la media sin margen de todas las casas españolas, con un pequeño toque por forma). "
+            f"En el backtest de 2026, apostar cuando una casa paga un 3% o más por encima del precio justo fue lo único que salió positivo. "
+            f"bet365, Winamax y Solcasino no salen en los datos: compáralas tú con el precio justo. "
             f"Vertical: cómo está jugando esta semana: el DR de cada partido comparado con el que suele hacer él con ese mismo resultado "
             f"(victorias con victorias), para que no salgan todos arriba solo por ir ganando; un MTO reciente resta. "
-            f"Toca un jugador para abrir su partido. Recuerda: en las pruebas, nuestro modelo no batió al mercado; el valor es orientativo.</div></details>")
+            f"Toca un jugador para abrir su partido.</div></details>")
+
+
+# ---------- Registro en papel: lo que habría jugado la chuleta cada noche ----------
+PAPEL = RAIZ / "datos" / "papel" / "apuestas.csv"
+CAMPOS_PAPEL = ["registrado", "partido", "match_id", "jugador_id", "jugador", "rival", "circuito", "torneo", "casa", "cuota",
+                "prob_justa", "valor"]
+
+
+def registrar_papel(puntos):
+    """Guarda (o actualiza) las selecciones con valor >= 3% en tus casas. Solo en las pasadas de la noche (LINEAS=1)."""
+    if os.environ.get("LINEAS") != "1":
+        return
+    ahora = datetime.now(MADRID)
+    filas = {}
+    if PAPEL.exists():
+        for r in csv.DictReader(open(PAPEL, encoding="utf-8")):
+            filas[(r["match_id"], r["jugador_id"])] = r
+    n = 0
+    for p in puntos:
+        if p.get("x", -1) < 0.03 or p.get("casa") in (None, "media") or not p.get("mid") or not p.get("inicio"):
+            continue
+        ini = datetime.fromisoformat(p["inicio"].replace("Z", "+00:00"))
+        if ini <= ahora:
+            continue
+        clave = (p["mid"], p["jid"])
+        if clave in filas and filas[clave]["registrado"][:10] != ahora.strftime("%Y-%m-%d"):
+            continue  # ya registrada otro día: se queda la primera
+        filas[clave] = {"registrado": ahora.strftime("%Y-%m-%d %H:%M"), "partido": ini.astimezone(MADRID).strftime("%Y-%m-%d %H:%M"),
+                        "match_id": p["mid"], "jugador_id": p["jid"], "jugador": p["nombre"], "rival": p["rival"],
+                        "circuito": p["circ"], "torneo": p["torneo"], "casa": p["casa"], "cuota": f"{p['cuota']:.2f}",
+                        "prob_justa": f"{p['prob']:.4f}", "valor": f"{p['x']:.4f}"}
+        n += 1
+    PAPEL.parent.mkdir(parents=True, exist_ok=True)
+    with open(PAPEL, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=CAMPOS_PAPEL)
+        w.writeheader()
+        w.writerows(sorted(filas.values(), key=lambda r: (r["partido"], r["jugador"])))
+    print(f"Registro en papel: {n} selecciones con valor guardadas o actualizadas.")
+
+
+def resumen_papel():
+    """Cruza el registro con los resultados y las cuotas de cierre. Devuelve el bloque HTML."""
+    if not PAPEL.exists():
+        return ""
+    res = {}
+    for fn in sorted((RAIZ / "datos" / "partidos").glob("*.csv")):
+        if fn.stem < "2026-12":
+            continue
+        for r in csv.DictReader(open(fn, encoding="utf-8")):
+            res[r["match_id"]] = r
+    filas = list(csv.DictReader(open(PAPEL, encoding="utf-8")))
+    if not filas:
+        return ""
+    n = g = 0
+    ben = clv = 0.0
+    nclv = 0
+    tabla = []
+    for r in sorted(filas, key=lambda r: r["partido"], reverse=True):
+        o = float(r["cuota"])
+        x = res.get(r["match_id"])
+        est, cl_txt = "pendiente", "–"
+        if x and x.get("estado") != "walkover":
+            gana = x["ganador_id"] == r["jugador_id"]
+            n += 1; g += gana; ben += (o - 1) if gana else -1
+            est = "✅ ganada" if gana else "❌ perdida"
+            try:
+                cg, cp = float(x["cuota_cierre_ganador"]), float(x["cuota_cierre_perdedor"])
+                qg = (1 / cg) / (1 / cg + 1 / cp)
+                q = qg if gana else 1 - qg
+                v = o * q - 1
+                clv += v; nclv += 1
+                cl_txt = f"{v:+.1%}".replace(".", ",")
+            except (TypeError, ValueError, KeyError):
+                pass
+        elif x:
+            est = "anulada (no jugó)"
+        if len(tabla) < 25:
+            tabla.append(f"<tr><td>{html.escape(r['partido'][8:10] + '/' + r['partido'][5:7])}</td><td><b>{html.escape(r['jugador'])}</b> "
+                         f"<small>vs {html.escape(r['rival'])}</small></td><td>{html.escape(r['casa'])}</td>"
+                         f"<td>{r['cuota'].replace('.', ',')}</td><td>{float(r['valor']):+.0%}</td><td>{est}</td><td>{cl_txt}</td></tr>")
+    resumen = (f"<b>{n}</b> resueltas · {g} acertadas · beneficio <b class='{'pos' if ben >= 0 else 'neg'}'>{ben:+.2f} u</b> · "
+               f"yield <b>{(ben / n if n else 0):+.1%}</b> · ganancia frente al cierre (CLV) <b>{(clv / nclv if nclv else 0):+.1%}</b>"
+               ).replace(".", ",") if n else f"{len(filas)} selecciones registradas, aún sin resultados."
+    return (f"<details class='papel'><summary>📒 Registro en papel (sin dinero): {resumen}</summary>"
+            f"<div class='nu'>Cada noche (21:07 y 21:37) se apunta, a 1 unidad, cada jugador al que alguna de tus casas paga un 3% o más por encima del precio justo, "
+            f"con la cuota de ese momento. CLV: cuánto mejor era tu cuota que el precio justo al cierre; si sale positivo de forma sostenida, la estrategia tiene sentido "
+            f"aunque haya rachas malas. Mira primero el CLV y luego el yield, que necesita cientos de apuestas.</div>"
+            f"<div class='tw'><table><tr><th>Día</th><th>Jugador</th><th>Casa</th><th>Cuota</th><th>Valor</th><th>Resultado</th><th>CLV</th></tr>"
+            f"{''.join(tabla)}</table></div></details>")
 
 
 def lectura_html(an, rA, rB, rf, mk, vel, sup, frase_yield=""):
@@ -586,7 +707,10 @@ def texto_analisis(an):
     return (f"<details class='an'><summary><b>Análisis:</b> {e(A)} <b>{fmt(an['final'])}</b> – {e(B)} <b>{fmt(1 - an['final'])}</b> · "
             f"cuota justa {cj(an['final'])} / {cj(1 - an['final'])} · confianza {estrellas}</summary>"
             f"<div>{e(an['resumen'])}</div>"
-            f"<div>Base (valoración en la superficie {an['A']['val_sup']} vs {an['B']['val_sup']}): {e(A)} {fmt(an['base'])} → ajuste total {an['total']:+.1f} pts{rango}</div>"
+            + (f"<div><b>Probabilidad = precio justo del mercado</b> (casas españolas, sin margen) + {PESO_FORMA:g} × el ajuste de forma. "
+               f"Lo que diría solo nuestro análisis: {e(A)} {fmt(an['final_modelo'])}. En el backtest de 2026 el mercado acertó más que nuestros ajustes, "
+               f"por eso los de abajo son solo información.</div>" if an.get("desde_mercado") else "<div><b>Sin cuotas del mercado todavía:</b> probabilidad de nuestro análisis (orientativa).</div>")
+            + f"<div>Base (valoración en la superficie {an['A']['val_sup']} vs {an['B']['val_sup']}): {e(A)} {fmt(an['base'])} → ajuste total {an['total']:+.1f} pts{rango}</div>"
             f"<ul>{aj}</ul></details>")
 
 
@@ -732,7 +856,9 @@ def generar(filas):
                 print("Aviso cabecera visual:", ex)
                 visual, pts, semana = "", [], ""
             for pt in pts:
-                puntos.append(dict(pt, pid=pid, circ=f["circ"], dia=dia, t=texto))
+                puntos.append(dict(pt, pid=pid, circ=f["circ"], dia=dia, t=texto, mid=f["r"].get("matchId"), inicio=f["r"].get("startTime"),
+                                   jid=id1 if pt["lado"] == 0 else id2, rival=f["B"]["nombre"] if pt["lado"] == 0 else f["A"]["nombre"],
+                                   torneo=f["torneo"]))
             vchip = "".join(f"<i class='vd' style='background:{pt['col']}' title='{e(pt['cat'])}'></i>" for pt in pts)
             partes.append(
                 f"<details class='pm' id='{pid}' data-t='{texto}'><summary>"
@@ -745,7 +871,16 @@ def generar(filas):
                 f"</summary><div class='det'>{visual}{semana}{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
                 f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}{enlace}</div></details>")
         partes.append("</section>")
-    cuerpo = mapa_html(puntos) + "".join(partes) if partes else ""
+    try:
+        registrar_papel(puntos)
+    except Exception as ex:
+        print("Aviso registro en papel:", ex)
+    try:
+        papel = resumen_papel()
+    except Exception as ex:
+        print("Aviso resumen papel:", ex)
+        papel = ""
+    cuerpo = papel + mapa_html(puntos) + "".join(partes) if partes else papel
     cuerpo = cuerpo or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
     pagina = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chuleta de tenis</title><style>
@@ -788,7 +923,7 @@ a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:
 .mapa .ley{{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0}}
 .mapa .ley i{{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.3)}}
 .md button{{border:1px solid #d8d6ce;background:#fff;border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer;margin:4px 4px 0 0}}
-.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
+.papel{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13.5px}}.papel>summary{{cursor:pointer;color:#1f4d3a}}.papel table{{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}}.papel td,.papel th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.tw{{overflow-x:auto}}.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
 @media(max-width:760px){{details.pm>summary{{grid-template-columns:42px 1fr 62px;row-gap:6px}}.ks{{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;grid-column:1 / -1;padding-left:42px}}summary .k{{font-size:12.5px;white-space:normal}}}}.ps li{{margin:2px 0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
@@ -803,9 +938,7 @@ a{{color:#1f4d3a}}
 <div class="busca"><input id="q" placeholder="Buscar jugador o torneo…" autocomplete="off">
 <span class="fc">{''.join(f'<button data-c="{c}">{c}</button>' for c in ("Todos", "ATP", "Challenger", "WTA", "WTA 125"))}</span>
 <select id="dia" aria-label="Ver la chuleta de otro día">{{opciones_dias}}</select> <span id="cnt" class="nota"></span></div>
-<p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Herramienta de apoyo.</b>
-Las cuotas mínimas son orientativas: en las pruebas con los partidos de 2026, el modelo por sí solo no batió a las casas.
-Úsalas junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio.</p>
+<p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Cómo funciona ahora.</b> La probabilidad parte del <b>precio justo del mercado</b> (casas españolas sin margen) con un pequeño toque por forma: en el backtest de 2026 nuestros ajustes no mejoraron al mercado. El valor que se marca es <b>cuánto paga la mejor de tus casas por encima de ese precio justo</b>. Durante enero, todo va al <b>registro en papel</b> (sin dinero) para comprobarlo antes de apostar. Úsala junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio.</p>
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} · <a href="jugadores.html"><b>Fichas</b></a> · <a href="ranking.html"><b>Ranking</b></a> · <a href="calculadora.html">Calculadora</a> · <b>Toca un partido para ver el detalle.</b></p>
 <details class="nota"><summary><b>Cómo leer la chuleta</b></summary>Partidos programados de hoy y mañana. En la lista: probabilidad final y confianza; <b>cuotas mínimas</b> de ganador (A / B), total (más / menos) y hándicap (Hcp., la línea es la del primer jugador; A / B), sobre la línea del mercado (* = nuestra línea si aún no hay mercado). 🚩 alerta física · ⚠️ nuestra línea se separa del mercado. Las cuotas salen de la <b>probabilidad final del análisis</b>. Cuota justa = sin margen; <b>cuota mínima = a partir de esa cuota hay valor</b> (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125, +2% si la confianza es de 1-2 estrellas). Hándicap y total: <b>la referencia es la línea del mercado</b> (media de las casas españolas a las 21:37; en las pruebas con 2026 es la que mejor acierta), con su cuota justa sin margen y la mínima para tener valor; "modelo X%" es lo que opina nuestro modelo de esa misma línea. Debajo, nuestra línea como segunda opinión: ⚠️ si se separa 1,5 juegos o más de la del mercado.
 Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>

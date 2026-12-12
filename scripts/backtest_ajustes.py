@@ -73,7 +73,7 @@ def main():
             k = "forma" if t.startswith("forma") else "fisico" if t.startswith("estado") else "h2h" if t.startswith("cara") else "otro"
             comp[k] += x
         qm = (1 / og) / (1 / og + 1 / op)
-        out.append(dict(fecha=r["fecha"], tour=r["tour"], base=r["prob_vm_ganador"], final=an["final"], total=an["total"],
+        out.append(dict(mid=r["match_id"], fecha=r["fecha"], tour=r["tour"], base=r["prob_vm_ganador"], final=an["final"], total=an["total"],
                         mk=qm, og=og, op=op, ao=num(r["cuota_apertura_ganador"]), ap=num(r["cuota_apertura_perdedor"]),
                         bo=num(r["mejor_cuota_ganador"]), bp=num(r["mejor_cuota_perdedor"]), **{f"c_{k}": v for k, v in comp.items()}))
     json.dump(out, open("/tmp/bt.json", "w"))
