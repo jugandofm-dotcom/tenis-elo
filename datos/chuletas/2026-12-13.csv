@@ -1,5 +1,4 @@
 hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
-13/12 11:05,Challenger,Trnava 2,dura,Karol M.,Maxted L.,0.374,"2,81","1,68",+2.5,"2,18","2,02",22.5,"2,21","2,00",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 13/12 11:20,Challenger,Nonthaburi 4,dura,Iakubenko V.,Sarksian D.,0.500,–,–,,–,–,,–,–,Iakubenko V.: valoración provisional (3 partidos) | Sarksian D.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
 13/12 11:40,Challenger,Guanzate,dura,Mirarchi W.,Deckers A.,0.043,"24,69","1,10",,–,–,,–,–,Mirarchi W.: valoración provisional (1 partidos) | Sin saque/resto de los dos: solo mercado de ganador.
 13/12 11:40,Challenger,Guanzate,dura,Catry R.,Minakhin P.,0.500,–,–,,–,–,,–,–,Minakhin P.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
@@ -39,6 +38,7 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 14/12 04:00,Challenger,Nonthaburi 4,dura,Delage P.,De Cuyper J.,0.835,"1,26","6,36",-4.5,"1,90","2,35",20.5,"2,25","1,97",De Cuyper J.: valoración provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 14/12 04:00,Challenger,Nonthaburi 4,dura,Sach T.,Hong S. C.,0.194,"5,43","1,30",+4.5,"2,39","1,88",19.5,"1,99","2,22",Hong S. C.: valoración provisional (13 partidos)
 14/12 05:00,Challenger,Nonthaburi 4,dura,Honda N.,Simundza J.,0.527,"2,03","2,26",-0.5,"2,10","2,18",22.5,"2,13","2,15",
+14/12 05:30,Challenger,Nonthaburi 4,dura,Delaney Je.,Pantaratorn K.,0.762,"1,38","4,42",-4.5,"1,98","2,24",19.5,"1,97","2,25",Pantaratorn K.: valoración provisional (5 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 14/12 05:30,Challenger,Nonthaburi 4,dura,Aggarwal P.,Dev S D P.,0.291,"3,60","1,48",+4.5,"1,97","2,24",20.5,"2,10","2,10",Aggarwal P.: valoración provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 14/12 07:00,Challenger,Nonthaburi 4,dura,Bax F.,Boogaard T.,0.544,"1,97","2,35",-1.5,"2,21","2,08",23.5,"2,33","1,98",
 14/12 07:00,Challenger,Nonthaburi 4,dura,Trotter J. K.,Vales A.,0.774,"1,36","4,65",-4.5,"2,16","2,04",20.5,"2,05","2,15",
