@@ -719,8 +719,10 @@ def alertas_html(lista):
         return ""
     cu = lambda x: f"{x:.2f}".replace(".", ",")
     filas = "".join(f"<div>🔔 <b>{html.escape(a['apuesta'])}</b> a <b>{cu(a['cuota'])}</b> en <b>{html.escape(a['casa'])}</b> "
-                    f"<small>({html.escape(NOMBRE_ESTR[a['e']])}, valor {a['valor']:+.0%})</small></div>" for a in lista)
-    return f"<div class='alr'>{filas}</div>"
+                    f"<small>({html.escape(NOMBRE_ESTR[a['e']])}, valor {'estimado ' if a['e'] != '1' else ''}{a['valor']:+.0%})</small></div>" for a in lista)
+    nota = ("<div class='nu' style='margin-top:4px'>En 1er set y sets, el valor estimado incluye lo que el mercado se quedó corto con los grandes favoritos en 2026; "
+            "por eso puede salir positivo aunque la tabla de abajo marque negativo.</div>") if any(a["e"] != "1" for a in lista) else ""
+    return f"<div class='alr'>{filas}{nota}</div>"
 
 
 # ---------- Registro en papel: lo que habría jugado cada estrategia ----------
@@ -1217,6 +1219,7 @@ def generar(filas):
             marcas = ("<span class='mk3'>" + ("<i class='bell' title='Cumple una estrategia'>🔔</i>" if al else "")
                       + ("<i title='Alerta física'>🚩</i>" if alerta else "") + "</span>")
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
+            hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
                 f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-e='{int(bool(al))}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
