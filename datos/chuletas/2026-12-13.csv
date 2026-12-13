@@ -1,0 +1,101 @@
+hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
+13/12 08:45,Challenger,Nonthaburi 4,dura,Lomakin G.,Dev S D P.,0.365,"2,87","1,65",+3.5,"1,96","2,26",21.5,"2,04","2,16",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 09:00,Challenger,Nonthaburi 4,dura,Aggarwal P.,Srisen T.,0.959,"1,10","25,39",-7.5,"2,24","1,98",16.5,"1,93","2,30",Aggarwal P.: valoración provisional (6 partidos) | Srisen T.: valoración provisional (1 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 09:10,Challenger,Nonthaburi 4,dura,Loof T.,Delaney Je.,0.356,"3,01","1,66",+2.5,"2,28","2,02",22.5,"2,20","2,08",Loof T.: valoración provisional (13 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 10:00,Challenger,Guanzate,dura,Iannaccone F.,Rottoli L.,0.673,"1,59","3,27",-3.5,"2,07","2,21",21.5,"2,22","2,06",
+13/12 10:00,Challenger,Guanzate,dura,Borisiouk M.,Heck H.,0.577,"1,82","2,48",-1.5,"2,00","2,20",22.5,"2,13","2,08",
+13/12 10:30,Challenger,Nonthaburi 4,dura,Rifqi Fitriadi M.,Kamput V.,0.500,–,–,,–,–,,–,–,Rifqi Fitriadi M.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Kamput V.: valoración provisional (2 partidos) | Faltan datos: NO APOSTAR este partido.
+13/12 10:30,WTA 125,Limoges,dura,Kucmova A.,Liu M.,0.932,"1,15","15,80",-6.5,"1,91","2,44",17.5,"2,23","2,05",Kucmova A.: valoración provisional (12 partidos) | Liu M.: valoración provisional (3 partidos)
+13/12 10:40,Challenger,Nonthaburi 4,dura,Iakubenko V.,Sarksian D.,0.500,–,–,,–,–,,–,–,Iakubenko V.: valoración provisional (3 partidos) | Sarksian D.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
+13/12 11:00,Challenger,Trnava 2,dura,Karol M.,Maxted L.,0.374,"2,81","1,68",+2.5,"2,18","2,02",22.5,"2,21","2,00",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 11:30,Challenger,Guanzate,dura,Mirarchi W.,Deckers A.,0.043,"24,69","1,10",,–,–,,–,–,Mirarchi W.: valoración provisional (1 partidos) | Sin saque/resto de los dos: solo mercado de ganador.
+13/12 11:30,Challenger,Guanzate,dura,Catry R.,Minakhin P.,0.500,–,–,,–,–,,–,–,Minakhin P.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
+13/12 12:00,Challenger,Monastir 3,dura,Balshaw F.,Carballes Baena R.,0.617,"1,70","2,74",-2.5,"2,04","2,17",22.5,"2,26","1,96",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 12:00,WTA 125,Limoges,dura,Hodzic M.,Boulard L.,0.876,"1,20","8,49",-5.5,"1,89","2,37",18.5,"2,05","2,15",Boulard L.: valoración provisional (3 partidos)
+13/12 13:00,Challenger,Guanzate,dura,Sels J.,Wehnelt K.,0.407,"2,58","1,77",+2.5,"1,99","2,23",22.5,"2,03","2,17",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 13:00,Challenger,Guanzate,dura,Papamalamis T.,Bouquier A.,0.249,"4,30","1,42",+4.5,"2,00","2,30",20.5,"2,04","2,25",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 13:30,WTA 125,Limoges,dura,Laboutkova A.,Kazionova E.,0.377,"2,84","1,72",+3.5,"2,09","2,19",20.5,"2,10","2,18",Laboutkova A.: valoración provisional (8 partidos)
+13/12 14:30,Challenger,Blumenau,tierra,Malacarne B.,Pinheiro da Cruz Junior G.,0.716,"1,47","3,70",-4.5,"2,10","2,10",20.5,"2,22","1,99",Malacarne B.: valoración provisional (2 partidos) | Pinheiro da Cruz Junior G.: valoración provisional (3 partidos)
+13/12 14:30,Challenger,Blumenau,tierra,Martins E.,Wong T. F.,0.562,"1,87","2,40",-1.5,"2,05","2,15",22.5,"2,20","2,01",Martins E.: valoración provisional (3 partidos) | Wong T. F.: valoración provisional (4 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 14:30,Challenger,Blumenau,tierra,Oliveira da Silva D.,Bogo E.,0.500,–,–,,–,–,,–,–,Oliveira da Silva D.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Bogo E.: valoración provisional (3 partidos) | Faltan datos: NO APOSTAR este partido.
+13/12 14:30,Challenger,Guanzate,dura,Massard L.,Lopez Morillo I.,0.472,"2,27","2,03",+0.5,"2,20","2,08",21.5,"2,10","2,18",
+13/12 14:30,Challenger,Guanzate,dura,Rossi L.,Sciahbasi M.,0.540,"1,98","2,33",-1.5,"2,17","2,11",21.5,"2,03","2,26",Sciahbasi M.: valoración provisional (6 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 15:00,Challenger,Copenhagen,dura,Cazaux A.,Monday J.,0.742,"1,42","4,07",-3.5,"2,05","2,15",22.5,"2,23","1,98",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 15:00,Challenger,Rio de Janeiro,tierra,Roca Batalla O.,Villanueva G.,0.610,"1,72","2,69",-2.5,"2,01","2,20",21.5,"2,12","2,08",
+13/12 15:00,WTA 125,Limoges,dura,Martynov D.,Smith T. N.,0.318,"3,37","1,57",+3.5,"2,35","1,97",20.5,"2,14","2,14",
+13/12 16:00,Challenger,Blumenau,tierra,Costa Goncalves V.,Noatto K.,0.177,"6,05","1,30",+5.5,"2,07","2,22",19.5,"2,18","2,10",Costa Goncalves V.: valoración provisional (1 partidos) | Noatto K.: valoración provisional (1 partidos)
+13/12 16:00,Challenger,Blumenau,tierra,Hinsching J.,Carou I.,0.500,–,–,,–,–,,–,–,Hinsching J.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Carou I.: valoración provisional (13 partidos) | Faltan datos: NO APOSTAR este partido.
+13/12 16:00,Challenger,Blumenau,tierra,Braga V.,Fontes Damorim F.,0.500,–,–,,–,–,,–,–,Braga V.: valoración provisional (13 partidos) | Fontes Damorim F.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
+13/12 16:00,Challenger,Guanzate,dura,Bonding O.,McHugh A.,0.484,"2,21","2,07",+0.5,"2,14","2,14",22.5,"2,29","2,01",
+13/12 16:00,Challenger,Guanzate,dura,Colombo A.,Pietri B.,0.099,"10,56","1,17",+5.5,"2,20","2,00",18.5,"1,93","2,31",Colombo A.: valoración provisional (9 partidos)
+13/12 16:00,Challenger,La Paz 2,tierra,Basel V.,Eldin R.,0.953,"1,10","22,34",-6.5,"1,92","2,31",17.5,"2,15","2,06",Eldin R.: valoración provisional (1 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 16:00,Challenger,La Paz 2,tierra,Sverzut Corsini L.,Tunas G.,0.117,"8,95","1,19",+6.5,"1,97","2,25",18.5,"2,21","2,00",Sverzut Corsini L.: valoración provisional (1 partidos) | Tunas G.: valoración provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 16:30,Challenger,La Paz,tierra,Alvarez Valdes L. C.,Andrade da Silva L.,0.688,"1,53","3,36",-3.5,"2,03","2,18",21.5,"2,11","2,09",
+13/12 17:00,ATP,Next Gen Finals - Reggio Calabria,dura,Landaluce M.,Blanch Dar.,0.696,"1,48","3,39",-3.5,"2,12","2,00",23.5,"2,08","2,05",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 17:30,Challenger,Blumenau,tierra,Goncalves dos Santos M.,Silva L. F.,0.500,–,–,,–,–,,–,–,Goncalves dos Santos M.: valoración provisional (1 partidos) | Silva L. F.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
+13/12 17:30,Challenger,Blumenau,tierra,Braga B.,Bataljin L.,0.216,"4,86","1,34",+5.5,"2,04","2,16",19.5,"2,18","2,03",Braga B.: valoración provisional (10 partidos) | Bataljin L.: valoración provisional (7 partidos)
+13/12 17:30,Challenger,Guanzate,dura,Ilkel C.,Perego G.,0.564,"1,86","2,41",-1.5,"2,05","2,15",22.5,"2,15","2,05",Ilkel C.: valoración provisional (12 partidos) | Perego G.: valoración provisional (8 partidos)
+13/12 17:30,Challenger,Guanzate,dura,Milev Y.,Piatti R.,0.823,"1,28","5,95",-4.5,"2,06","2,14",20.5,"2,08","2,12",Piatti R.: valoración provisional (2 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 17:30,Challenger,La Paz 2,tierra,Bini V.,Urrea A.,0.707,"1,48","3,59",-4.5,"2,11","2,09",19.5,"1,98","2,24",Bini V.: valoración provisional (3 partidos) | Urrea A.: valoración provisional (7 partidos)
+13/12 17:30,Challenger,La Paz 2,tierra,Cunha V.,Perez B.,0.410,"2,61","1,81",,–,–,,–,–,Cunha V.: valoración provisional (1 partidos) | Sin saque/resto de los dos: solo mercado de ganador.
+13/12 18:00,Challenger,La Paz 2,tierra,Lora S.,Liborio P.,0.341,"3,08","1,59",+3.5,"2,24","1,97",20.5,"2,17","2,04",Lora S.: valoración provisional (2 partidos) | Liborio P.: valoración provisional (3 partidos)
+13/12 19:00,Challenger,La Paz 2,tierra,Dellien I.,Hollender N.,0.500,–,–,,–,–,,–,–,Dellien I.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Hollender N.: valoración provisional (8 partidos) | Faltan datos: NO APOSTAR este partido.
+13/12 19:00,Challenger,La Paz 2,tierra,Zeballos F.,Trigo L.,0.910,"1,15","11,63",-6.5,"2,06","2,14",17.5,"1,99","2,23",Trigo L.: valoración provisional (2 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 19:30,Challenger,La Paz 2,tierra,Arancibia F.,Voelzke G.,0.031,"33,93","1,08",+7.5,"1,92","2,32",16.5,"1,88","2,37",Arancibia F.: valoración provisional (1 partidos) | Voelzke G.: valoración provisional (14 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+13/12 21:00,Challenger,La Paz 2,tierra,Solis Encinas O. A.,Mouilleron Salvo M.,0.030,"35,00","1,08",+7.5,"2,22","1,99",16.5,"2,16","2,04",Solis Encinas O. A.: valoración provisional (1 partidos) | Mouilleron Salvo M.: valoración provisional (3 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+14/12 04:00,Challenger,Nonthaburi 4,dura,Delage P.,De Cuyper J.,0.873,"1,20","8,25",-5.5,"2,22","2,00",19.5,"2,10","2,10",De Cuyper J.: valoración provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+14/12 04:00,Challenger,Nonthaburi 4,dura,Sach T.,Hong S. C.,0.155,"6,78","1,24",+5.5,"2,06","2,15",19.5,"2,15","2,05",Hong S. C.: valoración provisional (13 partidos)
+14/12 05:00,Challenger,Nonthaburi 4,dura,Milic O.,Bouzige M.,0.738,"1,42","4,01",-3.5,"1,96","2,26",21.5,"2,00","2,22",
+14/12 05:00,Challenger,Nonthaburi 4,dura,Moriya H.,Jones M.,0.523,"2,01","2,20",-0.5,"2,07","2,13",22.5,"2,11","2,09",
+14/12 05:00,Challenger,Nonthaburi 4,dura,Singh K.,Strombachs R.,0.351,"2,99","1,62",+2.5,"2,12","2,08",23.5,"2,30","1,93",
+14/12 05:00,Challenger,Nonthaburi 4,dura,Demin Y.,Dellavedova M.,0.498,"2,11","2,09",+0.5,"2,04","2,16",22.5,"2,17","2,03",
+14/12 05:00,Challenger,Nonthaburi 4,dura,Trotter J. K.,Vales A.,0.775,"1,35","4,67",-4.5,"2,17","2,03",20.5,"2,04","2,16",
+14/12 05:00,Challenger,Nonthaburi 4,dura,Purcell M.,Prihodko O.,0.857,"1,25","7,49",-4.5,"2,12","2,16",20.5,"2,09","2,20",Purcell M.: retirada/walkover hace 0 días (2026-12-13) | Prihodko O.: retirada/walkover hace 12 días (2026-12-01)
+14/12 05:00,Challenger,Nonthaburi 4,dura,Cui J.,Samrej K.,0.585,"1,80","2,53",-1.5,"1,98","2,24",22.5,"2,08","2,12",Samrej K.: retirada/walkover hace 18 días (2026-11-25)
+14/12 05:00,Challenger,Nonthaburi 4,dura,Leong M. W. K.,Sornlaksup P.,0.652,"1,61","3,02",-3.5,"2,09","2,11",21.5,"2,19","2,01",Sornlaksup P.: valoración provisional (9 partidos)
+14/12 07:00,Challenger,Nonthaburi 4,dura,Bax F.,Boogaard T.,0.641,"1,67","2,98",-2.5,"2,10","2,18",22.5,"2,04","2,25",
+14/12 08:30,Challenger,Nonthaburi 4,dura,Malaszszak M.,Sharipov M.,0.120,"8,90","1,22",+5.5,"1,88","2,49",19.5,"2,00","2,30",Malaszszak M.: valoración provisional (3 partidos) | Malaszszak M.: retirada/walkover hace 6 días (2026-12-07)
+14/12 10:00,Challenger,Guanzate,dura,Travaglia S.,Miyoshi K.,0.551,"1,90","2,34",-1.5,"2,09","2,11",22.5,"2,25","1,97",
+14/12 10:00,Challenger,Guanzate,dura,Krutykh O.,Rincon D.,0.263,"4,00","1,42",+4.5,"1,90","2,35",21.5,"2,18","2,03",
+14/12 10:00,Challenger,Guanzate,dura,Sheyngezikht L.,Tabacco G.,0.037,"28,07","1,09",+7.5,"2,26","1,96",16.5,"2,19","2,02",Sheyngezikht L.: valoración provisional (3 partidos)
+14/12 10:00,Challenger,Guanzate,dura,Martin Manzano J. C.,Cazaux A.,0.074,"14,20","1,13",+6.5,"2,33","1,91",17.5,"2,14","2,06",
+14/12 10:00,Challenger,Guanzate,dura,Bobichon M.,Hurrion M.,0.590,"1,78","2,56",-2.5,"2,16","2,04",22.5,"2,21","2,00",
+14/12 10:00,Challenger,Guanzate,dura,Forti F.,Debru G.,0.316,"3,39","1,56",+3.5,"2,13","2,15",21.5,"2,04","2,26",
+14/12 10:00,Challenger,Guanzate,dura,Gulin S.,Tabacco F.,0.698,"1,50","3,48",-4.5,"2,19","2,02",20.5,"2,18","2,03",
+14/12 10:00,Challenger,Guanzate,dura,Marrero Curbelo I.,Gadamauri B.,0.265,"3,97","1,43",+4.5,"2,03","2,18",20.5,"2,10","2,10",
+14/12 10:00,Challenger,Guanzate,dura,Almazan Valiente I.,Sanchez Quilez A.,0.423,"2,48","1,82",+2.5,"2,06","2,14",21.5,"2,11","2,09",
+14/12 10:00,Challenger,Guanzate,dura,Ursu V.,Ghibaudo A.,0.233,"4,60","1,39",+4.5,"2,29","2,01",20.5,"2,30","2,00",Ursu V.: retirada/walkover hace 10 días (2026-12-03)
+14/12 10:00,Challenger,Guanzate,dura,Arnaboldi F.,Willwerth B.,0.432,"2,43","1,85",+1.5,"2,19","2,02",21.5,"2,01","2,20",
+14/12 10:00,WTA 125,Limoges,dura,Tubello A.,Teichmann J.,0.242,"4,33","1,39",+5.5,"1,91","2,33",19.5,"2,08","2,12",
+14/12 10:00,WTA 125,Limoges,dura,Alexandrova E.,Falkowska W.,0.856,"1,23","7,28",-5.5,"2,01","2,20",19.5,"2,28","1,95",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+14/12 10:00,WTA 125,Limoges,dura,Garland J.,Nguyen Tan L.,0.831,"1,29","6,35",-5.5,"2,01","2,29",18.5,"2,04","2,26",Nguyen Tan L.: valoración provisional (12 partidos)
+14/12 10:00,WTA 125,Limoges,dura,Ristic M.,Iatcenko P.,0.447,"2,35","1,90",+1.5,"2,13","2,07",21.5,"2,06","2,14",
+14/12 10:00,WTA 125,Limoges,dura,Lene E.,Timofeeva M.,0.500,–,–,,–,–,,–,–,Lene E.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
+14/12 10:00,WTA 125,Limoges,dura,Sorribes Tormo S.,Jacquemot E.,0.523,"2,04","2,25",-0.5,"2,10","2,19",20.5,"2,09","2,19",
+14/12 10:00,WTA 125,Limoges,dura,De Stefano S.,Gorgodze E.,0.698,"1,53","3,54",-4.5,"2,20","2,08",20.5,"2,25","2,04",De Stefano S.: valoración provisional (14 partidos)
+14/12 10:00,WTA 125,Limoges,dura,Monnot A.,Ponchet J.,0.224,"4,77","1,38",+4.5,"2,32","1,99",19.5,"2,01","2,29",Monnot A.: valoración provisional (13 partidos)
+14/12 10:00,WTA 125,Limoges,dura,Lim J.,Stefanini L.,0.078,"13,71","1,16",+7.5,"2,05","2,23",16.5,"1,99","2,31",Lim J.: valoración provisional (4 partidos)
+14/12 10:00,WTA 125,Limoges,dura,Minnen G.,Feistel G.,0.870,"1,21","8,07",-6.5,"2,35","1,90",18.5,"2,13","2,07",Feistel G.: valoración provisional (11 partidos)
+14/12 10:00,WTA 125,Limoges,dura,Zhang S.,Avdeeva J.,0.848,"1,26","7,03",-5.5,"2,04","2,25",18.5,"1,99","2,31",Avdeeva J.: valoración provisional (9 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+14/12 10:00,WTA 125,Limoges,dura,Friedsam A-L.,Korpatsch T.,0.487,"2,20","2,09",+0.5,"2,14","2,14",20.5,"2,04","2,25",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+14/12 14:00,Challenger,Blumenau,tierra,Orlov V.,Tenti F.,0.740,"1,42","4,03",-4.5,"2,02","2,19",19.5,"1,98","2,23",
+14/12 14:00,Challenger,Blumenau,tierra,Aguilar Cardozo F.,Estevez J.,0.382,"2,80","1,73",+3.5,"2,03","2,27",21.5,"2,23","2,06",Aguilar Cardozo F.: retirada/walkover hace 12 días (2026-12-01) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+14/12 14:00,Challenger,Blumenau,tierra,Cigarran T.,Marcondes I.,0.269,"3,91","1,44",+4.5,"2,03","2,18",20.5,"2,11","2,09",Marcondes I.: retirada/walkover hace 9 días (2026-12-04)
+14/12 14:00,Challenger,Blumenau,tierra,Dutra Da Silva D.,Rodriguez Taverna S.,0.292,"3,60","1,48",+4.5,"1,95","2,28",20.5,"2,07","2,13",
+14/12 14:00,Challenger,Blumenau,tierra,Lino C. E.,Guillen Meza A.,0.089,"11,77","1,15",+6.5,"1,92","2,32",18.5,"2,19","2,02",Lino C. E.: valoración provisional (3 partidos)
+14/12 14:00,Challenger,Blumenau,tierra,Roca Batalla O.,Oliveira N.,0.902,"1,19","10,89",-5.5,"1,95","2,37",18.5,"2,05","2,24",Oliveira N.: valoración provisional (4 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+14/12 14:00,Challenger,Blumenau,tierra,Boscardin Dias P.,Tosetto R.,0.765,"1,40","4,55",-4.5,"2,11","2,17",20.5,"2,19","2,10",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+14/12 14:00,Challenger,Blumenau,tierra,Aguilar Cardozo J.,Rodriguez L. J.,0.726,"1,45","3,83",-4.5,"2,09","2,11",20.5,"2,21","2,00",
+14/12 14:00,Challenger,Blumenau,tierra,Villanueva G.,Zanellato N.,0.815,"1,29","5,68",-5.5,"2,12","2,08",19.5,"2,18","2,02",Zanellato N.: retirada/walkover hace 20 días (2026-11-23)
+14/12 14:00,Challenger,Blumenau,tierra,Remondy Pagotto V. H.,Kicker N.,0.111,"9,46","1,18",+6.5,"1,96","2,27",18.5,"2,20","2,01",
+14/12 15:00,Challenger,La Paz 2,tierra,Chepelev A.,Cuellar Lorberg A. E.,0.709,"1,48","3,61",-4.5,"2,23","1,99",20.5,"2,11","2,09",Cuellar Lorberg A. E.: valoración provisional (2 partidos)
+14/12 15:00,Challenger,La Paz 2,tierra,Munoz Navia D. E.,Alves M.,0.001,"1627,31","1,05",,–,–,,–,–,Munoz Navia D. E.: valoración provisional (1 partidos) | Alves M.: retirada/walkover hace 12 días (2026-12-01) | Sin saque/resto de los dos: solo mercado de ganador.
+14/12 15:00,Challenger,La Paz 2,tierra,Aboian V.,Dickerson R.,0.853,"1,23","7,14",-5.5,"1,92","2,31",18.5,"2,03","2,18",
+14/12 15:00,Challenger,La Paz 2,tierra,Turcanu R. D.,Magadan A.,0.665,"1,58","3,14",-3.5,"2,00","2,21",20.5,"2,06","2,14",Turcanu R. D.: valoración provisional (11 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+14/12 15:00,Challenger,La Paz 2,tierra,Ficovich J. P.,Gomez J. S.,0.825,"1,27","6,01",-5.5,"1,98","2,23",18.5,"1,99","2,22",
+14/12 15:00,Challenger,La Paz 2,tierra,Heredia S.,Brown P.,0.847,"1,24","6,88",-5.5,"2,16","2,05",19.5,"2,15","2,06",
+14/12 15:00,Challenger,La Paz 2,tierra,Fernandez B.,Farjat T.,0.495,"2,16","2,12",+0.5,"2,09","2,19",22.5,"2,31","2,00",
+14/12 15:00,Challenger,La Paz 2,tierra,Chopra K.,Alvarez Valdes L. C.,0.133,"8,06","1,23",+6.5,"1,90","2,46",18.5,"2,13","2,15",
+14/12 15:00,Challenger,La Paz 2,tierra,Agamenone F.,Hernandez A.,0.566,"1,85","2,42",-2.5,"2,19","2,02",21.5,"2,10","2,10",
+14/12 15:00,Challenger,La Paz 2,tierra,Dellien Velasco M. A.,Ambrogi L. E.,0.435,"2,42","1,86",+2.5,"2,02","2,18",21.5,"2,14","2,06",
+14/12 15:00,Challenger,La Paz 2,tierra,Osorio J. S.,Arias B.,0.892,"1,20","9,88",-5.5,"1,93","2,40",18.5,"2,08","2,21",Arias B.: retirada/walkover hace 13 días (2026-11-30 W/O)
