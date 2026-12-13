@@ -92,9 +92,14 @@ def compactar_lineas(r):
             u = g[("OVER_UNDER", "GAMES", ln, "under")]
             if min(len(v), len(u)) >= 2:
                 cand.append((abs(med(v) - med(u)), ln, med(v), med(u), min(len(v), len(u))))
+    porcasa = lambda mkt, l1, s1_, l2, s2_: {k: [v.get((l1, s1_)), v.get((l2, s2_))] for k, v in _pc(om, mkt).items()
+                                             if v.get((l1, s1_)) and v.get((l2, s2_))}
     if cand:
         _, ln, o, u, n = min(cand)
         out["total"] = [ln, round(o, 3), round(u, 3), n]
+        tc = porcasa("OVER_UNDER", ln, "over", ln, "under")
+        if tc:
+            out["total_c"] = tc
     cand = []
     for (mk, lt, ln, sel), v in g.items():
         if mk == "ASIAN_HANDICAP" and lt == "GAMES" and sel == "player1" and ln is not None:
@@ -104,7 +109,19 @@ def compactar_lineas(r):
     if cand:
         _, ln, o, u, n = min(cand)
         out["hcp"] = [ln, round(o, 3), round(u, 3), n]
+        hc = porcasa("ASIAN_HANDICAP", ln, "player1", -ln, "player2")
+        if hc:
+            out["hcp_c"] = hc
     return out
+
+
+def _pc(om, mercado):
+    """{casa: {(línea, selección): cuota}} de un mercado de juegos."""
+    d = {}
+    for x in om:
+        if x["market"] == mercado and (x.get("lineType") or "") == "GAMES" and x.get("bookmaker"):
+            d.setdefault(x["bookmaker"], {})[(x.get("line"), x["selection"])] = x["odds"]
+    return d
 
 
 def lineas_mercado():
@@ -507,14 +524,7 @@ def cabecera_visual(A, B, id1, id2, pA, mk, rA, rB):
         (oA, kA), (oB, kB) = mejor_casa(mk, 0), mejor_casa(mk, 1)
         vA, vB = pA * oA - 1, pB * oB - 1
         (cA, colA), (cB, colB) = cat_valor(vA), cat_valor(vB)
-        cajas.append(f"<div class='bx mc'><h5>Mejor cuota en tus casas</h5><div class='r'><span>{e(A)}</span><b>{nf(oA)} <small>{e(kA)}</small></b></div>"
-                     f"<div class='r'><span>{e(B)}</span><b>{nf(oB)} <small>{e(kB)}</small></b></div></div><span class='op'>vs</span>")
-        cajas.append(f"<div class='bx'><h5>Precio justo</h5><div class='r'><span>{e(A)}</span><b>{nf(1 / pA)}</b></div>"
-                     f"<div class='r'><span>{e(B)}</span><b>{nf(1 / pB)}</b></div></div><span class='op'>→</span>")
-        cajas.append(f"<div class='bx va'><h5>¿Hay valor?</h5>"
-                     f"<div class='r'><span>{e(A)}</span><span style='background:{colA}' title='{e(cA)}'>{vA:+.0%}</span></div>"
-                     f"<div class='r'><span>{e(B)}</span><span style='background:{colB}' title='{e(cB)}'>{vB:+.0%}</span></div></div>"
-                     f"<span class='op'>+</span>")
+        # la mejor cuota, el precio justo y el valor ya salen en la tabla de mercados
         if mk.get("apertura"):
             def mov(o0, o1):
                 d = (1 / o1 - 1 / o0) * 100
@@ -834,6 +844,44 @@ def resumen_papel():
             f"{''.join(tabla)}</table></div></details>")
 
 
+def tabla_mercados(A, B, mk):
+    """Todos los mercados del partido: precio justo (media sin margen de las casas), mejor cuota de tus casas, cuota mínima y valor."""
+    e = html.escape
+    nf = lambda x: "–" if not x else f"{x:.2f}".replace(".", ",")
+    fx = lambda v: f"{v:+g}".replace(".", ",")
+    filas = []
+
+    def par(nombre, casas, etq):
+        if not casas:
+            return
+        v = [x for x in casas.values() if x[0] and x[1]]
+        if not v:
+            return
+        q0 = sum((1 / a) / (1 / a + 1 / b) for a, b in v) / len(v)
+        for lado, (t, q) in enumerate(((etq[0], q0), (etq[1], 1 - q0))):
+            c = [(x[lado], MIS_CASAS[k]) for k, x in casas.items() if k in MIS_CASAS and x[lado]]
+            o, casa = max(c) if c else (None, None)
+            val = q * o - 1 if o else None
+            cls = "" if val is None else "vb" if val >= 0.02 else "vm" if val >= -0.03 else "vr"
+            filas.append(f"<tr class='{cls}'><td><small>{e(nombre)}</small><br><b>{e(t)}</b></td><td>{nf(1 / q)}<br><small>mín. <b>{nf(1.02 / q)}</b></small></td>"
+                         f"<td><b>{nf(o)}</b><br><small>{e(casa or '–')}</small></td><td><b>{'–' if val is None else ('0%' if abs(val) < 0.005 else f'{val:+.0%}')}</b></td></tr>")
+    par("Ganador", mk.get("casas"), (A, B))
+    par("1er set", mk.get("set1"), (A, B))
+    if mk.get("sets25"):
+        par("Sets", {k: [v[1], v[0]] for k, v in mk["sets25"].items()}, ("Menos de 2,5 (2-0)", "Más de 2,5 (3 sets)"))
+    if mk.get("hcp_c"):
+        L = mk["hcp"][0]
+        par("Hándicap juegos", mk["hcp_c"], (f"{A} {fx(L)}", f"{B} {fx(-L)}"))
+    if mk.get("total_c"):
+        lt = f"{mk['total'][0]:g}".replace(".", ",")
+        par("Total juegos", mk["total_c"], (f"Más de {lt}", f"Menos de {lt}"))
+    if not filas:
+        return ""
+    return ("<div class='tm'><h4>Mercados: precio justo y tus casas</h4><div class='tw'><table><tr><th>Apuesta</th><th>Justo · mínima</th><th>Tus casas</th><th>Valor</th></tr>" + "".join(filas) + "</table></div>"
+            "<div class='nu'>Precio justo = media de todas las casas españolas sin su margen. Cuota mínima = la que da un 2% sobre el precio justo: "
+            "por debajo, la apuesta nace perdiendo. Verde: alguna de tus casas la supera. bet365, Solcasino y Betfair: compáralas tú con la cuota mínima.</div></div>")
+
+
 def boton_juego(f, mk, an, id1, id2):
     """Enlace a Mis apuestas con los datos del partido ya rellenos (cuotas de tus casas en cada mercado)."""
     import base64
@@ -988,7 +1036,7 @@ def generar(filas):
             an = f.get("an")
             id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
             rA, rB = rendimiento(id1), rendimiento(id2)
-            minq = lambda o1, o2: nf((1 + vm) / ((1 / o1) / (1 / o1 + 1 / o2)))
+            minq = lambda o1, o2: nf(1.02 / ((1 / o1) / (1 / o1 + 1 / o2)))  # igual que la tabla de mercados: 2% sobre el precio justo
             # ---- Resumen (lo clave) ----
             alerta = any("MTO" in x or "retir" in x or "walkover" in x for x in f["avisos"]) or bool((rA or {}).get("mto")) or bool((rB or {}).get("mto"))
             disc_t = mk.get("total") and tj is not None and abs(tj - mk["total"][0]) >= 1.5
@@ -996,7 +1044,7 @@ def generar(filas):
             iconos = (" 🚩" if alerta else "") + (" ⚠️" if (disc_t or disc_h) else "")
             conf = ("★" * an["conf"] + "☆" * (5 - an["conf"])) if an else ""
             prob = f"{pA * 100:.0f}%" if pA is not None else "–"
-            r_gan = f"{cuota(gA)} / {cuota(gB)}"
+            r_gan = (f"{nf(1.02 / mk['justa'])} / {nf(1.02 / (1 - mk['justa']))}" if mk.get("justa") else f"{cuota(gA)} / {cuota(gB)}*")
             if mk.get("total"):
                 L, o1, o2, _ = mk["total"]
                 l_tot, r_tot = f"Total {f'{L:g}'.replace('.', ',')}", f"{minq(o1, o2)} / {minq(o2, o1)}"
@@ -1066,6 +1114,11 @@ def generar(filas):
             if bj:
                 visual += f"<div style='margin:-2px 0 10px'>{bj}</div>"
             try:
+                tmerc = tabla_mercados(f["A"]["nombre"], f["B"]["nombre"], mk)
+            except Exception as ex:
+                print("Aviso tabla mercados:", ex)
+                tmerc = ""
+            try:
                 al = estrategias_partido(f, mk, pts, id1, id2)
             except Exception as ex:
                 print("Aviso estrategias:", ex)
@@ -1088,8 +1141,10 @@ def generar(filas):
                 f"<span class='ks'><span class='k'><i>Ganador</i>{r_gan}</span>"
                 f"<span class='k'><i>{l_tot}</i>{r_tot}</span>"
                 f"<span class='k'><i>{l_hcp}</i>{r_hcp}</span></span>"
-                f"</summary><div class='det'>{visual}{semana}{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
-                f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}{enlace}</div></details>")
+                f"</summary><div class='det'>{visual}{tmerc}{avisos}{semana}"
+                f"<details class='mas'><summary>Más contexto: lectura, yield, análisis del modelo y rendimiento</summary>"
+                f"{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
+                f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}</details>{enlace}</div></details>")
         partes.append("</section>")
     try:
         escribir_cierres()
@@ -1151,7 +1206,7 @@ a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:
 .mapa .ley{{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0}}
 .mapa .ley i{{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.3)}}
 .md button{{border:1px solid #d8d6ce;background:#fff;border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer;margin:4px 4px 0 0}}
-.papel{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13.5px}}.papel>summary{{cursor:pointer;color:#1f4d3a}}.papel table{{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}}.papel td,.papel th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.tw{{overflow-x:auto}}.alr{{background:#e5f4e4;border:1px solid #9fd09a;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px;line-height:1.6}}.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
+.papel{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13.5px}}.papel>summary{{cursor:pointer;color:#1f4d3a}}.papel table{{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}}.papel td,.papel th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.tw{{overflow-x:auto}}.alr{{background:#e5f4e4;border:1px solid #9fd09a;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px;line-height:1.6}}.tm{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13.5px}}.tm h4{{margin:0 0 6px;color:#1f4d3a;font-size:14px}}.tm table{{border-collapse:collapse;width:100%}}.tm td,.tm th{{padding:5px 6px;border-bottom:1px solid #eee;text-align:left;line-height:1.3}}.tm td:first-child{{white-space:normal}}.tm th{{font-size:11.5px;color:#777}}.tm tr.vb td{{background:#e5f4e4}}.tm tr.vr td{{color:#999}}details.mas{{background:#fbfaf7;border:1px dashed #d8d6ce;border-radius:8px;padding:6px 10px;margin:10px 0}}details.mas>summary{{cursor:pointer;color:#1f4d3a;font-weight:600}}.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
 @media(max-width:760px){{details.pm>summary{{grid-template-columns:42px 1fr 62px;row-gap:6px}}.ks{{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;grid-column:1 / -1;padding-left:42px}}summary .k{{font-size:12.5px;white-space:normal}}}}.ps li{{margin:2px 0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
@@ -1168,13 +1223,7 @@ a{{color:#1f4d3a}}
 <select id="dia" aria-label="Ver la chuleta de otro día">{{opciones_dias}}</select> <span id="cnt" class="nota"></span></div>
 <p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Cómo funciona ahora.</b> La probabilidad parte del <b>precio justo del mercado</b> (casas españolas sin margen) con un pequeño toque por forma: en el backtest de 2026 nuestros ajustes no mejoraron al mercado. El valor que se marca es <b>cuánto paga la mejor de tus casas por encima de ese precio justo</b>. Durante enero, todo va al <b>registro en papel</b> (sin dinero) para comprobarlo antes de apostar. Úsala junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio. Apunta lo que juegues con <b>🎯 La juego</b> y mira tu CLV en <a href="apuestas.html">📒 Mis apuestas</a>.</p>
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} · <a href="jugadores.html"><b>Fichas</b></a> · <a href="ranking.html"><b>Ranking</b></a> · <a href="calculadora.html">Calculadora</a> · <b>Toca un partido para ver el detalle.</b></p>
-<details class="nota"><summary><b>Cómo leer la chuleta</b></summary>Partidos programados de hoy y mañana. En la lista: probabilidad final y confianza; <b>cuotas mínimas</b> de ganador (A / B), total (más / menos) y hándicap (Hcp., la línea es la del primer jugador; A / B), sobre la línea del mercado (* = nuestra línea si aún no hay mercado). 🚩 alerta física · ⚠️ nuestra línea se separa del mercado. Las cuotas salen de la <b>probabilidad final del análisis</b>. Cuota justa = sin margen; <b>cuota mínima = a partir de esa cuota hay valor</b> (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125, +2% si la confianza es de 1-2 estrellas). Hándicap y total: <b>la referencia es la línea del mercado</b> (media de las casas españolas a las 21:37; en las pruebas con 2026 es la que mejor acierta), con su cuota justa sin margen y la mínima para tener valor; "modelo X%" es lo que opina nuestro modelo de esa misma línea. Debajo, nuestra línea como segunda opinión: ⚠️ si se separa 1,5 juegos o más de la del mercado.
-Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
-<br><b>Análisis</b> (pulsa para desplegar): parte de la valoración de mercado en la superficie y ajusta por forma (máx. ±4), saque/resto (±3), estado físico (±8) y cara a cara (±2), con un total máximo de ±10 puntos. Es un resumen ordenado de los datos, no una ventaja demostrada frente a las casas.
-<br><b>DR</b> (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: &lt;1 suele perder, 1-1,5 victoria ajustada, &gt;1,5 contundente.
-🟢/🔴 = apartados en los que más se salió de su media del año en ese partido.
-🚩 MTO = atención médica en pista en los últimos 14 días (fuente: <a href="https://thetennistrader.com/tennis-medical-timeouts.html">The Tennis Trader</a>).
-</details><p class="nota" style="display:none"><a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
+<details class="nota"><summary><b>Cómo leer la chuleta</b></summary>Partidos programados de hoy y mañana. En la lista: probabilidad, 🔔 si cumple una estrategia, y la <b>cuota mínima</b> de ganador (A / B), total (más / menos) y hándicap (línea del primer jugador; A / B): la que da un 2% sobre el <b>precio justo</b> (media de las casas españolas sin margen). Por debajo de esa cuota, la apuesta nace perdiendo. * = aún sin mercado: sale de nuestro análisis, solo orientativo. Al abrir un partido, por orden: estrategias que cumple, movimiento de la cuota desde la apertura, forma y H2H, botón 🎯 La juego, la tabla de <b>todos los mercados</b> con el precio justo y la mejor cuota de tus casas (verde = supera la mínima), avisos físicos y los partidos de la semana. El resto (lectura, yield, nuestro modelo y el rendimiento partido a partido) está plegado en «Más contexto»: es información, no una señal para apostar. 🚩 alerta física.</details><p class="nota" style="display:none"><a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
 {cuerpo}
 <script>
 // Si hay una versión más nueva publicada (la caché guarda la página unos minutos), recargar sola
