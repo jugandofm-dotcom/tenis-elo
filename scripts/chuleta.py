@@ -967,17 +967,23 @@ def contexto_html(f, id1, id2):
                 txt += " ⚠️ viaje largo y poco margen"
             lineas.append(txt)
     for nombre, jid in ((f["A"]["nombre"], id1), (f["B"]["nombre"], id2)):
-        dfn = CX.defiende(AN.ficha(jid), f["torneo"], hoy)
-        if dfn and not dfn["nada"]:
-            lineas.append(f"🏆 {e(nombre)}: hace un año aquí {dfn['txt']}" + (" — defiende muchos puntos" if dfn["campeon"] or dfn["ronda"] in ("Final", "Semi-finals") else ""))
-        elif dfn:
-            lineas.append(f"🏆 {e(nombre)}: no jugó aquí el año pasado (no defiende puntos en este torneo)")
+        dfs = CX.defensa(AN.ficha(jid), hoy, 4)
+        if dfs:
+            pz = lambda d: f"{d['pts']:,}".replace(",", ".") + f" ({d['txt']} en {e(d['torneo'])})"
+            ahora = dfs[0]
+            partes_d = ["esta semana " + (pz(ahora) if ahora["pts"] else "nada")]
+            for d in dfs[1:]:
+                if d["pts"]:
+                    partes_d.append(("la que viene " if d["k"] == 1 else f"en {d['k']} semanas ") + pz(d))
+            lineas.append(f"🏆 {e(nombre)} defiende: " + " · ".join(partes_d))
         for fe_, tor, tour, rd in CX.proximos_de(PROXIMOS, jid, f["torneo"])[:1]:
             nivel = {"atp": "ATP", "wta": "WTA", "challenger-men": "Challenger", "challenger-women": "WTA 125"}.get(tour, tour)
             previa = " (previa)" if (rd or "").startswith("Q") or "qualif" in (rd or "").lower() else ""
             sube = tour in ("atp", "wta") and f["r"].get("tour") in ("challenger-men", "challenger-women")
             notas.append(f"📅 {e(nombre)} ya está en el cuadro de {e(tor)} ({nivel}{previa}) el {fe_[8:10]}/{fe_[5:7]}"
                          + (": salta a un torneo de más nivel, puede tener la cabeza allí" if sube else ": ojo a su implicación aquí"))
+    if any(x.startswith("🏆") for x in lineas):
+        lineas.append("<span class='nu'>Puntos aproximados: lo que sumó esas mismas semanas hace un año (los puntos caen la semana en que acabó cada torneo).</span>")
     pa, pb = CX.perfil_sets(AN.ficha(id1), hoy), CX.perfil_sets(AN.ficha(id2), hoy)
     tabla = ""
     if pa and pb:
@@ -1021,6 +1027,17 @@ def veredicto(f, mk, pts, rA, rB, id1, id2):
             out.append(f"📅 {e(nombre)} ya tiene partido la semana que viene en {e(p[0][1])}: ojo a su implicación.")
         if (r_ or {}).get("mto"):
             out.append(f"🚩 {e(nombre)} pidió atención médica hace poco.")
+    for nombre, jid in ((A, id1), (B, id2)):
+        dfs = CX.defensa(AN.ficha(jid), hoy, 3)
+        if not dfs:
+            continue
+        ahora = dfs[0]["pts"]
+        fut = max(dfs[1:], key=lambda d: d["pts"])
+        if fut["pts"] >= 50 and fut["pts"] >= 3 * max(ahora, 1):
+            cuando = "la semana que viene" if fut["k"] == 1 else f"dentro de {fut['k']} semanas"
+            out.append(f"📌 {e(nombre)} defiende {fut['pts']:,} puntos {cuando} en {e(fut['torneo'])}: puede dosificarse aquí.".replace(",", "."))
+        elif ahora >= 100 or (ahora >= 25 and dfs[0].get("cat") in ("CH", "W125")):
+            out.append(f"📌 {e(nombre)} defiende {ahora:,} puntos esta semana ({e(dfs[0]['txt'])} en {e(dfs[0]['torneo'])}): le aprieta sumar.".replace(",", "."))
     g = CX.geo(f["torneo"], f["r"].get("tournamentCountry"))
     for nombre, jid in ((A, id1), (B, id2)):
         v = CX.viaje(AN.ficha(jid), f["torneo"], g, hoy)

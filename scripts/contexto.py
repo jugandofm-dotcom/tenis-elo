@@ -5,7 +5,7 @@ Usa Open-Meteo (gratis, sin clave): geocodificación de la ciudad del torneo (gu
 y previsión horaria del tiempo.
 """
 import csv, json, math, re, urllib.parse, urllib.request
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -193,3 +193,70 @@ def proximos_de(prox, jid, torneo_actual):
     """Partidos ya programados del jugador en OTRO torneo en los próximos días."""
     c = ciudad(torneo_actual)
     return [x for x in (prox or {}).get(jid, []) if ciudad(x[1]) != c]
+
+
+# ---- Puntos que defiende (aproximados) ----
+# Categoría por nombre de torneo; el resto se toma como el nivel más habitual de su circuito.
+GS = {"australian open", "french open", "roland garros", "wimbledon", "us open"}
+M1000 = {"indian wells", "miami", "monte carlo", "madrid", "rome", "montreal", "toronto", "cincinnati", "shanghai", "paris"}
+W1000 = {"doha", "dubai", "indian wells", "miami", "madrid", "rome", "montreal", "toronto", "cincinnati", "wuhan", "beijing"}
+A500 = {"rotterdam", "rio de janeiro", "acapulco", "dubai", "barcelona", "halle", "london", "hamburg", "washington", "beijing",
+        "tokyo", "basel", "vienna", "doha"}
+W500 = {"adelaide", "abu dhabi", "charleston", "stuttgart", "berlin", "eastbourne", "san diego", "tokyo", "seoul", "ningbo", "linz"}
+# puntos aproximados por ronda en la que cayó (o "W" si fue campeón)
+TABLAS = {"GS": {"W": 2000, "Final": 1300, "Semi-finals": 800, "Quarter-finals": 400, "1/8-finals": 200, "1/16-finals": 100, "1/32-finals": 50, "1/64-finals": 10},
+          "1000": {"W": 1000, "Final": 650, "Semi-finals": 400, "Quarter-finals": 200, "1/8-finals": 100, "1/16-finals": 50, "1/32-finals": 30, "1/64-finals": 10},
+          "500": {"W": 500, "Final": 330, "Semi-finals": 200, "Quarter-finals": 100, "1/8-finals": 50, "1/16-finals": 0},
+          "250": {"W": 250, "Final": 165, "Semi-finals": 100, "Quarter-finals": 50, "1/8-finals": 25, "1/16-finals": 0},
+          "CH": {"W": 100, "Final": 50, "Semi-finals": 25, "Quarter-finals": 14, "1/8-finals": 7, "1/16-finals": 0},
+          "W125": {"W": 125, "Final": 81, "Semi-finals": 49, "Quarter-finals": 27, "1/8-finals": 15, "1/16-finals": 1}}
+
+
+def categoria(torneo, tour):
+    c = (ciudad(torneo) or "").lower()
+    t = (torneo or "").lower()
+    if any(g in t for g in GS):
+        return "GS"
+    if tour == "atp":
+        return "1000" if c in M1000 else "500" if c in A500 else "250"
+    if tour == "wta":
+        return "1000" if c in W1000 else "500" if c in W500 else "250"
+    if tour == "challenger-men":
+        return "CH"
+    if tour == "challenger-women":
+        return "W125"
+    return None
+
+
+def puntos(cat, ronda, gano):
+    if not cat or not ronda or ronda.startswith("Q"):
+        return 0
+    t = TABLAS[cat]
+    return t["W"] if (ronda == "Final" and gano) else t.get(ronda, 0)
+
+
+def defensa(ficha, hoy, semanas=4):
+    """Puntos (aprox.) que defiende el jugador esta semana y las siguientes: los de los torneos que terminó
+    esas mismas semanas hace un año (los puntos caen la semana en que acabó el torneo)."""
+    if not ficha:
+        return None
+    # resultado final de cada torneo jugado: su último partido
+    torneos = {}
+    for p in ficha["partidos"]:  # de más reciente a más antiguo
+        clave = (p[1], p[0][:4])
+        if clave not in torneos or p[0] > torneos[clave][0]:
+            torneos[clave] = p
+    out = []
+    for k in range(semanas + 1):
+        yy, ww, _ = (hoy + timedelta(days=7 * k)).isocalendar()
+        fin = [p for p in torneos.values() if date.fromisoformat(p[0]).isocalendar()[:2] == (yy - 1, ww)]
+        if not fin:
+            out.append({"k": k, "pts": 0, "torneo": None})
+            continue
+        ult = max(fin, key=lambda p: puntos(categoria(p[1], p[2]), p[5] or "", bool(p[10])))
+        cat = categoria(ult[1], ult[2])
+        r = ult[5] or ""
+        txt = ("campeón" if (ult[10] and r == "Final") else "previa" if r.startswith("Q") else
+               RONDA_ES.get(r, r or "ronda sin dato").replace("1ª ronda o 2ª", "1ª o 2ª ronda"))
+        out.append({"k": k, "pts": puntos(cat, r, bool(ult[10])), "torneo": ult[1], "txt": txt, "cat": cat})
+    return out
