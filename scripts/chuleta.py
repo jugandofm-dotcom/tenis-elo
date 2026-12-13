@@ -63,6 +63,25 @@ def compactar_lineas(r):
             if x["market"] == "HOME_AWAY" and x.get("bookmaker"):
                 casas.setdefault(x["bookmaker"], {})[x["selection"]] = x["odds"]
         casas = {k: [v["player1"], v["player2"]] for k, v in casas.items() if v.get("player1") and v.get("player2")}
+        # 1er set y "gana 2-0" (hándicap de sets -1,5) por casa, para las estrategias 2 y 2b
+        s1, h2 = {}, {}
+        for x in (r.get("oddsMarkets") or []):
+            if not x.get("odds") or not x.get("bookmaker"):
+                continue
+            if x["market"] == "HOME_AWAY" and x.get("scope") == "FIRST_SET":
+                s1.setdefault(x["bookmaker"], {})[x["selection"]] = x["odds"]
+            if x["market"] == "ASIAN_HANDICAP" and x.get("scope") == "FULL_TIME" and x.get("lineType") == "SETS" \
+                    and x.get("line") in (-1.5, 1.5):
+                h2.setdefault(x["bookmaker"], {})[(x["selection"], x["line"])] = x["odds"]
+        s1 = {k: [v["player1"], v["player2"]] for k, v in s1.items() if v.get("player1") and v.get("player2")}
+        if s1:
+            out["set1"] = s1
+        # [p1 gana 2-0, p2 gana 2-0, p1 +1,5, p2 +1,5]
+        h2 = {k: [v.get(("player1", -1.5)), v.get(("player2", -1.5)), v.get(("player1", 1.5)), v.get(("player2", 1.5))]
+              for k, v in h2.items()}
+        h2 = {k: v for k, v in h2.items() if v[0] and v[3] or v[1] and v[2]}
+        if h2:
+            out["sets"] = h2
         if casas:
             out["casas"] = casas
             qs = [(1 / o1) / (1 / o1 + 1 / o2) for o1, o2 in casas.values()]
@@ -608,43 +627,136 @@ def mapa_html(puntos):
             f"Toca un jugador para abrir su partido.</div></details>")
 
 
-# ---------- Registro en papel: lo que habría jugado la chuleta cada noche ----------
+# ---------- Estrategias (ver el Cuaderno de estrategias) ----------
+NOMBRE_ESTR = {"1": "Cuota descolgada", "2": "1er set del gran favorito", "2b": "Gran favorito gana 2-0"}
+CORRECCION = {"2": 0.074, "2b": 0.083}  # lo que el backtest de 2026 dice que el mercado se queda corto con favoritos >= 90%
+
+
+def _justa(casas, lado, otro):
+    qs = [(1 / v[lado]) / (1 / v[lado] + 1 / v[otro]) for v in casas.values() if v[lado] and v[otro]]
+    return sum(qs) / len(qs) if qs else None
+
+
+def _mejor(casas, lado):
+    c = [(v[lado], MIS_CASAS[k]) for k, v in casas.items() if k in MIS_CASAS and v[lado]]
+    return max(c) if c else (None, None)
+
+
+def estrategias_partido(f, mk, pts, id1, id2):
+    """Apuestas del partido que cumplen alguna estrategia."""
+    out = []
+    A, B = f["A"]["nombre"], f["B"]["nombre"]
+    base = dict(partido=f"{A} vs {B}", torneo=f["torneo"], circ=f["circ"], hora=f["hora"], inicio=f["r"].get("startTime"),
+                mid=f["r"].get("matchId"))
+    for pt in pts:  # 1: cuota descolgada
+        if pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") and 1.5 <= (pt.get("cuota") or 0) <= 3.5:
+            out.append(dict(base, e="1", jid=id1 if pt["lado"] == 0 else id2, jugador=pt["nombre"],
+                            apuesta=f"Gana {pt['nombre']}", casa=pt["casa"], cuota=pt["cuota"], prob=pt["prob"], valor=pt["x"]))
+    q = mk.get("justa")
+    if q is None or not (q >= 0.90 or q <= 0.10):
+        return out
+    lado = 0 if q >= 0.90 else 1
+    fav, jid = (A, id1) if lado == 0 else (B, id2)
+    if mk.get("set1"):  # 2: primer set del gran favorito
+        fair = _justa(mk["set1"], lado, 1 - lado)
+        o, casa = _mejor(mk["set1"], lado)
+        if fair and o:
+            p = min(0.985, fair + CORRECCION["2"])
+            if p * o - 1 >= 0.02:
+                out.append(dict(base, e="2", jid=jid, jugador=fav, apuesta=f"{fav} gana el 1er set", casa=casa, cuota=o, prob=p, valor=p * o - 1))
+    if mk.get("sets"):  # 2b: gana 2-0 (hándicap de sets -1,5)
+        a, b = (0, 3) if lado == 0 else (1, 2)
+        fair = _justa(mk["sets"], a, b)
+        o, casa = _mejor(mk["sets"], a)
+        if fair and o:
+            p = min(0.98, fair + CORRECCION["2b"])
+            if p * o - 1 >= 0.02:
+                out.append(dict(base, e="2b", jid=jid, jugador=fav, apuesta=f"{fav} gana 2-0 (hándicap -1,5 sets)", casa=casa, cuota=o, prob=p, valor=p * o - 1))
+    return out
+
+
+def escribir_alertas(alertas):
+    """docs/alertas.json: lo que lee la app para avisar. Solo partidos que aún no han empezado."""
+    ahora = datetime.now(timezone.utc)
+    lista = []
+    for a in alertas:
+        if not a.get("inicio") or datetime.fromisoformat(a["inicio"].replace("Z", "+00:00")) <= ahora:
+            continue
+        cu = f"{a['cuota']:.2f}".replace(".", ",")
+        lista.append({"id": f"{a['mid']}-{a['e']}-{a['jid']}", "titulo": f"🎾 {a['apuesta']} @ {cu} ({a['casa']})",
+                      "texto": f"{a['partido']} · {a['hora']} · {a['circ']} {a['torneo']} · Estrategia: {NOMBRE_ESTR[a['e']]} · valor {a['valor']:+.0%}",
+                      "inicio": a["inicio"]})
+    (RAIZ / "docs" / "alertas.json").write_text(json.dumps({"generado": ahora.isoformat(), "alertas": lista}, ensure_ascii=False),
+                                               encoding="utf-8")
+    print(f"Alertas para la app: {len(lista)}")
+
+
+def alertas_html(lista):
+    if not lista:
+        return ""
+    cu = lambda x: f"{x:.2f}".replace(".", ",")
+    filas = "".join(f"<div>🔔 <b>{html.escape(a['apuesta'])}</b> a <b>{cu(a['cuota'])}</b> en <b>{html.escape(a['casa'])}</b> "
+                    f"<small>({html.escape(NOMBRE_ESTR[a['e']])}, valor {a['valor']:+.0%})</small></div>" for a in lista)
+    return f"<div class='alr'>{filas}</div>"
+
+
+# ---------- Registro en papel: lo que habría jugado cada estrategia ----------
 PAPEL = RAIZ / "datos" / "papel" / "apuestas.csv"
-CAMPOS_PAPEL = ["registrado", "partido", "match_id", "jugador_id", "jugador", "rival", "circuito", "torneo", "casa", "cuota",
-                "prob_justa", "valor"]
+CAMPOS_PAPEL = ["registrado", "estrategia", "partido", "match_id", "jugador_id", "jugador", "rival", "apuesta", "circuito", "torneo",
+                "casa", "cuota", "prob_justa", "valor"]
 
 
-def registrar_papel(puntos):
-    """Guarda (o actualiza) las selecciones con valor >= 3% en tus casas. Solo en las pasadas de la noche (LINEAS=1)."""
+def registrar_papel(alertas):
+    """Guarda (o actualiza el mismo día) cada apuesta que cumple una estrategia. Solo en las pasadas de la noche (LINEAS=1)."""
     if os.environ.get("LINEAS") != "1":
         return
     ahora = datetime.now(MADRID)
     filas = {}
     if PAPEL.exists():
         for r in csv.DictReader(open(PAPEL, encoding="utf-8")):
-            filas[(r["match_id"], r["jugador_id"])] = r
+            r["estrategia"] = r.get("estrategia") or "1"
+            r["apuesta"] = r.get("apuesta") or f"Gana {r['jugador']}"
+            filas[(r["match_id"], r["estrategia"], r["jugador_id"])] = r
     n = 0
-    for p in puntos:
-        if p.get("x", -1) < 0.02 or p.get("casa") in (None, "media") or not p.get("mid") or not p.get("inicio") \
-                or not (1.5 <= (p.get("cuota") or 0) <= 3.5):  # en el backtest solo funcionó entre 1,50 y 3,50
+    for a in alertas:
+        if not a.get("mid") or not a.get("inicio"):
             continue
-        ini = datetime.fromisoformat(p["inicio"].replace("Z", "+00:00"))
+        ini = datetime.fromisoformat(a["inicio"].replace("Z", "+00:00"))
         if ini <= ahora:
             continue
-        clave = (p["mid"], p["jid"])
+        clave = (a["mid"], a["e"], a["jid"])
         if clave in filas and filas[clave]["registrado"][:10] != ahora.strftime("%Y-%m-%d"):
             continue  # ya registrada otro día: se queda la primera
-        filas[clave] = {"registrado": ahora.strftime("%Y-%m-%d %H:%M"), "partido": ini.astimezone(MADRID).strftime("%Y-%m-%d %H:%M"),
-                        "match_id": p["mid"], "jugador_id": p["jid"], "jugador": p["nombre"], "rival": p["rival"],
-                        "circuito": p["circ"], "torneo": p["torneo"], "casa": p["casa"], "cuota": f"{p['cuota']:.2f}",
-                        "prob_justa": f"{p['prob']:.4f}", "valor": f"{p['x']:.4f}"}
+        rival = a["partido"].replace(a["jugador"], "").replace(" vs ", "").strip()
+        filas[clave] = {"registrado": ahora.strftime("%Y-%m-%d %H:%M"), "estrategia": a["e"],
+                        "partido": ini.astimezone(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": a["mid"], "jugador_id": a["jid"],
+                        "jugador": a["jugador"], "rival": rival, "apuesta": a["apuesta"], "circuito": a["circ"], "torneo": a["torneo"],
+                        "casa": a["casa"], "cuota": f"{a['cuota']:.2f}", "prob_justa": f"{a['prob']:.4f}", "valor": f"{a['valor']:.4f}"}
         n += 1
     PAPEL.parent.mkdir(parents=True, exist_ok=True)
     with open(PAPEL, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=CAMPOS_PAPEL)
         w.writeheader()
         w.writerows(sorted(filas.values(), key=lambda r: (r["partido"], r["jugador"])))
-    print(f"Registro en papel: {n} selecciones con valor guardadas o actualizadas.")
+    print(f"Registro en papel: {n} apuestas guardadas o actualizadas.")
+
+
+def _resultado(r, x):
+    """1 ganada, 0 perdida, None si no se puede saber."""
+    gana_partido = x["ganador_id"] == r["jugador_id"]
+    e = r.get("estrategia") or "1"
+    if e == "1":
+        return int(gana_partido)
+    sets = [s for s in (x.get("resultado") or "").split() if re.match(r"\d+-\d+", s)]
+    if not sets:
+        return None
+    if e == "2":
+        a, b = re.match(r"(\d+)-(\d+)", sets[0]).groups()
+        ganador_set1 = int(a) > int(b)  # desde el ganador del partido
+        return int(ganador_set1 == gana_partido)
+    if e == "2b":
+        return int(gana_partido and len(sets) == 2)
+    return None
 
 
 def resumen_papel():
@@ -660,41 +772,52 @@ def resumen_papel():
     filas = list(csv.DictReader(open(PAPEL, encoding="utf-8")))
     if not filas:
         return ""
-    n = g = 0
-    ben = clv = 0.0
-    nclv = 0
+    tot = {}
     tabla = []
     for r in sorted(filas, key=lambda r: r["partido"], reverse=True):
+        e = r.get("estrategia") or "1"
+        t = tot.setdefault(e, {"n": 0, "g": 0, "ben": 0.0, "clv": 0.0, "nclv": 0, "reg": 0})
+        t["reg"] += 1
         o = float(r["cuota"])
         x = res.get(r["match_id"])
         est, cl_txt = "pendiente", "–"
-        if x and x.get("estado") != "walkover":
-            gana = x["ganador_id"] == r["jugador_id"]
-            n += 1; g += gana; ben += (o - 1) if gana else -1
-            est = "✅ ganada" if gana else "❌ perdida"
-            try:
-                cg, cp = float(x["cuota_cierre_ganador"]), float(x["cuota_cierre_perdedor"])
-                qg = (1 / cg) / (1 / cg + 1 / cp)
-                q = qg if gana else 1 - qg
-                v = o * q - 1
-                clv += v; nclv += 1
-                cl_txt = f"{v:+.1%}".replace(".", ",")
-            except (TypeError, ValueError, KeyError):
-                pass
-        elif x:
+        if x and x.get("estado") == "walkover":
             est = "anulada (no jugó)"
-        if len(tabla) < 25:
-            tabla.append(f"<tr><td>{html.escape(r['partido'][8:10] + '/' + r['partido'][5:7])}</td><td><b>{html.escape(r['jugador'])}</b> "
-                         f"<small>vs {html.escape(r['rival'])}</small></td><td>{html.escape(r['casa'])}</td>"
-                         f"<td>{r['cuota'].replace('.', ',')}</td><td>{float(r['valor']):+.0%}</td><td>{est}</td><td>{cl_txt}</td></tr>")
-    resumen = (f"<b>{n}</b> resueltas · {g} acertadas · beneficio <b class='{'pos' if ben >= 0 else 'neg'}'>{ben:+.2f} u</b> · "
-               f"yield <b>{(ben / n if n else 0):+.1%}</b> · ganancia frente al cierre (CLV) <b>{(clv / nclv if nclv else 0):+.1%}</b>"
-               ).replace(".", ",") if n else f"{len(filas)} selecciones registradas, aún sin resultados."
-    return (f"<details class='papel'><summary>📒 Registro en papel (sin dinero): {resumen}</summary>"
-            f"<div class='nu'>Cada noche (21:07 y 21:37) se apunta, a 1 unidad, cada jugador con cuota entre 1,50 y 3,50 al que alguna de tus casas paga un 2% o más por encima del precio justo, "
-            f"con la cuota de ese momento. CLV: cuánto mejor era tu cuota que el precio justo al cierre; si sale positivo de forma sostenida, la estrategia tiene sentido "
-            f"aunque haya rachas malas. Mira primero el CLV y luego el yield, que necesita cientos de apuestas.</div>"
-            f"<div class='tw'><table><tr><th>Día</th><th>Jugador</th><th>Casa</th><th>Cuota</th><th>Valor</th><th>Resultado</th><th>CLV</th></tr>"
+        elif x:
+            g = _resultado(r, x)
+            if g is not None:
+                t["n"] += 1; t["g"] += g; t["ben"] += (o - 1) if g else -1
+                est = "✅ ganada" if g else "❌ perdida"
+                if e == "1":
+                    try:
+                        cg, cp = float(x["cuota_cierre_ganador"]), float(x["cuota_cierre_perdedor"])
+                        qg = (1 / cg) / (1 / cg + 1 / cp)
+                        v = o * (qg if x["ganador_id"] == r["jugador_id"] else 1 - qg) - 1
+                        t["clv"] += v; t["nclv"] += 1
+                        cl_txt = f"{v:+.1%}".replace(".", ",")
+                    except (TypeError, ValueError, KeyError):
+                        pass
+        if len(tabla) < 30:
+            tabla.append(f"<tr><td>{html.escape(r['partido'][8:10] + '/' + r['partido'][5:7])}</td><td>{html.escape(e)}</td>"
+                         f"<td><b>{html.escape(r.get('apuesta') or r['jugador'])}</b> <small>vs {html.escape(r['rival'])}</small></td>"
+                         f"<td>{html.escape(r['casa'])}</td><td>{r['cuota'].replace('.', ',')}</td><td>{float(r['valor']):+.0%}</td>"
+                         f"<td>{est}</td><td>{cl_txt}</td></tr>")
+    lineas = []
+    for e in sorted(tot):
+        t = tot[e]
+        if t["n"]:
+            txt = (f"<b>{e}. {NOMBRE_ESTR.get(e, e)}:</b> {t['n']} resueltas · {t['g']} acertadas · "
+                   f"<b class='{'pos' if t['ben'] >= 0 else 'neg'}'>{t['ben']:+.2f} u</b> · yield {t['ben'] / t['n']:+.1%}"
+                   + (f" · CLV {t['clv'] / t['nclv']:+.1%}" if t["nclv"] else ""))
+        else:
+            txt = f"<b>{e}. {NOMBRE_ESTR.get(e, e)}:</b> {t['reg']} registradas, aún sin resultados"
+        lineas.append(txt.replace(".", ",").replace(f"<b>{e},", f"<b>{e}."))
+    return (f"<details class='papel'><summary>📒 Registro en papel (sin dinero) · {sum(t['reg'] for t in tot.values())} apuestas</summary>"
+            f"<div style='line-height:1.7;margin:6px 0'>{'<br>'.join(lineas)}</div>"
+            f"<div class='nu'>Cada noche (21:07 y 21:37) se apunta, a 1 unidad, cada apuesta que cumple una estrategia, con la cuota de ese momento. "
+            f"1 = cuota descolgada (tus casas pagan 2% o más sobre el precio justo, cuota 1,50-3,50; CLV = cuánto mejor que el cierre). "
+            f"2 = el favorito de 90% o más gana el 1er set. 2b = ese favorito gana 2-0. Detalle en el Cuaderno de estrategias.</div>"
+            f"<div class='tw'><table><tr><th>Día</th><th>Estr.</th><th>Apuesta</th><th>Casa</th><th>Cuota</th><th>Valor</th><th>Resultado</th><th>CLV</th></tr>"
             f"{''.join(tabla)}</table></div></details>")
 
 
@@ -792,6 +915,7 @@ def generar(filas):
     e = html.escape
     partes = []
     puntos = []
+    alertas = []
     npart = 0
     nf = lambda x: f"{x:.2f}".replace(".", ",")
     for (dia, circ, torneo, sup, vel), lista in sorted(bloques.items(), key=lambda kv: (kv[0][0][3:5] + kv[0][0][:2], kv[0][1], kv[0][2])):
@@ -873,11 +997,21 @@ def generar(filas):
             except Exception as ex:
                 print("Aviso cabecera visual:", ex)
                 visual, pts, semana = "", [], ""
+            try:
+                al = estrategias_partido(f, mk, pts, id1, id2)
+            except Exception as ex:
+                print("Aviso estrategias:", ex)
+                al = []
+            alertas.extend(al)
+            if al:
+                visual = alertas_html(al) + visual
             for pt in pts:
                 puntos.append(dict(pt, pid=pid, circ=f["circ"], dia=dia, t=texto, mid=f["r"].get("matchId"), inicio=f["r"].get("startTime"),
                                    jid=id1 if pt["lado"] == 0 else id2, rival=f["B"]["nombre"] if pt["lado"] == 0 else f["A"]["nombre"],
                                    torneo=f["torneo"]))
             vchip = "".join(f"<i class='vd' style='background:{pt['col']}' title='{e(pt['cat'])}'></i>" for pt in pts)
+            if al:
+                vchip += " 🔔"
             partes.append(
                 f"<details class='pm' id='{pid}' data-t='{texto}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span>"
@@ -890,7 +1024,11 @@ def generar(filas):
                 f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}{enlace}</div></details>")
         partes.append("</section>")
     try:
-        registrar_papel(puntos)
+        escribir_alertas(alertas)
+    except Exception as ex:
+        print("Aviso alertas:", ex)
+    try:
+        registrar_papel(alertas)
     except Exception as ex:
         print("Aviso registro en papel:", ex)
     try:
@@ -941,7 +1079,7 @@ a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:
 .mapa .ley{{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0}}
 .mapa .ley i{{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.3)}}
 .md button{{border:1px solid #d8d6ce;background:#fff;border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer;margin:4px 4px 0 0}}
-.papel{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13.5px}}.papel>summary{{cursor:pointer;color:#1f4d3a}}.papel table{{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}}.papel td,.papel th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.tw{{overflow-x:auto}}.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
+.papel{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13.5px}}.papel>summary{{cursor:pointer;color:#1f4d3a}}.papel table{{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}}.papel td,.papel th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.tw{{overflow-x:auto}}.alr{{background:#e5f4e4;border:1px solid #9fd09a;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px;line-height:1.6}}.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
 @media(max-width:760px){{details.pm>summary{{grid-template-columns:42px 1fr 62px;row-gap:6px}}.ks{{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;grid-column:1 / -1;padding-left:42px}}summary .k{{font-size:12.5px;white-space:normal}}}}.ps li{{margin:2px 0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
