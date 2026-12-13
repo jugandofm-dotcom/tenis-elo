@@ -88,6 +88,9 @@ nav.tb{display:flex;gap:4px;margin:0 -12px 12px;padding:8px 12px 0;border-bottom
 nav.tb button{flex:none;font:inherit;font-size:14.5px;font-weight:600;color:var(--sub);background:none;border:0;border-bottom:3px solid transparent;padding:6px 10px 8px;cursor:pointer}
 nav.tb button.on{color:var(--court);border-bottom-color:var(--court)}
 .pn[hidden]{display:none}
+.pt{display:none;margin:18px 0 8px;font:700 19px var(--num);color:var(--court);border-top:2px solid var(--line);padding-top:10px}
+.det.todo .pn:first-of-type .pt{border-top:0;margin-top:0;padding-top:0}.det.todo .pt{display:block}
+nav.tb{flex-wrap:wrap;row-gap:0}nav.tb button.todo{color:var(--court)}nav.tb button{padding:6px 8px 8px}
 .vacio{color:var(--sub);font-size:14px;margin:6px 0 10px}
 .acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 a.bt{display:inline-block;background:var(--court);color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14.5px}
@@ -188,8 +191,8 @@ document.querySelectorAll('.chips button[data-c]').forEach(b=>{if(b.dataset.c===
 document.querySelectorAll('.chips button[data-f]').forEach(b=>{b.onclick=()=>{if(b.dataset.f==='v')fv=!fv;else fe=!fe;b.classList.toggle('on');filtra()}});
 document.querySelectorAll('.md button').forEach(b=>{b.onclick=()=>{mdia=b.dataset.d;document.querySelectorAll('.md button').forEach(x=>x.classList.toggle('on',x===b));filtra()}});
 document.querySelectorAll('nav.tb').forEach(nv=>nv.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
- nv.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
- nv.parentElement.querySelectorAll(':scope>.pn').forEach(p=>p.hidden=p.dataset.p!==b.dataset.p)}));
+ nv.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const todo=b.dataset.p==='*';nv.parentElement.classList.toggle('todo',todo);
+ nv.parentElement.querySelectorAll(':scope>.pn').forEach(p=>p.hidden=!todo&&p.dataset.p!==b.dataset.p)}));
 document.getElementById('dia').onchange=e=>{if(e.target.value)location.href=e.target.value};
 const P=document.querySelectorAll('details.pm');
 document.getElementById('kN').textContent=P.length;
