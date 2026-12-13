@@ -279,5 +279,19 @@
 "alt": 403.0,
 "tz": "Europe/Zurich",
 "ciudad": "Montreux"
+},
+"Columbus|USA": {
+"lat": 39.96118,
+"lon": -82.99879,
+"alt": 235.0,
+"tz": "America/New_York",
+"ciudad": "Columbus"
+},
+"Suzhou|China": {
+"lat": 33.63611,
+"lon": 116.97889,
+"alt": 34.0,
+"tz": "Asia/Shanghai",
+"ciudad": "Suzhou"
 }
 }
