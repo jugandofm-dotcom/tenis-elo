@@ -48,7 +48,7 @@ jobs:
         run: python scripts/fichas.py
       - name: 4. Chuleta de hoy y mañana
         env:
-          LINEAS: ${{ (github.event.schedule == '7 20 * * *' || github.event.schedule == '37 20 * * *' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+          LINEAS: ${{ (github.event.schedule == '43 18 * * *' || github.event.schedule == '7 20 * * *' || github.event.schedule == '37 20 * * *' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
         run: |
           for intento in 1 2 3; do
             python scripts/chuleta.py && break

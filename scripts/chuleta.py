@@ -166,17 +166,17 @@ def lineas_mercado():
     carpeta.mkdir(parents=True, exist_ok=True)
     manana = (datetime.now(MADRID) + timedelta(days=1)).strftime("%Y-%m-%d")
     ruta_m = carpeta / f"{manana}.json"
-    reciente = ruta_m.exists() and (datetime.now().timestamp() - ruta_m.stat().st_mtime) < 90 * 60 \
+    reciente = ruta_m.exists() and (datetime.now().timestamp() - ruta_m.stat().st_mtime) < 20 * 60 \
         and os.environ.get("GITHUB_ACTIONS") != "true"
     if ruta_m.exists() and os.environ.get("GITHUB_ACTIONS") == "true":
         try:  # en GitHub la fecha del archivo no sirve: se usa la hora guardada dentro
             h = json.loads(ruta_m.read_text(encoding="utf-8"))["hora"]
             t = datetime.strptime(f"{datetime.now(MADRID).year}/{h}", "%Y/%d/%m %H:%M").replace(tzinfo=MADRID)
-            reciente = (datetime.now(MADRID) - t).total_seconds() < 90 * 60
+            reciente = (datetime.now(MADRID) - t).total_seconds() < 20 * 60
         except Exception:
             reciente = False
     if os.environ.get("LINEAS") == "1" and reciente:
-        print("Líneas de mañana descargadas hace menos de 90 minutos: se reutilizan.")
+        print("Líneas de mañana descargadas hace menos de 20 minutos: se reutilizan.")
     elif os.environ.get("LINEAS") == "1":
         if gasto_mes() > float(os.environ.get("TOPE_MES", "4")):
             print("Gasto de Apify del mes por encima del tope: no se descargan líneas.")
@@ -208,6 +208,23 @@ def lineas_mercado():
                 print(f"Winamax (Flashscore Francia): {nw} partidos")
             except Exception as ex:
                 print("Aviso: no se pudo leer Winamax:", ex)
+            # historia de la cuota: se añade la foto anterior (19:43, 21:07...) y cuántas casas se han movido desde entonces
+            try:
+                ant = json.loads(ruta_m.read_text(encoding="utf-8")) if ruta_m.exists() else None
+            except Exception:
+                ant = None
+            if ant:
+                for mid, v in lin.items():
+                    pv = ant["lineas"].get(mid)
+                    if not pv or not pv.get("ganador"):
+                        continue
+                    v["hist"] = (pv.get("hist") or []) + [[ant["hora"][-5:], pv["ganador"][0], pv["ganador"][1]]]
+                    pc, nc = pv.get("casas") or {}, v.get("casas") or {}
+                    comunes = [k for k in nc if k in pc]
+                    if comunes:
+                        baja = sum(1 for k in comunes if nc[k][0] < pc[k][0] - 0.005)
+                        sube = sum(1 for k in comunes if nc[k][0] > pc[k][0] + 0.005)
+                        v["mov_casas"] = [baja, sube, len(comunes), ant["hora"][-5:]]
             (carpeta / f"{manana}.json").write_text(json.dumps({"hora": datetime.now(MADRID).strftime("%d/%m %H:%M"), "lineas": lin},
                                                                separators=(",", ":")), encoding="utf-8")
             print(f"Líneas del mercado de mañana: {len(lin)} partidos")
@@ -572,9 +589,23 @@ def cabecera_visual(A, B, id1, id2, pA, mk, rA, rB):
             dA = (1 / ga - 1 / ap[0]) * 100
             quien = A if dA > 0 else B
             frase = ("sin cambios" if abs(dA) < 1 else f"el mercado se mueve hacia {e(quien)} ({abs(dA):.0f} pts)")
-            cajas.append(f"<div class='bx mv'><h5>Movimiento (apertura → ahora)</h5><div class='r'><span>{e(A)}</span><span>{mov(ap[0], ga)}</span></div>"
-                         f"<div class='r'><span>{e(B)}</span><span>{mov(ap[1], gb)}</span></div><div style='font-size:11.5px;opacity:.85'>{frase}</div></div>"
-                         f"<span class='op'>+</span>")
+            hist = mk.get("hist") or []
+            tl = ""
+            if hist:
+                pasos = [("apertura", ap[0], ap[1])] + [(h[0], h[1], h[2]) for h in hist] + [((mk.get("hora") or "")[-5:] or "ahora", ga, gb)]
+                tl = ("<div class='tl'>" + "".join(f"<span><i>{e(t)}</i><b>{nf(a)}</b><b>{nf(b)}</b></span>" for t, a, b in pasos) + "</div>")
+            mc = mk.get("mov_casas")
+            casas_txt = ""
+            if mc and mc[2] >= 3:
+                if mc[0] >= max(3, 0.7 * mc[2]):
+                    casas_txt = f"{mc[0]} de {mc[2]} casas han bajado la cuota de {e(A)} desde las {mc[3]}: movimiento general, suele ser información o dinero fuerte."
+                elif mc[1] >= max(3, 0.7 * mc[2]):
+                    casas_txt = f"{mc[1]} de {mc[2]} casas han bajado la cuota de {e(B)} desde las {mc[3]}: movimiento general, suele ser información o dinero fuerte."
+                elif mc[0] + mc[1] <= 1:
+                    casas_txt = f"Desde las {mc[3]} casi ninguna casa ha movido la cuota."
+            cajas.append(f"<div class='bx mv'><h5>Movimiento de la cuota</h5><div class='r'><span>{e(A)}</span><span>{mov(ap[0], ga)}</span></div>"
+                         f"<div class='r'><span>{e(B)}</span><span>{mov(ap[1], gb)}</span></div>{tl}<div style='font-size:12px;opacity:.85'>{frase}</div>"
+                         + (f"<div style='font-size:12px;margin-top:3px'><b>{casas_txt}</b></div>" if casas_txt else "") + "</div><span class='op'>+</span>")
         pts = [dict(nombre=A, x=vA, y=fa, n=na, col=colA, cat=cA, casa=kA, cuota=oA, prob=pA, lado=0),
                dict(nombre=B, x=vB, y=fb, n=nb, col=colB, cat=cB, casa=kB, cuota=oB, prob=pB, lado=1)]
     else:
@@ -900,6 +931,10 @@ def tabla_mercados(A, B, mk):
             c = [(x[lado], MIS_CASAS[k]) for k, x in casas.items() if k in MIS_CASAS and x[lado]]
             o, casa = max(c) if c else (None, None)
             val = q * o - 1 if o else None
+            todas = sorted((x[lado] for x in casas.values() if x[lado]), reverse=True)
+            sola = o and len(todas) >= 3 and o >= todas[1] * 1.04  # tu casa paga un 4% más que la segunda mejor
+            if sola:
+                casa = (casa or "") + " · sola"
             cls = "" if val is None else "vb" if val >= 0.02 else "vm" if val >= -0.03 else "vr"
             filas.append(f"<tr class='{cls}'><td><small>{e(nombre)}</small><br><b>{e(t)}</b></td><td>{nf(1 / q)}<br><small>mín. <b>{nf(1.02 / q)}</b></small></td>"
                          f"<td><b>{nf(o)}</b><br><small>{e(casa or '–')}</small></td><td><b>{'–' if val is None else ('0%' if abs(val) < 0.005 else f'{val:+.0%}')}</b></td></tr>")
@@ -917,7 +952,7 @@ def tabla_mercados(A, B, mk):
         return ""
     return ("<div class='tm'><h4>Mercados: precio justo y tus casas</h4><div class='tw'><table><tr><th>Apuesta</th><th>Justo · mínima</th><th>Tus casas</th><th>Valor</th></tr>" + "".join(filas) + "</table></div>"
             "<div class='nu'>Precio justo = media de todas las casas españolas sin su margen. Cuota mínima = la que da un 2% sobre el precio justo: "
-            "por debajo, la apuesta nace perdiendo. Verde: alguna de tus casas la supera. bet365, Solcasino y Betfair: compáralas tú con la cuota mínima.</div></div>")
+            "por debajo, la apuesta nace perdiendo. Verde: alguna de tus casas la supera. «sola»: esa casa paga un 4% más que todas las demás (descuadre o retraso: puede corregirse pronto). bet365, Solcasino y Betfair: compáralas tú con la cuota mínima.</div></div>")
 
 
 def contexto_html(f, id1, id2):
@@ -1056,6 +1091,66 @@ def veredicto(f, mk, pts, rA, rB, id1, id2):
     if not out:
         return ""
     return "<div class='ver'><h4>En pocas palabras</h4><ul>" + "".join(f"<li>{x}</li>" for x in out) + "</ul></div>"
+
+
+def jugadores_html(f, id1, id2):
+    """Pestaña Jugadores: rendimiento frente a las casas por condiciones, presión y tipo de rival."""
+    import perfil as PF
+    import contexto as CX
+    e = html.escape
+    r = f["r"]
+    ini = r.get("startTime")
+    hoy = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID).date() if ini else datetime.now(MADRID).date()
+    fa, fb = AN.ficha(id1), AN.ficha(id2)
+    if not fa or not fb:
+        return ""
+    A, B = f["A"]["nombre"], f["B"]["nombre"]
+    g = CX.geo(f["torneo"], r.get("tournamentCountry")) or {}
+    pais_t = r.get("tournamentCountry")
+    sup = r.get("surface") or "hard"
+    ind = bool(r.get("indoor"))
+
+    def celda(x):
+        if not x:
+            return "<td class='nu'>–</td>"
+        _, n, ex, real, esp = x
+        return (f"<td><b>{ex:+.1f}</b> <small>({n})</small><br><small>gana {real:.0%} · esperado {esp:.0%}</small></td>").replace(".", ",")
+
+    def tabla(titulo, la, lb):
+        da, db = {x[0]: x for x in la}, {x[0]: x for x in lb}
+        claves = list(dict.fromkeys([x[0] for x in la] + [x[0] for x in lb]))
+        if not claves:
+            return ""
+        filas = "".join(f"<tr><td>{e(k)}</td>{celda(da.get(k))}{celda(db.get(k))}</tr>" for k in claves)
+        return f"<h5>{titulo}</h5><div class='tw'><table><tr><th></th><th>{e(A)}</th><th>{e(B)}</th></tr>{filas}</table></div>"
+
+    ca = PF.condiciones(fa, hoy, sup, ind, g.get("alt"), pais_t if fa.get("pais") == pais_t else None)
+    cb = PF.condiciones(fb, hoy, sup, ind, g.get("alt"), pais_t if fb.get("pais") == pais_t else None)
+    h = ["<div class='jg2'><h4>Frente a lo que esperaban las casas</h4>"
+         "<div class='nu'>Victorias de más (+) o de menos (–) respecto a lo que daban las cuotas de cierre, últimos 2 años; entre paréntesis, partidos.</div>",
+         tabla("Según las condiciones de este partido", ca, cb),
+         tabla("Según el momento del torneo", PF.detalles(fa, hoy), PF.detalles(fb, hoy)),
+         tabla("Según el tipo de rival", PF.vs_tipo_rival(fa, hoy), PF.vs_tipo_rival(fb, hoy)),
+         "<div class='nu'>Comprobado con los datos: quien rinde por encima de las cuotas un año no lo repite al siguiente "
+         "(correlación casi cero entre 2025 y 2026). Sirve para conocer al jugador, no como señal de apuesta.</div>"]
+    pa, pb = PF.presion(fa, hoy), PF.presion(fb, hoy)
+    if pa and pb:
+        def pc(t):
+            a, b, m = t
+            if not b:
+                return "<td>–</td>"
+            v = a / b
+            cl = "" if m is None else ("pos" if v >= m + 0.03 else "neg" if v <= m - 0.03 else "")
+            return f"<td><b class='{cl}'>{v:.0%}</b> <small>{a}/{b}</small></td>"
+        ms = pa["salvados"][2]
+        mc = pa["convertidos"][2]
+        h.append("<h5>Bajo presión (último año)</h5><div class='tw'><table><tr><th></th>"
+                 f"<th>{e(A)}</th><th>{e(B)}</th></tr>"
+                 f"<tr><td>Bolas de break salvadas{f' <small>(media {ms:.0%})</small>' if ms else ''}</td>{pc(pa['salvados'])}{pc(pb['salvados'])}</tr>"
+                 f"<tr><td>Bolas de break convertidas{f' <small>(media {mc:.0%})</small>' if mc else ''}</td>{pc(pa['convertidos'])}{pc(pb['convertidos'])}</tr>"
+                 "</table></div><div class='nu'>En verde o rojo, 3 puntos por encima o por debajo de la media de su circuito.</div>")
+    h.append("</div>")
+    return "".join(h)
 
 
 def boton_juego(f, mk, an, id1, id2):
@@ -1331,6 +1426,11 @@ def generar(filas):
             marcas = ("<span class='mk3'>" + ("<i class='bell' title='Cumple una estrategia'>🔔</i>" if al else "")
                       + ("<i title='Alerta física'>🚩</i>" if alerta else "") + "</span>")
             try:
+                jgh = jugadores_html(f, id1, id2)
+            except Exception as ex:
+                print("Aviso jugadores:", ex)
+                jgh = ""
+            try:
                 ver = veredicto(f, mk, pts, rA, rB, id1, id2)
             except Exception as ex:
                 print("Aviso veredicto:", ex)
@@ -1341,11 +1441,12 @@ def generar(filas):
                 f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-e='{int(bool(al))}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
                 f"</summary><div class='det'>"
-                f"<nav class='tb'><button class='on' data-p='a'>Apostar</button><button data-p='f'>Forma</button><button data-p='c'>Contexto</button><button data-p='m'>Más datos</button></nav>"
+                f"<nav class='tb'><button class='on' data-p='a'>Apostar</button><button data-p='f'>Forma</button><button data-p='c'>Contexto</button><button data-p='j'>Jugadores</button><button data-p='m'>Más datos</button></nav>"
                 f"<div class='pn' data-p='a'>{ver}{alr}{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 21:07.</p>'}"
                 f"<div class='acc'>{bj}</div></div>"
                 f"<div class='pn' data-p='f' hidden>{visual}{avisos}{semana}</div>"
                 f"<div class='pn' data-p='c' hidden>{ctx or '<p class=vacio>Sin datos de contexto para este partido.</p>'}</div>"
+                f"<div class='pn' data-p='j' hidden>{jgh or '<p class=vacio>Sin datos suficientes de estos jugadores.</p>'}</div>"
                 f"<div class='pn' data-p='m' hidden>{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}"
                 f"<details class='mas'><summary>Nuestro modelo y el rendimiento partido a partido</summary>{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
                 f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}</details><div class='acc'>{enlace}</div></div>"
