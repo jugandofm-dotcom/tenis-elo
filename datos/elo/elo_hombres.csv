@@ -488,7 +488,6 @@ f7SjspAI,Paroulek T.,Czech Republic,1597,1566,1616,1597,15,1505,1484,1467,1410,1
 ERWd0Gpm,Masur D.,Germany,1595,1611,1607,1597,65,1510,1522,1435,1402,65,51,13,1,no,2026-10-12,challenger-men,352,
 E9dx5gGD,Agamenone F.,Italy,1595,1595,1587,1595,93,1496,1467,1498,1467,92,0,92,0,no,2026-12-11,challenger-men,357,2026-09-08
 8vjigtqh,Perez A.,USA,1595,1538,1589,1595,35,1521,1517,1553,1450,33,23,10,0,no,2025-11-10,challenger-men,,2025-07-19
-UZ3x6eOh,Mouilleron Salvo M.,Argentina,1595,1595,1611,1595,3,1343,1369,1351,1369,3,0,3,0,sí,2026-12-07,challenger-men,1621,
 QTHn3MYj,Sultanov K.,Uzbekistan,1594,1618,1586,1594,51,1480,1490,1431,1457,49,40,9,0,no,2026-11-01,challenger-men,418,2025-02-22 | 2026-07-28
 dQSlIBQ0,Basile P.,Italy,1594,1607,1643,1594,41,1486,1382,1530,1452,40,8,32,0,no,2026-12-11,atp,453,2026-07-03
 OvQcnjPp,Nesterov P.,Bulgaria,1594,1606,1614,1594,58,1530,1513,1544,1482,58,25,33,0,no,2026-11-16,challenger-men,285,
@@ -648,6 +647,7 @@ tMTm47i0,Castelnuovo L.,Switzerland,1533,1541,1524,1542,47,1444,1459,1404,1428,4
 29NI2v8f,Thanos A.,Greece,1533,1528,1552,1533,17,1410,1297,1482,1397,17,4,13,0,no,2025-11-12,challenger-men,1048,
 6J2eXT05,Belozertsev N.,Uzbekistan,1533,1567,1552,1533,17,1440,1453,1374,1419,16,9,7,0,no,2026-12-02,challenger-men,748,2026-12-02
 8jFgmHi2,Ivanovski K.,North Macedonia,1532,1532,1546,1532,18,1436,1397,1466,1425,18,5,13,0,no,2026-12-06,challenger-men,683,
+UZ3x6eOh,Mouilleron Salvo M.,Argentina,1532,1532,1540,1532,4,1377,1369,1384,1369,4,0,4,0,sí,2026-12-13,challenger-men,1621,
 trcbXYS8,Visker N.,Netherlands,1531,1544,1561,1532,60,1475,1493,1457,1434,56,32,21,3,no,2026-12-01,challenger-men,444,2026-05-02
 65MSZiib,Gerch L.,Germany,1531,1511,1540,1531,10,1495,1455,1516,1450,9,3,6,0,sí,2025-09-28,challenger-men,,
 SC5WdmHT,Loge J.,Belgium,1531,1519,1510,1531,21,1477,1463,1519,1461,21,11,10,0,no,2026-12-08,challenger-men,394,
@@ -2161,6 +2161,7 @@ nPWhOMKj,Ando G.,Japan,596,565,596,596,2,1338,1340,1450,1450,2,2,0,0,sí,2026-11
 OtoXiLAT,Niyigena E.,Rwanda,595,595,567,595,3,1309,1450,1317,1450,3,0,3,0,sí,2026-03-08,challenger-men,,
 GABasw6k,Castaneda J.,Colombia,593,593,560,593,1,1391,1450,1397,1450,1,0,1,0,sí,2026-11-29,challenger-men,,
 rk9Zi0GO,Pissetti Vialle H.,Brazil,585,585,555,585,2,1331,1450,1340,1450,2,0,2,0,sí,2026-12-06,challenger-men,,
+8SUMWnno,Solis Encinas O. A.,Bolivia,584,584,554,584,2,1345,1450,1346,1450,2,0,2,0,sí,2026-12-13,challenger-men,,
 OrsUvTjo,Tobe Y.,Japan,583,552,583,583,2,1347,1348,1450,1450,2,2,0,0,sí,2026-11-22,challenger-men,,
 EXBnZpFi,Rallin S.,Bolivia,582,582,549,582,1,1384,1450,1391,1450,1,0,1,0,sí,2026-04-12,challenger-men,,
 fLYDeQBr,Cordeau J.,Canada,581,548,581,581,1,1376,1377,1450,1450,1,1,0,0,sí,2026-11-15,challenger-men,,
@@ -2186,7 +2187,6 @@ lMS2RhiB,Milani B.,Brazil,496,496,461,496,2,1347,1450,1350,1450,2,0,2,0,sí,2026
 p6udmjGk,Rebolledo N.,Chile,494,458,494,494,1,1384,1393,1450,1450,1,1,0,0,sí,2026-11-29,challenger-men,,
 S8jQVcaF,Valdoleiros G.,Portugal,492,496,468,492,7,1238,1398,1271,1450,7,1,6,0,sí,2026-10-11,challenger-men,,
 YcKRUqHt,Andrew Mathews B.,Peru,490,490,453,490,1,1381,1450,1381,1450,1,0,1,0,sí,2025-03-09,challenger-men,,
-8SUMWnno,Solis Encinas O. A.,Bolivia,478,478,441,478,1,1383,1450,1383,1450,1,0,1,0,sí,2026-12-06,challenger-men,,
 W2ob9FFb,Mahesh Kumar V. V.,India,475,440,475,475,2,1370,1373,1450,1450,2,2,0,0,sí,2026-05-17,challenger-men,,
 pIDJuwfA,Ramos R.,Peru,470,470,434,470,2,1350,1450,1353,1450,2,0,2,0,sí,2026-11-08,challenger-men,,
 O8SByOHT,Trujillo Hernandez J. E.,Colombia,465,465,417,465,2,1347,1450,1349,1450,2,0,2,0,sí,2026-11-29,challenger-men,,
