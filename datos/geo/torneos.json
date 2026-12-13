@@ -1,0 +1,58 @@
+{
+"Next Gen Finals - Reggio Calabria|World": {
+"lat": 38.11047,
+"lon": 15.66129,
+"alt": 31.0,
+"tz": "Europe/Rome",
+"ciudad": "Reggio Calabria"
+},
+"Copenhagen|Denmark": {
+"lat": 55.67594,
+"lon": 12.56553,
+"alt": 14.0,
+"tz": "Europe/Copenhagen",
+"ciudad": "Copenhagen"
+},
+"La Paz|Bolivia": {
+"lat": -16.5,
+"lon": -68.15,
+"alt": 3782.0,
+"tz": "America/La_Paz",
+"ciudad": "La Paz"
+},
+"Rio de Janeiro|Brazil": {
+"lat": -22.90642,
+"lon": -43.18223,
+"alt": 12.0,
+"tz": "America/Sao_Paulo",
+"ciudad": "Rio de Janeiro"
+},
+"Monastir 3|Tunisia": {
+"lat": 35.77799,
+"lon": 10.82617,
+"alt": 20.0,
+"tz": "Africa/Tunis",
+"ciudad": "Monastir"
+},
+"Nonthaburi 3|Thailand": {
+"lat": 13.86075,
+"lon": 100.51477,
+"alt": 1.0,
+"tz": "Asia/Bangkok",
+"ciudad": "Nonthaburi"
+},
+"Trnava 2|Slovakia": {
+"lat": 48.37773,
+"lon": 17.58603,
+"alt": 147.0,
+"tz": "Europe/Bratislava",
+"ciudad": "Trnava"
+},
+"Monastir|Tunisia": {
+"lat": 35.77799,
+"lon": 10.82617,
+"alt": 20.0,
+"tz": "Africa/Tunis",
+"ciudad": "Monastir"
+}
+}

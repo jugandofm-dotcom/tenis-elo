@@ -882,6 +882,68 @@ def tabla_mercados(A, B, mk):
             "por debajo, la apuesta nace perdiendo. Verde: alguna de tus casas la supera. bet365, Solcasino y Betfair: compáralas tú con la cuota mínima.</div></div>")
 
 
+def contexto_html(f, id1, id2):
+    """Lugar, tiempo, viaje y perfil de sets del partido."""
+    import contexto as CX
+    e = html.escape
+    r = f["r"]
+    ini = r.get("startTime")
+    hoy = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID).date() if ini else datetime.now(MADRID).date()
+    g = CX.geo(f["torneo"], r.get("tournamentCountry"))
+    lineas, notas = [], []
+    if g:
+        lugar = f"📍 {e(g['ciudad'] or '')}" + (f" · {round(g['alt'])} m de altura" if g.get("alt") is not None else "")
+        if g.get("alt") and g["alt"] >= 800:
+            notas.append("⛰️ altura: la bola vuela más, más saques directos y menos juegos al resto")
+        if r.get("indoor"):
+            lugar += " · pista cubierta"
+        else:
+            t = CX.tiempo(g, ini)
+            if t:
+                lugar += (f" · 🌡️ {t['temp']:.0f} °C · 💨 {t['viento']:.0f} km/h (rachas {t['rachas']:.0f}) · 💧 {t['hum']:.0f}%"
+                          f" · 🌧️ {t['lluvia']:.0f}%")
+                if t["rachas"] >= 40 or t["viento"] >= 25:
+                    notas.append("💨 viento fuerte: más roturas y más errores, peor para los sacadores y para los partidos rápidos")
+                if t["temp"] >= 30:
+                    notas.append("🔥 calor: bola más viva y más desgaste físico (ojo con quien viene cargado)")
+                elif t["temp"] <= 12:
+                    notas.append("🥶 frío: bola más lenta y pesada, favorece a quien defiende")
+                if t["lluvia"] >= 50:
+                    notas.append("🌧️ posible lluvia: interrupciones y cambios de ritmo")
+        lineas.append(lugar)
+    for nombre, jid in ((f["A"]["nombre"], id1), (f["B"]["nombre"], id2)):
+        v = CX.viaje(AN.ficha(jid), f["torneo"], g, hoy)
+        if not v:
+            continue
+        if v["mismo"]:
+            lineas.append(f"🏠 {e(nombre)}: ya juega en este torneo ({v['partidos']} partido{'s' if v['partidos'] > 1 else ''})")
+        else:
+            txt = f"✈️ {e(nombre)}: viene de {e(v['torneo'])}"
+            if v.get("km") is not None:
+                txt += f" ({v['km']:,} km".replace(",", ".")
+                if v.get("husos"):
+                    txt += f", {v['husos']:+.0f} h de diferencia horaria"
+                txt += ")"
+            txt += f", último partido hace {v['dias']} días"
+            if v.get("km", 0) >= 5000 and v["dias"] <= 4:
+                txt += " ⚠️ viaje largo y poco margen"
+            lineas.append(txt)
+    pa, pb = CX.perfil_sets(AN.ficha(id1), hoy), CX.perfil_sets(AN.ficha(id2), hoy)
+    tabla = ""
+    if pa and pb:
+        def c(x):
+            a, b = x
+            return f"{a}/{b} <b>({a / b:.0%})</b>" if b else "–"
+        filas = [("Tie-breaks ganados", "tb"), ("Sets decisivos ganados", "dec"), ("Gana tras ganar el 1er set", "s1g"),
+                 ("Remonta tras perder el 1er set", "s1p"), ("Partidos que llegan al set decisivo", "tres")]
+        tabla = ("<table><tr><th>Últimos 12 meses</th><th>" + e(f["A"]["nombre"]) + "</th><th>" + e(f["B"]["nombre"]) + "</th></tr>"
+                 + "".join(f"<tr><td>{t}</td><td>{c(pa[k])}</td><td>{c(pb[k])}</td></tr>" for t, k in filas) + "</table>")
+    if not (lineas or tabla):
+        return ""
+    return ("<div class='ctx'><h4>Contexto del partido</h4>" + "".join(f"<div>{x}</div>" for x in lineas)
+            + "".join(f"<div class='ctn'>{x}</div>" for x in notas) + (f"<div class='tw'>{tabla}</div>" if tabla else "") + "</div>")
+
+
 def boton_juego(f, mk, an, id1, id2):
     """Enlace a Mis apuestas con los datos del partido ya rellenos (cuotas de tus casas en cada mercado)."""
     import base64
@@ -1114,6 +1176,11 @@ def generar(filas):
             if bj:
                 visual += f"<div style='margin:-2px 0 10px'>{bj}</div>"
             try:
+                ctx = contexto_html(f, id1, id2)
+            except Exception as ex:
+                print("Aviso contexto:", ex)
+                ctx = ""
+            try:
                 tmerc = tabla_mercados(f["A"]["nombre"], f["B"]["nombre"], mk)
             except Exception as ex:
                 print("Aviso tabla mercados:", ex)
@@ -1141,7 +1208,7 @@ def generar(filas):
                 f"<span class='ks'><span class='k'><i>Ganador</i>{r_gan}</span>"
                 f"<span class='k'><i>{l_tot}</i>{r_tot}</span>"
                 f"<span class='k'><i>{l_hcp}</i>{r_hcp}</span></span>"
-                f"</summary><div class='det'>{visual}{tmerc}{avisos}{semana}"
+                f"</summary><div class='det'>{visual}{tmerc}{avisos}{ctx}{semana}"
                 f"<details class='mas'><summary>Más contexto: lectura, yield, análisis del modelo y rendimiento</summary>"
                 f"{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
                 f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}</details>{enlace}</div></details>")
@@ -1206,7 +1273,7 @@ a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:
 .mapa .ley{{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0}}
 .mapa .ley i{{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.3)}}
 .md button{{border:1px solid #d8d6ce;background:#fff;border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer;margin:4px 4px 0 0}}
-.papel{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13.5px}}.papel>summary{{cursor:pointer;color:#1f4d3a}}.papel table{{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}}.papel td,.papel th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.tw{{overflow-x:auto}}.alr{{background:#e5f4e4;border:1px solid #9fd09a;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px;line-height:1.6}}.tm{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13.5px}}.tm h4{{margin:0 0 6px;color:#1f4d3a;font-size:14px}}.tm table{{border-collapse:collapse;width:100%}}.tm td,.tm th{{padding:5px 6px;border-bottom:1px solid #eee;text-align:left;line-height:1.3}}.tm td:first-child{{white-space:normal}}.tm th{{font-size:11.5px;color:#777}}.tm tr.vb td{{background:#e5f4e4}}.tm tr.vr td{{color:#999}}details.mas{{background:#fbfaf7;border:1px dashed #d8d6ce;border-radius:8px;padding:6px 10px;margin:10px 0}}details.mas>summary{{cursor:pointer;color:#1f4d3a;font-weight:600}}.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
+.papel{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13.5px}}.papel>summary{{cursor:pointer;color:#1f4d3a}}.papel table{{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}}.papel td,.papel th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.tw{{overflow-x:auto}}.alr{{background:#e5f4e4;border:1px solid #9fd09a;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px;line-height:1.6}}.tm{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13.5px}}.tm h4{{margin:0 0 6px;color:#1f4d3a;font-size:14px}}.tm table{{border-collapse:collapse;width:100%}}.tm td,.tm th{{padding:5px 6px;border-bottom:1px solid #eee;text-align:left;line-height:1.3}}.tm td:first-child{{white-space:normal}}.tm th{{font-size:11.5px;color:#777}}.tm tr.vb td{{background:#e5f4e4}}.tm tr.vr td{{color:#999}}details.mas{{background:#fbfaf7;border:1px dashed #d8d6ce;border-radius:8px;padding:6px 10px;margin:10px 0}}details.mas>summary{{cursor:pointer;color:#1f4d3a;font-weight:600}}.ctx{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13.5px;line-height:1.6}}.ctx h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.ctn{{background:#fff6e0;border-radius:6px;padding:3px 8px;margin:4px 0;font-size:13px}}.ctx table{{border-collapse:collapse;width:100%;margin-top:6px;font-size:13px}}.ctx td,.ctx th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left}}.ctx th{{font-size:11.5px;color:#777}}.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
 @media(max-width:760px){{details.pm>summary{{grid-template-columns:42px 1fr 62px;row-gap:6px}}.ks{{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;grid-column:1 / -1;padding-left:42px}}summary .k{{font-size:12.5px;white-space:normal}}}}.ps li{{margin:2px 0}}
 .rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
 .pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
