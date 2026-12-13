@@ -933,7 +933,7 @@ def contexto_html(f, id1, id2):
     if pa and pb:
         def c(x):
             a, b = x
-            return f"{a}/{b} <b>({a / b:.0%})</b>" if b else "–"
+            return f"<b>{a / b:.0%}</b> <small>{a}/{b}</small>" if b else "–"
         filas = [("Tie-breaks ganados", "tb"), ("Sets decisivos ganados", "dec"), ("Gana tras ganar el 1er set", "s1g"),
                  ("Remonta tras perder el 1er set", "s1p"), ("Partidos que llegan al set decisivo", "tres")]
         tabla = ("<table><tr><th>Últimos 12 meses</th><th>" + e(f["A"]["nombre"]) + "</th><th>" + e(f["B"]["nombre"]) + "</th></tr>"
@@ -954,7 +954,7 @@ def boton_juego(f, mk, an, id1, id2):
              "pj": round(an["final"], 4) if an else None, "gan": mis(mk.get("casas")), "s1": mis(mk.get("set1")),
              "s25": mis(mk.get("sets25")), "hcp": mk.get("hcp"), "tot": mk.get("total"), "ap": mk.get("apertura")}
     cod = base64.urlsafe_b64encode(json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
-    return f"<a class='bt jg' href='apuestas.html#add={cod}'>🎯 La juego</a>"
+    return f"<a class='bt jg' href='apuestas.html#add={cod}'>Apuntar esta apuesta</a>"
 
 
 def escribir_cierres():
@@ -1049,7 +1049,7 @@ def cuota(x):
 def opciones(hoy, es_portada):
     """Opciones del selector de días: hoy (portada) y las copias guardadas, de la más reciente a la más antigua."""
     fechas = sorted({p.stem[8:] for p in (RAIZ / "docs").glob("chuleta-*.html")} | {f"{hoy:%Y-%m-%d}"}, reverse=True)[:60]
-    ops = [f"<option value='index.html'{' selected' if es_portada else ''}>Hoy (última actualización)</option>"]
+    ops = [f"<option value='index.html'{' selected' if es_portada else ''}>Hoy</option>"]
     for d in fechas:
         sel = " selected" if (not es_portada and d == f"{hoy:%Y-%m-%d}") else ""
         ops.append(f"<option value='chuleta-{d}.html'{sel}>{d[8:10]}/{d[5:7]}/{d[:4]}</option>")
@@ -1089,8 +1089,11 @@ def generar(filas):
     npart = 0
     nf = lambda x: f"{x:.2f}".replace(".", ",")
     for (dia, circ, torneo, sup, vel), lista in sorted(bloques.items(), key=lambda kv: (kv[0][0][3:5] + kv[0][0][:2], kv[0][1], kv[0][2])):
-        velt = f" · pista {vel:+.1f} pts".replace(".", ",") if vel is not None else " · velocidad sin dato"
-        partes.append(f"<section class='blq' data-circ='{e(circ)}'><h2>{e(dia)} · {e(circ)} · {e(torneo)} <small>({e(sup)}{velt})</small></h2>")
+        velt = ("pista rápida" if vel >= 1.5 else "pista lenta" if vel <= -1.5 else "velocidad media") if vel is not None else ""
+        supc = "cub" if "cubierta" in sup else {"tierra": "tie", "hierba": "hie"}.get(sup, "dur")
+        partes.append(f"<section class='blq' data-circ='{e(circ)}'><header class='th'><span class='td'>{e(dia)}</span>"
+                      f"<h2>{e(torneo)}</h2><span class='tc'>{e(circ)}</span><span class='sp {supc}'>{e(sup)}</span>"
+                      f"{f'<span class=tv>{velt}</span>' if velt else ''}</header>")
         for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
             nA, nB = e(f["A"]["nombre"]), e(f["B"]["nombre"])
             fx = lambda v: f"{v:+g}".replace(".", ",")
@@ -1151,11 +1154,10 @@ def generar(filas):
                 tot += ("<div class='nu'>Nuestra línea:<br>" + celda(f"Más de {tj:g}".replace(".", ","), tm) + "<br>"
                         + celda(f"Menos de {tj:g}".replace(".", ","), tn) + "</div>")
             det.append(tot + "</div>")
-            enlace = (f"<a class='bt' href='jugadores.html#{e(id1)},{e(id2)}|{quote(f.get('sup_txt') or f['sup'])}|{quote(f['torneo'])}|"
-                      f"{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>Ver fichas y comparar →</a>")
+            enlace = (f"<a class='bt sec' href='jugadores.html#{e(id1)},{e(id2)}|{quote(f.get('sup_txt') or f['sup'])}|{quote(f['torneo'])}|"
+                      f"{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>Ver fichas y comparar</a>")
             try:
                 bj = boton_juego(f, mk, an, id1, id2)
-                enlace = bj + enlace
             except Exception as ex:
                 print("Aviso botón juego:", ex)
                 bj = ""
@@ -1173,8 +1175,7 @@ def generar(filas):
             except Exception as ex:
                 print("Aviso cabecera visual:", ex)
                 visual, pts, semana = "", [], ""
-            if bj:
-                visual += f"<div style='margin:-2px 0 10px'>{bj}</div>"
+            alr = ""
             try:
                 ctx = contexto_html(f, id1, id2)
             except Exception as ex:
@@ -1192,7 +1193,7 @@ def generar(filas):
                 al = []
             alertas.extend(al)
             if al:
-                visual = alertas_html(al) + visual
+                alr = alertas_html(al)
             for pt in pts:
                 puntos.append(dict(pt, pid=pid, circ=f["circ"], dia=dia, t=texto, mid=f["r"].get("matchId"), inicio=f["r"].get("startTime"),
                                    jid=id1 if pt["lado"] == 0 else id2, rival=f["B"]["nombre"] if pt["lado"] == 0 else f["A"]["nombre"],
@@ -1200,18 +1201,35 @@ def generar(filas):
             vchip = "".join(f"<i class='vd' style='background:{pt['col']}' title='{e(pt['cat'])}'></i>" for pt in pts)
             if al:
                 vchip += " 🔔"
+            def fila_j(nombre, lado, r_):
+                sc, n_ = AN.forma_num(r_)
+                ic = AN.etiqueta_forma(sc, n_).split()[0] if n_ else ""
+                pr = "" if pA is None else f"{(pA if lado == 0 else 1 - pA) * 100:.0f}%"
+                pt = next((x for x in pts if x["lado"] == lado), None)
+                if pt and pt.get("cuota"):
+                    v = pt["x"]
+                    cl = "vb" if v >= 0.02 else "vm" if v >= -0.03 else "vr"
+                    od = f"<span class='od {cl}'><b>{nf(pt['cuota'])}</b><i>{e(pt['casa'] or '')}</i></span>"
+                else:
+                    od = "<span class='od vn'><b>–</b><i>sin cuota</i></span>"
+                return (f"<span class='pl'><span class='nm'>{e(nombre)}</span><span class='fo' title='forma esta semana'>{ic}</span>"
+                        f"<span class='pr'>{pr}</span>{od}</span>")
+            marcas = ("<span class='mk3'>" + ("<i class='bell' title='Cumple una estrategia'>🔔</i>" if al else "")
+                      + ("<i title='Alerta física'>🚩</i>" if alerta else "") + "</span>")
+            hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
             partes.append(
-                f"<details class='pm' id='{pid}' data-t='{texto}'><summary>"
-                f"<span class='h'>{e(f['hora'][6:])}</span>"
-                f"<span class='j'><b>{nA}</b> vs <b>{nB}</b>{iconos}{(' ' + vchip) if vchip else ''}</span>"
-                f"<span class='p'><b>{prob}</b> <small>{conf}</small></span>"
-                f"<span class='ks'><span class='k'><i>Ganador</i>{r_gan}</span>"
-                f"<span class='k'><i>{l_tot}</i>{r_tot}</span>"
-                f"<span class='k'><i>{l_hcp}</i>{r_hcp}</span></span>"
-                f"</summary><div class='det'>{visual}{tmerc}{avisos}{ctx}{semana}"
-                f"<details class='mas'><summary>Más contexto: lectura, yield, análisis del modelo y rendimiento</summary>"
-                f"{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
-                f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}</details>{enlace}</div></details>")
+                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-e='{int(bool(al))}'><summary>"
+                f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
+                f"</summary><div class='det'>"
+                f"<nav class='tb'><button class='on' data-p='a'>Apostar</button><button data-p='f'>Forma</button><button data-p='c'>Contexto</button><button data-p='m'>Más datos</button></nav>"
+                f"<div class='pn' data-p='a'>{alr}{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 21:07.</p>'}"
+                f"<div class='acc'>{bj}</div></div>"
+                f"<div class='pn' data-p='f' hidden>{visual}{avisos}{semana}</div>"
+                f"<div class='pn' data-p='c' hidden>{ctx or '<p class=vacio>Sin datos de contexto para este partido.</p>'}</div>"
+                f"<div class='pn' data-p='m' hidden>{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}"
+                f"<details class='mas'><summary>Nuestro modelo y el rendimiento partido a partido</summary>{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
+                f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}</details><div class='acc'>{enlace}</div></div>"
+                f"</div></details>")
         partes.append("</section>")
     try:
         escribir_cierres()
@@ -1230,92 +1248,26 @@ def generar(filas):
     except Exception as ex:
         print("Aviso resumen papel:", ex)
         papel = ""
-    cuerpo = papel + mapa_html(puntos) + "".join(partes) if partes else papel
-    cuerpo = cuerpo or "<p>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
-    pagina = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chuleta de tenis</title><style>
-body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:14px;background:#f6f5f1;color:#1b1b1b}}
-h1{{font-size:22px;margin:4px 0}}h2{{font-size:16px;margin:22px 0 6px;color:#1f4d3a}}h2 small{{color:#666;font-weight:500}}
-.tw{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;background:#fff;font-size:14px}}
-th,td{{border-bottom:1px solid #e3e1da;padding:7px 8px;text-align:left;vertical-align:top}}th{{background:#ecebe5;font-size:12px}}
-.av{{color:#a1460c;font-size:12px;margin-top:3px}}.an{{font-size:12.5px;margin:5px 0;background:#f3f6f2;border:1px solid #dfe8dc;border-radius:6px;padding:5px 8px;white-space:normal;max-width:640px}}
-.an summary{{cursor:pointer}}td.cu{{font-size:13px;white-space:nowrap;line-height:1.6}}.mk{{background:#eef3fa;border-radius:6px;padding:3px 6px;margin-bottom:4px}}.nu{{color:#666;font-size:12px}}.an ul{{margin:4px 0 2px 16px;padding:0}}
-.ps{{margin:2px 0 2px 14px;padding:0}}
-details.pm{{background:#fff;border:1px solid #e3e1da;border-radius:10px;margin:6px 0}}
-details.pm>summary{{list-style:none;cursor:pointer;display:grid;grid-template-columns:48px minmax(200px,1.6fr) 90px repeat(3,minmax(120px,1fr));gap:8px;align-items:center;padding:9px 10px;font-size:14px}}
-details.pm>summary::-webkit-details-marker{{display:none}}
-details.pm[open]>summary{{border-bottom:1px solid #e3e1da;background:#faf9f6;border-radius:10px 10px 0 0}}
-summary .h{{color:#666}}summary .k i{{display:block;font-style:normal;font-size:11px;color:#888}}summary .k{{font-weight:600;white-space:nowrap}}
-summary .p small{{color:#a1610c;font-size:11px}}
-.det{{padding:8px 12px 12px}}.lec{{background:#f6f9f4;border:1px solid #dfe8dc;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:14px;line-height:1.55}}.lec h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.lec p{{margin:4px 0}}.lec dl{{margin:0}}.yi{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px;overflow-x:auto}}.yi h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.yi table{{border-collapse:collapse;width:100%}}.yi td,.yi th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.yi th{{font-size:12px;color:#777}}.lec dt{{font-weight:700;font-size:12.5px;color:#1f4d3a;margin-top:6px}}.lec dd{{margin:1px 0 0}}.cjs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}}
-.cj{{font-size:13px;line-height:1.6}}.cj h4{{margin:0 0 3px;font-size:13px;color:#1f4d3a}}
-a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:7px 12px;border-radius:8px;text-decoration:none;font-size:13px}}
-.ks{{display:contents}}.vd{{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:3px;vertical-align:middle;border:1px solid rgba(0,0,0,.25)}}
-.eq{{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin:2px 0 10px;font-size:13px}}
-.eq .op{{align-self:center;font-size:22px;font-weight:700;color:#555}}
-.bx{{border-radius:10px;padding:6px 10px;min-width:118px;color:#fff;background:#1f3b4d}}
-.bx h5{{margin:0 0 4px;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;opacity:.85;font-weight:700}}
-.bx .r{{display:flex;justify-content:space-between;gap:10px;line-height:1.55;white-space:nowrap}}
-.bx .r b{{font-size:15px}}
-.bx.mc{{background:#d2591a}}.bx.mv{{background:#fff;color:#1b1b1b;border:2px solid #ccc}}.bt.jg{{background:#1f4d3a;color:#fff;margin-right:8px}}
-.bx.va{{background:#fff;color:#1b1b1b;border:2px solid #ccc}}
-.bx.va .r span:last-child{{font-weight:700;border-radius:6px;padding:0 6px;color:#fff}}
-.bx.h2{{min-width:70px;text-align:center}}.bx.h2 b{{font-size:20px}}
-.sm{{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}}
-.sm>div{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.6}}
-.sm h5{{margin:0 0 3px;font-size:12px;color:#d2591a;text-transform:uppercase}}
-.sm .sw{{color:#2f7d4f;font-weight:700}}.sm .sl{{color:#b3432b;font-weight:700}}
-@media(max-width:760px){{.sm{{grid-template-columns:1fr}}.eq .op{{display:none}}.bx{{min-width:0;flex:1 1 40%}}.bx.fo{{flex-basis:100%}}.bx.fo .r{{white-space:normal}}}}
-.mapa{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0}}
-.mapa>summary{{cursor:pointer;font-weight:700;color:#1f4d3a;font-size:15px}}
-.mapa .sc{{overflow-x:auto}}.mapa svg{{min-width:720px;width:100%;height:auto;display:block}}
-.mapa g.pt{{cursor:pointer}}.mapa g.pt:hover circle{{stroke-width:4}}
-.mapa .ley{{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0}}
-.mapa .ley i{{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.3)}}
-.md button{{border:1px solid #d8d6ce;background:#fff;border-radius:14px;padding:3px 9px;font-size:12px;cursor:pointer;margin:4px 4px 0 0}}
-.papel{{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13.5px}}.papel>summary{{cursor:pointer;color:#1f4d3a}}.papel table{{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}}.papel td,.papel th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}}.tw{{overflow-x:auto}}.alr{{background:#e5f4e4;border:1px solid #9fd09a;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px;line-height:1.6}}.tm{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13.5px}}.tm h4{{margin:0 0 6px;color:#1f4d3a;font-size:14px}}.tm table{{border-collapse:collapse;width:100%}}.tm td,.tm th{{padding:5px 6px;border-bottom:1px solid #eee;text-align:left;line-height:1.3}}.tm td:first-child{{white-space:normal}}.tm th{{font-size:11.5px;color:#777}}.tm tr.vb td{{background:#e5f4e4}}.tm tr.vr td{{color:#999}}details.mas{{background:#fbfaf7;border:1px dashed #d8d6ce;border-radius:8px;padding:6px 10px;margin:10px 0}}details.mas>summary{{cursor:pointer;color:#1f4d3a;font-weight:600}}.ctx{{background:#fff;border:1px solid #e3e1da;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13.5px;line-height:1.6}}.ctx h4{{margin:0 0 4px;color:#1f4d3a;font-size:14px}}.ctn{{background:#fff6e0;border-radius:6px;padding:3px 8px;margin:4px 0;font-size:13px}}.ctx table{{border-collapse:collapse;width:100%;margin-top:6px;font-size:13px}}.ctx td,.ctx th{{padding:4px 6px;border-bottom:1px solid #eee;text-align:left}}.ctx th{{font-size:11.5px;color:#777}}.md button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
-@media(max-width:760px){{details.pm>summary{{grid-template-columns:42px 1fr 62px;row-gap:6px}}.ks{{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;grid-column:1 / -1;padding-left:42px}}summary .k{{font-size:12.5px;white-space:normal}}}}.ps li{{margin:2px 0}}
-.rd{{font-size:12px;color:#444;margin-top:3px;white-space:normal;max-width:620px}}
-.pos{{color:#2f7d4f;font-weight:600}}.neg{{color:#b3432b;font-weight:600}}.nota{{color:#555;font-size:13px;line-height:1.45}}
-a{{color:#1f4d3a}}
-.busca{{position:sticky;top:0;background:#f6f5f1;padding:8px 0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center}}
-.busca input{{flex:1;min-width:200px;padding:9px 12px;font-size:16px;border:1px solid #d8d6ce;border-radius:10px}}
-.busca select{{padding:8px;border-radius:10px;border:1px solid #d8d6ce;font-size:14px}}
-.fc button{{border:1px solid #d8d6ce;background:#fff;border-radius:16px;padding:5px 10px;font-size:13px;cursor:pointer;margin-right:4px}}
-.fc button.on{{background:#1f4d3a;color:#fff;border-color:#1f4d3a}}
-</style></head><body>
-<h1>Chuleta de tenis{{titulo_dia}}</h1>
-<div class="busca"><input id="q" placeholder="Buscar jugador o torneo…" autocomplete="off">
-<span class="fc">{''.join(f'<button data-c="{c}">{c}</button>' for c in ("Todos", "ATP", "Challenger", "WTA", "WTA 125"))}</span>
-<select id="dia" aria-label="Ver la chuleta de otro día">{{opciones_dias}}</select> <span id="cnt" class="nota"></span></div>
-<p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Cómo funciona ahora.</b> La probabilidad parte del <b>precio justo del mercado</b> (casas españolas sin margen) con un pequeño toque por forma: en el backtest de 2026 nuestros ajustes no mejoraron al mercado. El valor que se marca es <b>cuánto paga la mejor de tus casas por encima de ese precio justo</b>. Durante enero, todo va al <b>registro en papel</b> (sin dinero) para comprobarlo antes de apostar. Úsala junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio. Apunta lo que juegues con <b>🎯 La juego</b> y mira tu CLV en <a href="apuestas.html">📒 Mis apuestas</a>.</p>
-<p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} · <a href="jugadores.html"><b>Fichas</b></a> · <a href="ranking.html"><b>Ranking</b></a> · <a href="calculadora.html">Calculadora</a> · <b>Toca un partido para ver el detalle.</b></p>
-<details class="nota"><summary><b>Cómo leer la chuleta</b></summary>Partidos programados de hoy y mañana. En la lista: probabilidad, 🔔 si cumple una estrategia, y la <b>cuota mínima</b> de ganador (A / B), total (más / menos) y hándicap (línea del primer jugador; A / B): la que da un 2% sobre el <b>precio justo</b> (media de las casas españolas sin margen). Por debajo de esa cuota, la apuesta nace perdiendo. * = aún sin mercado: sale de nuestro análisis, solo orientativo. Al abrir un partido, por orden: estrategias que cumple, movimiento de la cuota desde la apertura, forma y H2H, botón 🎯 La juego, la tabla de <b>todos los mercados</b> con el precio justo y la mejor cuota de tus casas (verde = supera la mínima), avisos físicos y los partidos de la semana. El resto (lectura, yield, nuestro modelo y el rendimiento partido a partido) está plegado en «Más contexto»: es información, no una señal para apostar. 🚩 alerta física.</details><p class="nota" style="display:none"><a href="https://github.com/jugandofm-dotcom/tenis-elo/tree/main/datos/chuletas">Chuletas anteriores</a></p>
-{cuerpo}
-<script>
-// Si hay una versión más nueva publicada (la caché guarda la página unos minutos), recargar sola
-(function(){{const VER='{hoy:%Y%m%d%H%M%S}';if(location.pathname.includes('chuleta-'))return;
- fetch(location.pathname+'?nc='+Date.now(),{{cache:'no-store'}}).then(r=>r.text()).then(t=>{{const m=t.match(/const VER='(\\d+)'/);
-  if(m&&m[1]>VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}}).catch(()=>{{}})}})();
-const q=document.getElementById('q'),cnt=document.getElementById('cnt');let circ='Todos',mdia='Todos';
-function ir(id){{const d=document.getElementById(id);if(!d)return;q.value='';circ='Todos';document.querySelectorAll('.fc button').forEach(x=>x.classList.toggle('on',x.dataset.c==='Todos'));filtra();d.open=true;d.scrollIntoView({{behavior:'smooth',block:'start'}})}}
-document.querySelectorAll('.md button').forEach(b=>{{b.onclick=()=>{{mdia=b.dataset.d;document.querySelectorAll('.md button').forEach(x=>x.classList.toggle('on',x===b));filtra()}}}});
-const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function filtra(){{const t=norm(q.value.trim());let n=0;
- document.querySelectorAll('section.blq').forEach(s=>{{let vis=0;const okc=circ==='Todos'||s.dataset.circ===circ;
-  s.querySelectorAll('details.pm').forEach(r=>{{const ok=okc&&(!t||norm(r.dataset.t).includes(t));r.style.display=ok?'':'none';if(ok){{vis++;n++}}}});
-  s.style.display=vis?'':'none'}});
- document.querySelectorAll('#mapa g.pt').forEach(g=>{{const ok=(circ==='Todos'||g.dataset.circ===circ)&&(!t||norm(g.dataset.t).includes(t))&&(mdia==='Todos'||g.dataset.dia===mdia);g.style.display=ok?'':'none'}});
- cnt.textContent=n+(n===1?' partido':' partidos');}}
-q.addEventListener('input',filtra);
-document.querySelectorAll('.fc button').forEach(b=>{{if(b.dataset.c===circ)b.classList.add('on');b.onclick=()=>{{circ=b.dataset.c;document.querySelectorAll('.fc button').forEach(x=>x.classList.toggle('on',x===b));filtra()}}}});
-document.getElementById('dia').onchange=e=>{{if(e.target.value)location.href=e.target.value}};
-filtra();
-</script></body></html>"""
-    (RAIZ / "docs" / "index.html").write_text(pagina.replace("{titulo_dia}", "").replace("{opciones_dias}", opciones(hoy, True)), encoding="utf-8")
+    cuerpo = "".join(partes) or "<p class='vacio'>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
+    como = ("<details><summary>Cómo leer la chuleta</summary><div class='txt'>"
+            "<p><b>En cada partido</b> ves a los dos jugadores como en un marcador: su forma esta semana (🔥 gran momento, 👍 buena forma, "
+            "➖ en su nivel, 📉 mal momento), la probabilidad y la <b>mejor cuota de tus casas</b> con el nombre de la casa. "
+            "En verde, cuando esa cuota supera la mínima (un 2% sobre el precio justo del mercado). 🔔 = cumple una estrategia del cuaderno. 🚩 = alerta física.</p>"
+            "<p><b>Al abrirlo</b>, cuatro pestañas: <b>Apostar</b> (estrategias, todos los mercados con precio justo, cuota mínima y tus casas, y el botón para apuntar la apuesta), "
+            "<b>Forma</b> (movimiento de la cuota, forma, H2H y sus partidos de la semana), <b>Contexto</b> (lugar, tiempo, viaje y perfil de sets) y "
+            "<b>Más datos</b> (lectura, yield y nuestro modelo).</p>"
+            "<p><b>Regla sencilla:</b> si la cuota de tu casa está por debajo de la mínima, no la juegues. Si está por encima, decide con la forma, el movimiento y tu criterio. "
+            "La probabilidad parte del precio justo del mercado con un pequeño toque por forma: en el backtest de 2026 nuestros ajustes no mejoraron al mercado.</p>"
+            "</div></details>")
+    herr = papel + mapa_html(puntos).replace("<details class='mapa' open>", "<details class='mapa'>") + como
+    chips = "".join(f'<button data-c="{c}">{c}</button>' for c in ("Todos", "ATP", "Challenger", "WTA", "WTA 125"))
+    plantilla = (RAIZ / "scripts" / "plantilla_chuleta.html").read_text(encoding="utf-8")
+    pagina = (plantilla.replace("__ACT__", f"{hoy:%d/%m a las %H:%M}").replace("__VER__", f"{hoy:%Y%m%d%H%M%S}")
+              .replace("__HERR__", herr).replace("__CHIPS__", chips).replace("__CUERPO__", cuerpo))
+    (RAIZ / "docs" / "index.html").write_text(pagina.replace("__TITULO__", "").replace("__OPCIONES__", opciones(hoy, True)), encoding="utf-8")
     # Copia del día para poder volver a ella (chuleta-AAAA-MM-DD.html)
     (RAIZ / "docs" / f"chuleta-{hoy:%Y-%m-%d}.html").write_text(
-        pagina.replace("{titulo_dia}", f" · {hoy:%d/%m/%Y}").replace("{opciones_dias}", opciones(hoy, False)), encoding="utf-8")
+        pagina.replace("__TITULO__", f" del {hoy:%d/%m}").replace("__OPCIONES__", opciones(hoy, False)), encoding="utf-8")
     return len(filas)
 
 
