@@ -54,5 +54,230 @@
 "alt": 20.0,
 "tz": "Africa/Tunis",
 "ciudad": "Monastir"
+},
+"Blumenau|Brazil": {
+"lat": -26.91944,
+"lon": -49.06611,
+"alt": 20.0,
+"tz": "America/Sao_Paulo",
+"ciudad": "Blumenau"
+},
+"Temuco|Chile": {
+"lat": -38.73628,
+"lon": -72.59738,
+"alt": 104.0,
+"tz": "America/Santiago",
+"ciudad": "Temuco"
+},
+"Itajai 2|Brazil": {
+"lat": -26.90778,
+"lon": -48.66194,
+"alt": 6.0,
+"tz": "America/Sao_Paulo",
+"ciudad": "Itajaí"
+},
+"Florianopolis|Brazil": {
+"lat": -27.59667,
+"lon": -48.54917,
+"alt": 26.0,
+"tz": "America/Sao_Paulo",
+"ciudad": "Florianópolis"
+},
+"Guanzate|Italy": {
+"lat": 45.72758,
+"lon": 9.01984,
+"alt": 342.0,
+"tz": "Europe/Rome",
+"ciudad": "Guanzate"
+},
+"Sion|Switzerland": {
+"lat": 46.22739,
+"lon": 7.35559,
+"alt": 500.0,
+"tz": "Europe/Zurich",
+"ciudad": "Sion"
+},
+"Brest|France": {
+"lat": 48.39029,
+"lon": -4.48628,
+"alt": 49.0,
+"tz": "Europe/Paris",
+"ciudad": "Brest"
+},
+"Chisinau 2|Moldova": {
+"lat": 47.00902,
+"lon": 28.85938,
+"alt": 24.0,
+"tz": "Europe/Chisinau",
+"ciudad": "Chișinău"
+},
+"Taranto|Italy": {
+"lat": 40.46438,
+"lon": 17.24707,
+"alt": 15.0,
+"tz": "Europe/Rome",
+"ciudad": "Taranto"
+},
+"Hersonissos 5|Greece": {
+"lat": 35.30777,
+"lon": 25.37159,
+"alt": 107.0,
+"tz": "Europe/Athens",
+"ciudad": "Hersonissos"
+},
+"Soma Bay|Egypt": {
+"lat": 26.84758,
+"lon": 33.99041,
+"alt": 7.0,
+"tz": "Africa/Cairo",
+"ciudad": "Soma Bay"
+},
+"La Paz 2|Bolivia": {
+"lat": -16.5,
+"lon": -68.15,
+"alt": 3782.0,
+"tz": "America/La_Paz",
+"ciudad": "La Paz"
+},
+"Villa Maria|Argentina": {
+"lat": -32.40751,
+"lon": -63.24016,
+"alt": 202.0,
+"tz": "America/Argentina/Cordoba",
+"ciudad": "Villa María"
+},
+"Costa do Sauipe|Brazil": {
+"lat": -12.6797,
+"lon": -38.10436,
+"alt": 9.0,
+"tz": "America/Bahia",
+"ciudad": "Costa Do Sauipe"
+},
+"Nonthaburi 4|Thailand": {
+"lat": 13.86075,
+"lon": 100.51477,
+"alt": 1.0,
+"tz": "Asia/Bangkok",
+"ciudad": "Nonthaburi"
+},
+"Bengaluru 3|India": {
+"lat": 12.97194,
+"lon": 77.59369,
+"alt": 920.0,
+"tz": "Asia/Kolkata",
+"ciudad": "Bengaluru"
+},
+"Limoges|France": {
+"lat": 45.83362,
+"lon": 1.24759,
+"alt": 309.0,
+"tz": "Europe/Paris",
+"ciudad": "Limoges"
+},
+"Angers|France": {
+"lat": 47.47156,
+"lon": -0.55202,
+"alt": 42.0,
+"tz": "Europe/Paris",
+"ciudad": "Angers"
+},
+"Mallorca|Spain": {
+"lat": 39.6078,
+"lon": 3.01197,
+"alt": 201.0,
+"tz": "Europe/Madrid",
+"ciudad": "Majorca"
+},
+"Valencia|Spain": {
+"lat": 39.47391,
+"lon": -0.37966,
+"alt": 15.0,
+"tz": "Europe/Madrid",
+"ciudad": "Valencia"
+},
+"Australian Open|Australia": {
+"lat": -37.814,
+"lon": 144.96332,
+"alt": 25.0,
+"tz": "Australia/Melbourne",
+"ciudad": "Melbourne"
+},
+"Helsinki|Finland": {
+"lat": 60.16952,
+"lon": 24.93545,
+"alt": 26.0,
+"tz": "Europe/Helsinki",
+"ciudad": "Helsinki"
+},
+"Ankara|Turkey": {
+"lat": 39.91987,
+"lon": 32.85427,
+"alt": 850.0,
+"tz": "Europe/Istanbul",
+"ciudad": "Ankara"
+},
+"Ningbo|China": {
+"lat": 29.87819,
+"lon": 121.54945,
+"alt": 15.0,
+"tz": "Asia/Shanghai",
+"ciudad": "Ningbo"
+},
+"Hersonissos 3|Greece": {
+"lat": 35.30777,
+"lon": 25.37159,
+"alt": 107.0,
+"tz": "Europe/Athens",
+"ciudad": "Hersonissos"
+},
+"Florence|Italy": {
+"lat": 43.77925,
+"lon": 11.24626,
+"alt": 50.0,
+"tz": "Europe/Rome",
+"ciudad": "Florence"
+},
+"Billie Jean King Cup - World Group|World": null,
+"Tokyo|Japan": {
+"lat": 35.6895,
+"lon": 139.69171,
+"alt": 44.0,
+"tz": "Asia/Tokyo",
+"ciudad": "Tokyo"
+},
+"Chennai|India": {
+"lat": 13.08784,
+"lon": 80.27847,
+"alt": 14.0,
+"tz": "Asia/Kolkata",
+"ciudad": "Chennai"
+},
+"Rovereto|Italy": {
+"lat": 45.8904,
+"lon": 11.04053,
+"alt": 204.0,
+"tz": "Europe/Rome",
+"ciudad": "Rovereto"
+},
+"Hong Kong|Hong Kong": {
+"lat": 22.27832,
+"lon": 114.17469,
+"alt": 60.0,
+"tz": "Asia/Hong_Kong",
+"ciudad": "Hong Kong"
+},
+"Guangzhou|China": {
+"lat": 23.11667,
+"lon": 113.25,
+"alt": 15.0,
+"tz": "Asia/Shanghai",
+"ciudad": "Guangzhou"
+},
+"Montreux|Switzerland": {
+"lat": 46.43301,
+"lon": 6.91143,
+"alt": 403.0,
+"tz": "Europe/Zurich",
+"ciudad": "Montreux"
 }
 }
