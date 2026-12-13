@@ -37,6 +37,42 @@ def programados():
         return json.load(r)
 
 
+PROXIMOS = {}
+
+
+def proximos():
+    """Partidos ya programados de los próximos días (cuadros de la semana que viene). Se baja una vez al día."""
+    ruta = RAIZ / "datos" / "proximos.json"
+    try:
+        d = json.loads(ruta.read_text(encoding="utf-8"))
+        if (datetime.now(timezone.utc) - datetime.fromisoformat(d["hora"])).total_seconds() < 20 * 3600 or "APIFY_TOKEN" not in os.environ:
+            return d["jugadores"]
+    except Exception:
+        if "APIFY_TOKEN" not in os.environ:
+            return {}
+    entrada = {"mode": "matches", "dateFrom": "+2", "dateTo": "+8", "tours": TOURS, "matchType": "singles",
+               "status": "scheduled", "includeStatistics": False, "includeOdds": False, "includeH2H": False,
+               "includeRankings": False, "maxItems": 3000}
+    url = (f"https://api.apify.com/v2/acts/crawlplant~flashscore-tennis/run-sync-get-dataset-items"
+           f"?token={os.environ['APIFY_TOKEN']}&format=json&clean=1&timeout=600&maxTotalChargeUsd=0.08")
+    try:
+        req = urllib.request.Request(url, data=json.dumps(entrada).encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=660) as r:
+            datos = json.load(r)
+    except Exception as ex:
+        print("Aviso: no se pudieron bajar los próximos partidos:", ex)
+        return {}
+    jug = {}
+    for x in datos:
+        for k in ("player1", "player2"):
+            pid = (x.get(k) or {}).get("playerId")
+            if pid:
+                jug.setdefault(pid, []).append([x.get("date"), x.get("tournament"), x.get("tour"), x.get("round") or ""])
+    ruta.write_text(json.dumps({"hora": datetime.now(timezone.utc).isoformat(), "jugadores": jug}, ensure_ascii=False), encoding="utf-8")
+    print(f"Próximos partidos: {len(datos)} ({len(jug)} jugadores)")
+    return jug
+
+
 def gasto_mes():
     try:
         url = f"https://api.apify.com/v2/users/me/usage/monthly?token={os.environ['APIFY_TOKEN']}"
@@ -930,6 +966,18 @@ def contexto_html(f, id1, id2):
             if v.get("km", 0) >= 5000 and v["dias"] <= 4:
                 txt += " ⚠️ viaje largo y poco margen"
             lineas.append(txt)
+    for nombre, jid in ((f["A"]["nombre"], id1), (f["B"]["nombre"], id2)):
+        dfn = CX.defiende(AN.ficha(jid), f["torneo"], hoy)
+        if dfn and not dfn["nada"]:
+            lineas.append(f"🏆 {e(nombre)}: hace un año aquí {dfn['txt']}" + (" — defiende muchos puntos" if dfn["campeon"] or dfn["ronda"] in ("Final", "Semi-finals") else ""))
+        elif dfn:
+            lineas.append(f"🏆 {e(nombre)}: no jugó aquí el año pasado (no defiende puntos en este torneo)")
+        for fe_, tor, tour, rd in CX.proximos_de(PROXIMOS, jid, f["torneo"])[:1]:
+            nivel = {"atp": "ATP", "wta": "WTA", "challenger-men": "Challenger", "challenger-women": "WTA 125"}.get(tour, tour)
+            previa = " (previa)" if (rd or "").startswith("Q") or "qualif" in (rd or "").lower() else ""
+            sube = tour in ("atp", "wta") and f["r"].get("tour") in ("challenger-men", "challenger-women")
+            notas.append(f"📅 {e(nombre)} ya está en el cuadro de {e(tor)} ({nivel}{previa}) el {fe_[8:10]}/{fe_[5:7]}"
+                         + (": salta a un torneo de más nivel, puede tener la cabeza allí" if sube else ": ojo a su implicación aquí"))
     pa, pb = CX.perfil_sets(AN.ficha(id1), hoy), CX.perfil_sets(AN.ficha(id2), hoy)
     tabla = ""
     if pa and pb:
@@ -944,6 +992,53 @@ def contexto_html(f, id1, id2):
         return ""
     return ("<div class='ctx'><h4>Contexto del partido</h4>" + "".join(f"<div>{x}</div>" for x in lineas)
             + "".join(f"<div class='ctn'>{x}</div>" for x in notas) + (f"<div class='tw'>{tabla}</div>" if tabla else "") + "</div>")
+
+
+def veredicto(f, mk, pts, rA, rB, id1, id2):
+    """Lo esencial del partido en 3-5 frases cortas."""
+    import contexto as CX
+    e = html.escape
+    A, B = f["A"]["nombre"], f["B"]["nombre"]
+    out = []
+    q = mk.get("justa")
+    if q is not None:
+        fav, pf = (A, q) if q >= 0.5 else (B, 1 - q)
+        txt = f"Las casas ven favorito a <b>{e(fav)}</b> ({pf:.0%})."
+        if mk.get("apertura") and mk.get("ganador"):
+            d = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
+            if abs(d) >= 3:
+                txt += f" El dinero entra a <b>{e(A if d > 0 else B)}</b>: {abs(d):.0f} puntos desde la apertura."
+        out.append(txt)
+    etq = lambda r_: AN.etiqueta_forma(*AN.forma_num(r_)) if AN.forma_num(r_)[1] else None
+    fa, fb = etq(rA), etq(rB)
+    if fa and fb and fa != fb:
+        out.append(f"Forma esta semana: {e(A)} {e(fa)}; {e(B)} {e(fb)}.")
+    ini = f["r"].get("startTime")
+    hoy = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID).date() if ini else datetime.now(MADRID).date()
+    for nombre, jid, r_ in ((A, id1, rA), (B, id2, rB)):
+        p = CX.proximos_de(PROXIMOS, jid, f["torneo"])
+        if p:
+            out.append(f"📅 {e(nombre)} ya tiene partido la semana que viene en {e(p[0][1])}: ojo a su implicación.")
+        if (r_ or {}).get("mto"):
+            out.append(f"🚩 {e(nombre)} pidió atención médica hace poco.")
+    g = CX.geo(f["torneo"], f["r"].get("tournamentCountry"))
+    for nombre, jid in ((A, id1), (B, id2)):
+        v = CX.viaje(AN.ficha(jid), f["torneo"], g, hoy)
+        if v and not v["mismo"] and v.get("km", 0) >= 5000 and v["dias"] <= 4:
+            out.append(f"✈️ {e(nombre)} llega de un viaje largo ({v['km']:,} km) con poco descanso.".replace(",", "."))
+    buenos = [pt for pt in pts if pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media")]
+    en_rango = [pt for pt in buenos if 1.5 <= pt["cuota"] <= 3.5]
+    if en_rango:
+        pt = max(en_rango, key=lambda z: z["x"])
+        cu = f"{pt['cuota']:.2f}".replace(".", ",")
+        out.append(f"💶 Valor: <b>{e(pt['nombre'])} a {cu}</b> en {e(pt['casa'])} ({pt['x']:+.0%} sobre el precio justo).")
+    elif buenos:
+        out.append("💶 Solo hay valor en cuotas fuera de 1,50-3,50: más volatilidad, fuera de la estrategia.")
+    elif mk.get("casas"):
+        out.append("💶 Ninguna de tus casas paga por encima del precio justo en el ganador.")
+    if not out:
+        return ""
+    return "<div class='ver'><h4>En pocas palabras</h4><ul>" + "".join(f"<li>{x}</li>" for x in out) + "</ul></div>"
 
 
 def boton_juego(f, mk, an, id1, id2):
@@ -1210,7 +1305,7 @@ def generar(filas):
                 pt = next((x for x in pts if x["lado"] == lado), None)
                 if pt and pt.get("cuota"):
                     v = pt["x"]
-                    cl = "vb" if v >= 0.02 else "vm" if v >= -0.03 else "vr"
+                    cl = ("vb" if 1.5 <= pt["cuota"] <= 3.5 else "va") if v >= 0.02 else "vm" if v >= -0.03 else "vr"
                     od = f"<span class='od {cl}'><b>{nf(pt['cuota'])}</b><i>{e(pt['casa'] or '')}</i></span>"
                 else:
                     od = "<span class='od vn'><b>–</b><i>sin cuota</i></span>"
@@ -1218,6 +1313,11 @@ def generar(filas):
                         f"<span class='pr'>{pr}</span>{od}</span>")
             marcas = ("<span class='mk3'>" + ("<i class='bell' title='Cumple una estrategia'>🔔</i>" if al else "")
                       + ("<i title='Alerta física'>🚩</i>" if alerta else "") + "</span>")
+            try:
+                ver = veredicto(f, mk, pts, rA, rB, id1, id2)
+            except Exception as ex:
+                print("Aviso veredicto:", ex)
+                ver = ""
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
             hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
@@ -1225,7 +1325,7 @@ def generar(filas):
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
                 f"</summary><div class='det'>"
                 f"<nav class='tb'><button class='on' data-p='a'>Apostar</button><button data-p='f'>Forma</button><button data-p='c'>Contexto</button><button data-p='m'>Más datos</button></nav>"
-                f"<div class='pn' data-p='a'>{alr}{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 21:07.</p>'}"
+                f"<div class='pn' data-p='a'>{ver}{alr}{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 21:07.</p>'}"
                 f"<div class='acc'>{bj}</div></div>"
                 f"<div class='pn' data-p='f' hidden>{visual}{avisos}{semana}</div>"
                 f"<div class='pn' data-p='c' hidden>{ctx or '<p class=vacio>Sin datos de contexto para este partido.</p>'}</div>"
@@ -1285,6 +1385,11 @@ def main():
         LINEAS = lineas_mercado()
     except Exception as ex:
         print("No se pudieron obtener las líneas del mercado:", ex)
+    global PROXIMOS
+    try:
+        PROXIMOS = proximos()
+    except Exception as ex:
+        print("Aviso próximos:", ex)
     n = generar(analizar(partidos, idx, sr))
     print(f"Chuleta generada con {n} partidos.")
 

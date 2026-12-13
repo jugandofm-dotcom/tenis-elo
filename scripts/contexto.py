@@ -163,3 +163,33 @@ def perfil_sets(ficha, hoy, dias=365):
     if not n:
         return None
     return {"n": n, "tb": (tb_g, tb_j), "dec": (dec_g, dec_j), "s1g": (s1g_g, s1g), "s1p": (s1p_g, s1p), "tres": (tres, n)}
+
+
+RONDA_ES = {"Q1": "1ª ronda de la previa", "Q2": "2ª ronda de la previa", "Q3": "última ronda de la previa",
+            "1/64-finals": "1ª ronda", "1/32-finals": "1ª ronda", "1/16-finals": "1ª ronda o 2ª", "1/8-finals": "octavos",
+            "Quarter-finals": "cuartos", "Semi-finals": "semifinales", "Final": "final"}
+
+
+def defiende(ficha, torneo, hoy):
+    """Lo que hizo el jugador en este mismo torneo hace un año (lo que defiende esta semana)."""
+    if not ficha:
+        return None
+    c = ciudad(torneo)
+    ps = [p for p in ficha["partidos"] if ciudad(p[1]) == c and 330 <= (hoy - date.fromisoformat(p[0])).days <= 400]
+    if not ps:
+        return {"nada": True}
+    ult = ps[0]  # el último partido que jugó allí
+    r = ult[5] or ""
+    if ult[10] and r == "Final":
+        txt = "fue campeón"
+    elif not ult[10]:
+        txt = f"perdió en {RONDA_ES.get(r, r or 'una ronda sin dato')}"
+    else:
+        txt = f"llegó hasta {RONDA_ES.get(r, r or 'una ronda sin dato')}"
+    return {"nada": False, "txt": txt, "ronda": r, "campeon": bool(ult[10] and r == "Final"), "partidos": len(ps)}
+
+
+def proximos_de(prox, jid, torneo_actual):
+    """Partidos ya programados del jugador en OTRO torneo en los próximos días."""
+    c = ciudad(torneo_actual)
+    return [x for x in (prox or {}).get(jid, []) if ciudad(x[1]) != c]

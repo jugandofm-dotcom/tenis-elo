@@ -75,7 +75,9 @@ summary .h{font:600 17px var(--num);color:var(--sub)}
 .od{display:flex;flex-direction:column;align-items:flex-end;line-height:1;border-radius:8px;padding:3px 7px}
 .od b{font:700 19px/1 var(--num)}
 .od i{font-style:normal;font-size:10.5px;color:var(--sub);margin-top:2px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.od.vb{background:var(--ok2)}.od.vb b{color:var(--ok)}
+.od.vb{background:var(--ok2)}.od.vb b{color:var(--ok)}.od.va{background:var(--mid2)}.od.va b{color:var(--mid)}
+.ver{background:var(--court2);border-radius:12px;padding:10px 12px;margin-bottom:10px}.ver h4{margin:0 0 4px;font-size:15px}.ver ul{margin:0;padding-left:18px;font-size:14.5px;line-height:1.55}.ver li{margin:3px 0}
+.lst h5{margin:0;padding:10px 12px 4px;font-size:13px;color:var(--mid);background:#fffaf0}
 .od.vr b{color:#9aa4b2}.od.vn b{color:#b9c1cc}
 .mk3{display:flex;flex-direction:column;gap:2px;font-style:normal;min-width:18px;text-align:center}
 .mk3 i{font-style:normal;font-size:15px}
@@ -156,7 +158,7 @@ details.mas>summary{cursor:pointer;font-weight:600;color:var(--court)}
 <div class="bar"><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo">
 <select id="dia" aria-label="Ver la chuleta de otro día">__OPCIONES__</select></div>
 <div class="chips">__CHIPS__<span class="sep"></span><button class="f" data-f="v">Con valor</button><button class="e" data-f="e">🔔 Estrategias</button></div></div>
-<div class="hoy"><div><b id="kN">0</b><span>partidos</span></div><button class="v" data-l="lv" aria-expanded="false"><b id="kV">0</b><span>apuestas con valor en tus casas</span><em>Ver cuáles</em></button><button data-l="le" aria-expanded="false"><b id="kE">0</b><span>apuestas cumplen estrategia</span><em>Ver cuáles</em></button></div>
+<div class="hoy"><div><b id="kN">0</b><span>partidos</span></div><button class="v" data-l="lv" aria-expanded="false"><b id="kV">0</b><span>con valor y cuota 1,50-3,50</span><em>Ver cuáles</em></button><button data-l="le" aria-expanded="false"><b id="kE">0</b><span>apuestas cumplen estrategia</span><em>Ver cuáles</em></button></div>
 <div class="lst" id="lv" hidden></div><div class="lst" id="le" hidden></div>
 <div class="tools">__HERR__</div>
 <div class="cnt" id="cnt"></div>
@@ -202,8 +204,11 @@ function construye(){const lv=[],le=[];
      casa:td[2].querySelector('small')?.textContent||'',vl:td[3].textContent.trim(),mt:nm+' · '+h+' · '+tor})});
   d.querySelectorAll('.alr>div').forEach(a=>le.push({id:d.id,html:a.innerHTML,mt:nm+' · '+h+' · '+tor}))});
  const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
- document.getElementById('lv').innerHTML=lv.length?lv.map(x=>`<a href="#${x.id}" onclick="abrir('${x.id}','a');return false"><span class="ap">${esc(x.mer)}: ${esc(x.ap)}</span><span class="cu">${esc(x.cu)}</span><span class="mt">${esc(x.mt)}</span><span class="vl">${esc(x.vl)} en ${esc(x.casa)}</span></a>`).join('')
-  :'<p class="vacio">Ahora mismo ninguna de tus casas paga por encima de la cuota mínima. Las cuotas se actualizan a las 21:07 y 21:37.</p>';
+ const it=x=>`<a href="#${x.id}" onclick="abrir('${x.id}','a');return false"><span class="ap">${esc(x.mer)}: ${esc(x.ap)}</span><span class="cu">${esc(x.cu)}</span><span class="mt">${esc(x.mt)}</span><span class="vl">${esc(x.vl)} en ${esc(x.casa)}</span></a>`;
+ const num=c=>parseFloat(String(c).replace(',','.'));const dentro=lv.filter(x=>num(x.cu)>=1.5&&num(x.cu)<=3.5),fuera=lv.filter(x=>!(num(x.cu)>=1.5&&num(x.cu)<=3.5));
+ document.getElementById('lv').innerHTML=(dentro.length?dentro.map(it).join(''):'<p class="vacio">Ninguna apuesta con valor en cuotas de 1,50 a 3,50 ahora mismo. Las cuotas se actualizan a las 21:07 y 21:37.</p>')
+  +(fuera.length?`<h5>Con valor pero cuota muy alta o muy baja: más volatilidad, fuera de la estrategia</h5>`+fuera.map(it).join(''):'');
+ lv.length=dentro.length;
  document.getElementById('le').innerHTML=le.length?le.map(x=>`<a href="#${x.id}" onclick="abrir('${x.id}','a');return false"><span class="ap">${x.html}</span><span></span><span class="mt">${esc(x.mt)}</span></a>`).join('')
   :'<p class="vacio">Ningún partido cumple ahora una estrategia del cuaderno.</p>';
  document.getElementById('kV').textContent=lv.length;document.getElementById('kE').textContent=le.length}
