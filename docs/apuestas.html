@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mis apuestas</title>
+<style>
+:root{--ink:#1b1b1b;--mute:#6b6b6b;--line:#e3e1da;--bg:#f6f5f1;--ok:#1e7b45;--ko:#b3432b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:980px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:0 0 8px;color:#1f4d3a}
+.top a{color:#1f4d3a;font-size:14px;margin-right:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.kpi{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fbfaf7}
+.kpi span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:700}
+.kpi b{font-size:20px}
+.pos{color:var(--ok)}.neg{color:var(--ko)}.mute{color:var(--mute)}
+label{display:block;font-size:12px;color:var(--mute);font-weight:700;margin:8px 0 3px;text-transform:uppercase;letter-spacing:.03em}
+select,input,textarea{width:100%;font:inherit;padding:8px 9px;border:1px solid #cfccc3;border-radius:8px;background:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+button{font:inherit;border:0;border-radius:8px;padding:9px 14px;background:#1f4d3a;color:#fff;cursor:pointer}
+button.sec{background:#fff;color:#1f4d3a;border:1px solid #1f4d3a}button.mini{padding:3px 8px;font-size:12.5px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}
+td,th{padding:6px 7px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}th{font-size:12px;color:var(--mute)}
+.chip{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;background:#eee}
+.chip.W{background:#dcefdc;color:var(--ok)}.chip.L{background:#f6dcd6;color:var(--ko)}.chip.P{background:#eee}
+.val{font-weight:700;padding:6px 10px;border-radius:8px;margin-top:8px;display:inline-block}
+.tabs button{background:#fff;color:#1f4d3a;border:1px solid var(--line);margin:0 4px 6px 0;padding:5px 10px;font-size:13px}
+.tabs button.on{background:#1f4d3a;color:#fff}
+.nota{font-size:12.5px;color:var(--mute);margin-top:6px}
+@media(max-width:560px){.g3{grid-template-columns:1fr 1fr}}
+</style></head><body><div class="w">
+<div class="top"><a href="index.html">← Chuleta</a><a href="jugadores.html">Fichas</a></div>
+<h1>📒 Mis apuestas</h1>
+<div class="mute" style="font-size:13.5px">Apunta lo que juegas. Al día siguiente verás si ganaste y tu <b>CLV</b>: cuánto mejor fue tu cuota que el precio justo al cierre. El CLV dice en pocas semanas si tus decisiones son buenas; el beneficio necesita meses.</div>
+
+<div id="form"></div>
+<div class="card"><h2>Resumen</h2><div class="kpis" id="kpis"></div>
+ <div class="nota">Unidad = <input id="ueur" type="number" step="0.5" min="0.5" style="width:70px;display:inline-block;padding:3px 6px"> €. Datos guardados solo en este dispositivo.</div></div>
+<div class="card"><h2>¿Dónde aciertas?</h2><div class="tabs" id="tabs"></div><div class="tw" id="desg"></div>
+ <div class="nota">Mira sobre todo el CLV con 20 o más apuestas: si es positivo de forma sostenida en un grupo, ahí tu criterio aporta.</div></div>
+<div class="card"><h2>Historial</h2><div class="tw" id="lista"></div></div>
+<div class="card"><h2>Copia de seguridad</h2>
+ <div class="nota">Tus apuestas viven en este dispositivo (la app y el navegador guardan cada uno las suyas). Copia el texto para guardarlo o pásalo a otro dispositivo.</div>
+ <div style="margin-top:8px"><button class="sec" onclick="exportar()">Copiar mis apuestas</button> <button class="sec" onclick="importar()">Pegar copia…</button></div>
+ <textarea id="bk" rows="3" style="margin-top:8px;display:none"></textarea><button id="bkok" style="display:none;margin-top:6px" onclick="anadir()">Añadir esta copia</button></div>
+</div>
+<script>
+const K='misApuestas',KU='unidadEur';
+const CASAS=['bet365','Betfair','Betway','Codere','Sportium','Versus','Winamax','Solcasino'];
+const load=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}};
+const save=l=>{try{localStorage.setItem(K,JSON.stringify(l))}catch(e){aviso('No se pudo guardar en este dispositivo')}};
+const U=()=>{let v=2;try{v=parseFloat(localStorage.getItem(KU))||2}catch(e){}return v};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n2=x=>x==null||isNaN(x)?'–':x.toFixed(2).replace('.',',');
+const pc=(x,d=1)=>x==null||isNaN(x)?'–':(x>0?'+':'')+(x*100).toFixed(d).replace('.',',')+'%';
+let CIERRES={};
+/* ---------- formulario ---------- */
+function deco(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);const u=new Uint8Array([...b].map(c=>c.charCodeAt(0)));return JSON.parse(new TextDecoder().decode(u))}
+let P=null;
+function mercados(p){const A=p.a[1],B=p.b[1],L=[];
+ L.push({k:'g0',t:'Ganador',lab:'Gana '+A,jid:p.a[0],cu:c=>(p.gan[c]||[])[0],pj:p.pj});
+ L.push({k:'g1',t:'Ganador',lab:'Gana '+B,jid:p.b[0],cu:c=>(p.gan[c]||[])[1],pj:p.pj==null?null:1-p.pj});
+ L.push({k:'s0',t:'1er set',lab:A+' gana el 1er set',jid:p.a[0],cu:c=>(p.s1[c]||[])[0]});
+ L.push({k:'s1',t:'1er set',lab:B+' gana el 1er set',jid:p.b[0],cu:c=>(p.s1[c]||[])[1]});
+ L.push({k:'u25',t:'Sets',lab:'Menos de 2,5 sets (acaba 2-0)',sel:'under',cu:c=>(p.s25[c]||[])[1]});
+ L.push({k:'o25',t:'Sets',lab:'Más de 2,5 sets (va a 3)',sel:'over',cu:c=>(p.s25[c]||[])[0]});
+ if(p.hcp){const l=p.hcp[0],f=x=>(x>0?'+':'')+String(x).replace('.',',');
+  L.push({k:'h0',t:'Hándicap juegos',lab:A+' '+f(l),jid:p.a[0],lin:l,cu:()=>p.hcp[1]});
+  L.push({k:'h1',t:'Hándicap juegos',lab:B+' '+f(-l),jid:p.b[0],lin:-l,cu:()=>p.hcp[2]});}
+ if(p.tot){const l=p.tot[0];
+  L.push({k:'to',t:'Total juegos',lab:'Más de '+String(l).replace('.',',')+' juegos',sel:'over',lin:l,cu:()=>p.tot[1]});
+  L.push({k:'tu',t:'Total juegos',lab:'Menos de '+String(l).replace('.',',')+' juegos',sel:'under',lin:l,cu:()=>p.tot[2]});}
+ L.push({k:'otra',t:'Otra',lab:'Otra apuesta (resultado a mano)'});return L}
+function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML='';return}
+ const M=mercados(P);
+ f.innerHTML=`<div class="card"><h2>🎯 Nueva apuesta</h2><div><b>${esc(P.a[1])}</b> vs <b>${esc(P.b[1])}</b> <span class="mute">· ${esc(P.hora)} · ${esc(P.c)} ${esc(P.t)} · ${esc(P.s)}</span></div>
+ <label>Apuesta</label><select id="fm">${M.map(m=>`<option value="${m.k}">${esc(m.t)} · ${esc(m.lab)}</option>`).join('')}</select>
+ <div id="fotra" style="display:none"><label>Describe la apuesta</label><input id="fdesc" placeholder="Ej.: Alcaraz gana 2-1"></div>
+ <div class="g3"><div><label>Casa</label><select id="fc">${CASAS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+ <div><label>Cuota</label><input id="fo" type="number" step="0.01" min="1.01" inputmode="decimal"></div>
+ <div><label>Unidades</label><input id="fs" type="number" step="0.5" min="0.5" value="1" inputmode="decimal"></div></div>
+ <div class="g2"><div><label>Confianza</label><select id="fk"><option value="1">★ Baja</option><option value="2" selected>★★ Media</option><option value="3">★★★ Alta</option></select></div>
+ <div><label>Nota (opcional)</label><input id="fn" placeholder="Por qué la juegas"></div></div>
+ <div id="fv"></div>
+ <div style="margin-top:10px"><button onclick="guardar()">Guardar apuesta</button> <button class="sec" onclick="cancelar()">Cancelar</button></div>
+ <div class="nota">La cuota se rellena con la de tu casa en la chuleta (si la tenemos). Pon la cuota con la que apuestas de verdad.</div></div>`;
+ const upd=(rellena)=>{const m=M.find(x=>x.k===fm.value);fotra.style.display=m.k==='otra'?'':'none';
+  if(rellena){const c=m.cu?m.cu(fc.value):null;fo.value=c||''}
+  let h='';if(m.pj!=null&&fo.value){const v=m.pj*parseFloat(fo.value)-1;h=`<span class="val" style="background:${v>=.02?'#dcefdc':v>-.03?'#f6efd6':'#f6dcd6'}">Frente al precio justo (${n2(1/m.pj)}): ${pc(v)}</span>`}
+  fv.innerHTML=h};
+ fc.onchange=()=>upd(true);fo.oninput=()=>upd(false);
+ // casa con mejor cuota por defecto para el mercado elegido
+ const mejor=()=>{const m=M.find(x=>x.k===fm.value);if(!m.cu)return;let b=null,bc=null;for(const c of CASAS){const o=m.cu(c);if(o&&(!b||o>b)){b=o;bc=c}}if(bc)fc.value=bc};
+ fm.addEventListener('change',()=>{mejor();upd(true)});mejor();upd(true);
+ f.scrollIntoView()}
+function guardar(){const M=mercados(P),m=M.find(x=>x.k===fm.value),o=parseFloat(String(fo.value).replace(',','.'));
+ if(!(o>1)){aviso('Pon la cuota');return}
+ const lab=m.k==='otra'?(fdesc.value.trim()||'Otra apuesta'):m.lab;
+ const b={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),creado:new Date().toISOString(),mid:P.mid,ini:P.ini,hora:P.hora,t:P.t,c:P.c,s:P.s,a:P.a,b:P.b,
+  tipo:m.t,k:m.k,jid:m.jid||null,sel:m.sel||null,lin:m.lin??null,lab,casa:fc.value,cuota:o,stake:parseFloat(fs.value)||1,conf:+fk.value,nota:fn.value.trim(),pj:m.pj??null,manual:null};
+ const l=load();l.push(b);save(l);P=null;history.replaceState(null,'',location.pathname);pintaForm();pinta();aviso('Apuesta guardada');scrollTo(0,0)}
+function cancelar(){P=null;history.replaceState(null,'',location.pathname);pintaForm()}
+/* ---------- resultados ---------- */
+function sets(r){return (r||'').split(' ').map(x=>x.match(/^(\d+)-(\d+)/)).filter(Boolean).map(m=>[+m[1],+m[2]])}
+function evalua(b){ // devuelve {res:'W'|'L'|'P'|null, clv}
+ if(b.manual)return {res:b.manual,clv:null};
+ const x=CIERRES[b.mid];if(!x)return {res:null,clv:null};
+ if(x.e==='walkover')return {res:'P',clv:null,nota:'no se jugó'};
+ const S=sets(x.r);if(!S.length)return {res:null,clv:null};
+ const gw=S.reduce((a,s)=>a+s[0],0),gp=S.reduce((a,s)=>a+s[1],0),soy=b.jid===x.g;
+ let res=null,clv=null;
+ if(b.k==='g0'||b.k==='g1'){res=soy?'W':'L';const[c1,c2]=x.c;if(c1&&c2){const q=(1/c1)/(1/c1+1/c2);clv=b.cuota*(soy?q:1-q)-1}}
+ else if(b.k==='s0'||b.k==='s1'){const ganaSet1Ganador=S[0][0]>S[0][1];res=(ganaSet1Ganador===soy)?'W':'L';
+  if(x.s1&&x.s1[x.g]&&x.s1[x.p]){const o=x.s1[b.jid],ot=x.s1[b.jid===x.g?x.p:x.g];clv=b.cuota*((1/o)/(1/o+1/ot))-1}}
+ else if(b.k==='u25'||b.k==='o25'){const dos=S.length===2;res=(b.sel==='under')===dos?'W':'L';
+  if(x.s25&&x.s25.over&&x.s25.under){const o=x.s25[b.sel],ot=x.s25[b.sel==='under'?'over':'under'];clv=b.cuota*((1/o)/(1/o+1/ot))-1}}
+ else if(b.k==='h0'||b.k==='h1'){const mio=soy?gw:gp,otro=soy?gp:gw,v=mio-otro+b.lin;res=v>0?'W':v<0?'L':'P'}
+ else if(b.k==='to'||b.k==='tu'){const t=gw+gp;res=t===b.lin?'P':((t>b.lin)===(b.sel==='over')?'W':'L')}
+ if(x.e==='retirada'&&res)return {res:null,clv,nota:'retirada: márcala tú según tu casa'};
+ return {res,clv}}
+function ben(b,res){return res==='W'?(b.cuota-1)*b.stake:res==='L'?-b.stake:0}
+/* ---------- pintar ---------- */
+let AGR='tipo';
+const GRUPOS={tipo:['Mercado',b=>b.tipo],c:['Circuito',b=>b.c],cuota:['Cuota',b=>b.cuota<1.5?'menos de 1,50':b.cuota<2?'1,50-2,00':b.cuota<3?'2,00-3,00':'3,00 o más'],
+ conf:['Confianza',b=>'★'.repeat(b.conf)],s:['Superficie',b=>b.s],casa:['Casa',b=>b.casa]};
+function pinta(){const l=load(),u=U();ueur.value=u;
+ const ev=l.map(b=>({b,...evalua(b)}));const res=ev.filter(e=>e.res);const sumS=res.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0);
+ const bn=res.reduce((a,e)=>a+ben(e.b,e.res),0);const cl=ev.filter(e=>e.clv!=null);const clv=cl.length?cl.reduce((a,e)=>a+e.clv,0)/cl.length:null;
+ const ac=res.filter(e=>e.res==='W').length,fa=res.filter(e=>e.res==='L').length;
+ kpis.innerHTML=[['Apuestas',`${l.length}`,`${l.length-res.length} pendientes`],['Aciertos',`${ac}-${fa}`,res.length?pc(ac/Math.max(1,ac+fa),0)+' acierto':''],
+  ['Beneficio',`<span class="${bn>=0?'pos':'neg'}">${(bn>=0?'+':'')+(bn*u).toFixed(2).replace('.',',')} €</span>`,`${(bn>=0?'+':'')+bn.toFixed(2).replace('.',',')} u`],
+  ['Yield',`<span class="${bn>=0?'pos':'neg'}">${sumS?pc(bn/sumS):'–'}</span>`,''],
+  ['CLV medio',`<span class="${clv>0?'pos':clv<0?'neg':''}">${pc(clv)}</span>`,`${cl.length} con cierre`]]
+  .map(([t,v,s])=>`<div class="kpi"><span>${t}</span><b>${v}</b><div class="mute" style="font-size:12px">${s}</div></div>`).join('');
+ tabs.innerHTML=Object.entries(GRUPOS).map(([k,[n]])=>`<button class="${k===AGR?'on':''}" onclick="AGR='${k}';pinta()">${n}</button>`).join('');
+ const gr={};for(const e of ev){const k=GRUPOS[AGR][1](e.b)||'–';(gr[k]=gr[k]||[]).push(e)}
+ desg.innerHTML=`<table><tr><th>${GRUPOS[AGR][0]}</th><th>Apuestas</th><th>Resueltas</th><th>Beneficio</th><th>Yield</th><th>CLV medio</th></tr>`+
+  Object.entries(gr).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>{const R=L.filter(e=>e.res),S=R.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0),B=R.reduce((a,e)=>a+ben(e.b,e.res),0),C=L.filter(e=>e.clv!=null);
+   const c=C.length?C.reduce((a,e)=>a+e.clv,0)/C.length:null;
+   return `<tr><td><b>${esc(k)}</b></td><td>${L.length}</td><td>${R.length}</td><td class="${B>=0?'pos':'neg'}">${(B>=0?'+':'')+(B*u).toFixed(2).replace('.',',')} €</td><td>${S?pc(B/S):'–'}</td><td class="${c>0?'pos':c<0?'neg':''}">${pc(c)}${C.length?` <span class="mute">(${C.length})</span>`:''}</td></tr>`}).join('')+'</table>';
+ lista.innerHTML=l.length?`<table><tr><th>Día</th><th>Apuesta</th><th>Resultado</th><th></th></tr>`+
+  ev.slice().sort((a,b)=>(b.b.ini||b.b.creado).localeCompare(a.b.ini||a.b.creado)).map(e=>{const b=e.b,d=new Date(b.ini||b.creado);
+   const r=e.res?`<span class="chip ${e.res}">${e.res==='W'?'✅ ganada':e.res==='L'?'❌ perdida':'○ nula'}</span>`:`<span class="chip">${esc(e.nota||'pendiente')}</span>`;
+   return `<tr><td>${d.getDate()}/${d.getMonth()+1}</td><td style="white-space:normal"><b>${esc(b.lab)}</b> @ <b>${n2(b.cuota)}</b> <span class="mute">(${esc(b.casa)}, ${String(b.stake).replace('.',',')} u)</span><br><span class="mute" style="font-size:12px">${esc(b.a[1])} vs ${esc(b.b[1])} · ${esc(b.c)} · ${'★'.repeat(b.conf)}${b.nota?' · '+esc(b.nota):''}</span></td>
+   <td>${r} <span class="${e.clv>0?'pos':e.clv<0?'neg':''}" style="font-size:12px">${e.clv!=null?'CLV '+pc(e.clv):''}</span><br>
+   <button class="mini sec" onclick="manual('${b.id}','W')">✔</button> <button class="mini sec" onclick="manual('${b.id}','L')">✖</button> <button class="mini sec" onclick="manual('${b.id}','P')">○</button>${b.manual?` <button class="mini sec" onclick="manual('${b.id}',null)">auto</button>`:''}</td>
+   <td><button class="mini sec" onclick="borrar('${b.id}')">🗑</button></td></tr>`}).join('')+'</table>'
+  :'<div class="mute">Aún no has apuntado ninguna. Usa el botón 🎯 La juego en un partido de la chuleta.</div>'}
+function manual(id,v){const l=load();const b=l.find(x=>x.id===id);if(b){b.manual=v;save(l);pinta()}}
+let BORRAR=null;
+function borrar(id){if(BORRAR!==id){BORRAR=id;aviso('Pulsa otra vez la papelera para borrarla');return}BORRAR=null;save(load().filter(x=>x.id!==id));pinta()}
+function aviso(t){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:9;max-width:90%';document.body.appendChild(d)}
+ d.textContent=t;d.style.display='';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',3000)}
+function exportar(){const t=JSON.stringify(load());bk.style.display='';bk.value=t;bkok.style.display='none';
+ try{if(window.AndroidBridge&&AndroidBridge.copy){AndroidBridge.copy(t)}else{navigator.clipboard.writeText(t)}aviso('Copiado. Guárdalo en una nota o mándatelo.')}catch(e){bk.select()}}
+function importar(){bk.style.display='';bk.value='';bk.placeholder='Pega aquí la copia y pulsa Añadir';bkok.style.display='';bk.focus()}
+function anadir(){try{const n=JSON.parse(bk.value);if(!Array.isArray(n))throw 0;
+ const l=load(),ids=new Set(l.map(x=>x.id));let k=0;for(const b of n)if(b.id&&!ids.has(b.id)){l.push(b);k++}save(l);aviso(k+' apuestas añadidas');bk.style.display='none';bkok.style.display='none';pinta()}catch(e){aviso('El texto no es una copia válida')}}
+ueur.onchange=()=>{try{localStorage.setItem(KU,ueur.value)}catch(e){}pinta()};
+function leeHash(){const m=location.hash.match(/add=([A-Za-z0-9_-]+)/);if(m){try{P=deco(m[1]);P.gan=P.gan||{};P.s1=P.s1||{};P.s25=P.s25||{}}catch(e){P=null}}pintaForm()}
+window.addEventListener('hashchange',leeHash);leeHash();pinta();
+fetch('datos/cierres.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{CIERRES=j;pinta()}).catch(()=>{});
+</script></body></html>

@@ -54,6 +54,9 @@ def compactar_lineas(r):
         g.setdefault((x["market"], x.get("lineType") or "", x.get("line"), x["selection"]), []).append(x["odds"])
     med = lambda v: sum(v) / len(v)
     out = {}
+    od = r.get("odds") or {}
+    if od.get("player1OpeningAverage") and od.get("player2OpeningAverage"):
+        out["apertura"] = [od["player1OpeningAverage"], od["player2OpeningAverage"]]
     a, b = g.get(("HOME_AWAY", "", None, "player1")), g.get(("HOME_AWAY", "", None, "player2"))
     if a and b:
         out["ganador"] = [round(med(a), 3), round(med(b), 3), min(len(a), len(b))]
@@ -512,6 +515,20 @@ def cabecera_visual(A, B, id1, id2, pA, mk, rA, rB):
                      f"<div class='r'><span>{e(A)}</span><span style='background:{colA}' title='{e(cA)}'>{vA:+.0%}</span></div>"
                      f"<div class='r'><span>{e(B)}</span><span style='background:{colB}' title='{e(cB)}'>{vB:+.0%}</span></div></div>"
                      f"<span class='op'>+</span>")
+        if mk.get("apertura"):
+            def mov(o0, o1):
+                d = (1 / o1 - 1 / o0) * 100
+                fl = "▼" if d >= 1 else "▲" if d <= -1 else "="
+                col = "#1e7b45" if d >= 1 else "#a8382a" if d <= -1 else "#777"
+                return f"{nf(o0)} → {nf(o1)} <b style='color:{col}'>{fl}</b>"
+            ga, gb = mk["ganador"][0], mk["ganador"][1]
+            ap = mk["apertura"]
+            dA = (1 / ga - 1 / ap[0]) * 100
+            quien = A if dA > 0 else B
+            frase = ("sin cambios" if abs(dA) < 1 else f"el mercado se mueve hacia {e(quien)} ({abs(dA):.0f} pts)")
+            cajas.append(f"<div class='bx mv'><h5>Movimiento (apertura → ahora)</h5><div class='r'><span>{e(A)}</span><span>{mov(ap[0], ga)}</span></div>"
+                         f"<div class='r'><span>{e(B)}</span><span>{mov(ap[1], gb)}</span></div><div style='font-size:11.5px;opacity:.85'>{frase}</div></div>"
+                         f"<span class='op'>+</span>")
         pts = [dict(nombre=A, x=vA, y=fa, n=na, col=colA, cat=cA, casa=kA, cuota=oA, prob=pA, lado=0),
                dict(nombre=B, x=vB, y=fb, n=nb, col=colB, cat=cB, casa=kB, cuota=oB, prob=pB, lado=1)]
     else:
@@ -817,6 +834,53 @@ def resumen_papel():
             f"{''.join(tabla)}</table></div></details>")
 
 
+def boton_juego(f, mk, an, id1, id2):
+    """Enlace a Mis apuestas con los datos del partido ya rellenos (cuotas de tus casas en cada mercado)."""
+    import base64
+    mis = lambda d: {MIS_CASAS[k]: v for k, v in (d or {}).items() if k in MIS_CASAS}
+    ini = f["r"].get("startTime") or ""
+    datos = {"mid": f["r"].get("matchId"), "ini": ini, "hora": f["hora"], "t": f["torneo"], "c": f["circ"],
+             "s": f.get("sup_txt") or f["sup"], "a": [id1, f["A"]["nombre"]], "b": [id2, f["B"]["nombre"]],
+             "pj": round(an["final"], 4) if an else None, "gan": mis(mk.get("casas")), "s1": mis(mk.get("set1")),
+             "s25": mis(mk.get("sets25")), "hcp": mk.get("hcp"), "tot": mk.get("total"), "ap": mk.get("apertura")}
+    cod = base64.urlsafe_b64encode(json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
+    return f"<a class='bt jg' href='apuestas.html#add={cod}'>🎯 La juego</a>"
+
+
+def escribir_cierres():
+    """docs/datos/cierres.json: resultado y cuotas medias de cierre de los últimos 60 días, para Mis apuestas."""
+    import gzip
+    desde = (datetime.now(MADRID) - timedelta(days=60)).strftime("%Y-%m-%d")
+    out = {}
+    for fn in sorted((RAIZ / "datos" / "partidos").glob("*.csv")):
+        if fn.stem < desde[:7]:
+            continue
+        for r in csv.DictReader(open(fn, encoding="utf-8")):
+            if r["fecha"] < desde:
+                continue
+            fl = lambda x: float(x) if x not in ("", None) else None
+            out[r["match_id"]] = {"g": r["ganador_id"], "p": r["perdedor_id"], "e": r["estado"], "r": r["resultado"],
+                                  "c": [fl(r["cuota_cierre_ganador"]), fl(r["cuota_cierre_perdedor"])]}
+    for fn in sorted((RAIZ / "datos" / "cuotas").glob("*_GB.csv.gz")):
+        if fn.name[:7] < desde[:7]:
+            continue
+        with gzip.open(fn, "rt", encoding="utf-8") as fh:
+            for x in csv.DictReader(fh):
+                m = out.get(x["match_id"])
+                if not m or not x["media_cierre"]:
+                    continue
+                o = float(x["media_cierre"])
+                if x["mercado"] == "HOME_AWAY" and x["ambito"] == "FIRST_SET":
+                    jid = m["g"] if x["seleccion"] == x["ganador"] else m["p"]
+                    m.setdefault("s1", {})[jid] = o
+                elif x["mercado"] == "OVER_UNDER" and x["ambito"] == "FULL_TIME" and x["tipo_linea"] == "SETS" and x["linea"] == "2.5":
+                    m.setdefault("s25", {})[x["seleccion"]] = o
+    d = RAIZ / "docs" / "datos"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "cierres.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Cierres para Mis apuestas: {len(out)} partidos")
+
+
 def lectura_html(an, rA, rB, rf, mk, vel, sup, frase_yield=""):
     try:
         ps = AN.lectura(an, rA, rB, rf, mk, vel, sup)
@@ -979,6 +1043,12 @@ def generar(filas):
             det.append(tot + "</div>")
             enlace = (f"<a class='bt' href='jugadores.html#{e(id1)},{e(id2)}|{quote(f.get('sup_txt') or f['sup'])}|{quote(f['torneo'])}|"
                       f"{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>Ver fichas y comparar →</a>")
+            try:
+                bj = boton_juego(f, mk, an, id1, id2)
+                enlace = bj + enlace
+            except Exception as ex:
+                print("Aviso botón juego:", ex)
+                bj = ""
             avisos = "".join(f"<div class='av'>⚠ {e(a)}</div>" for a in f["avisos"])
             texto = e(" ".join([f["A"]["nombre"], f["B"]["nombre"], f["torneo"], f["circ"]]).lower())
             try:
@@ -993,6 +1063,8 @@ def generar(filas):
             except Exception as ex:
                 print("Aviso cabecera visual:", ex)
                 visual, pts, semana = "", [], ""
+            if bj:
+                visual += f"<div style='margin:-2px 0 10px'>{bj}</div>"
             try:
                 al = estrategias_partido(f, mk, pts, id1, id2)
             except Exception as ex:
@@ -1019,6 +1091,10 @@ def generar(filas):
                 f"</summary><div class='det'>{visual}{semana}{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}{avisos}{texto_analisis(an)}<div class='cjs'>{''.join(det)}</div>"
                 f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}{enlace}</div></details>")
         partes.append("</section>")
+    try:
+        escribir_cierres()
+    except Exception as ex:
+        print("Aviso cierres:", ex)
     try:
         escribir_alertas(alertas)
     except Exception as ex:
@@ -1059,7 +1135,7 @@ a.bt{{display:inline-block;margin-top:8px;background:#1f4d3a;color:#fff;padding:
 .bx h5{{margin:0 0 4px;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;opacity:.85;font-weight:700}}
 .bx .r{{display:flex;justify-content:space-between;gap:10px;line-height:1.55;white-space:nowrap}}
 .bx .r b{{font-size:15px}}
-.bx.mc{{background:#d2591a}}
+.bx.mc{{background:#d2591a}}.bx.mv{{background:#fff;color:#1b1b1b;border:2px solid #ccc}}.bt.jg{{background:#1f4d3a;color:#fff;margin-right:8px}}
 .bx.va{{background:#fff;color:#1b1b1b;border:2px solid #ccc}}
 .bx.va .r span:last-child{{font-weight:700;border-radius:6px;padding:0 6px;color:#fff}}
 .bx.h2{{min-width:70px;text-align:center}}.bx.h2 b{{font-size:20px}}
@@ -1090,7 +1166,7 @@ a{{color:#1f4d3a}}
 <div class="busca"><input id="q" placeholder="Buscar jugador o torneo…" autocomplete="off">
 <span class="fc">{''.join(f'<button data-c="{c}">{c}</button>' for c in ("Todos", "ATP", "Challenger", "WTA", "WTA 125"))}</span>
 <select id="dia" aria-label="Ver la chuleta de otro día">{{opciones_dias}}</select> <span id="cnt" class="nota"></span></div>
-<p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Cómo funciona ahora.</b> La probabilidad parte del <b>precio justo del mercado</b> (casas españolas sin margen) con un pequeño toque por forma: en el backtest de 2026 nuestros ajustes no mejoraron al mercado. El valor que se marca es <b>cuánto paga la mejor de tus casas por encima de ese precio justo</b>. Durante enero, todo va al <b>registro en papel</b> (sin dinero) para comprobarlo antes de apostar. Úsala junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio.</p>
+<p style="background:#f9eeda;border:1px solid #e3c48a;padding:10px;border-radius:8px;font-size:14px"><b>Cómo funciona ahora.</b> La probabilidad parte del <b>precio justo del mercado</b> (casas españolas sin margen) con un pequeño toque por forma: en el backtest de 2026 nuestros ajustes no mejoraron al mercado. El valor que se marca es <b>cuánto paga la mejor de tus casas por encima de ese precio justo</b>. Durante enero, todo va al <b>registro en papel</b> (sin dinero) para comprobarlo antes de apostar. Úsala junto a las <a href="jugadores.html">fichas de jugadores</a> y tu criterio. Apunta lo que juegues con <b>🎯 La juego</b> y mira tu CLV en <a href="apuestas.html">📒 Mis apuestas</a>.</p>
 <p class="nota">Actualizada el {hoy:%d/%m/%Y a las %H:%M} · <a href="jugadores.html"><b>Fichas</b></a> · <a href="ranking.html"><b>Ranking</b></a> · <a href="calculadora.html">Calculadora</a> · <b>Toca un partido para ver el detalle.</b></p>
 <details class="nota"><summary><b>Cómo leer la chuleta</b></summary>Partidos programados de hoy y mañana. En la lista: probabilidad final y confianza; <b>cuotas mínimas</b> de ganador (A / B), total (más / menos) y hándicap (Hcp., la línea es la del primer jugador; A / B), sobre la línea del mercado (* = nuestra línea si aún no hay mercado). 🚩 alerta física · ⚠️ nuestra línea se separa del mercado. Las cuotas salen de la <b>probabilidad final del análisis</b>. Cuota justa = sin margen; <b>cuota mínima = a partir de esa cuota hay valor</b> (exige {VALOR_MIN['atp']}% ATP, {VALOR_MIN['wta']}% WTA, {VALOR_MIN['challenger-men']}% Challenger y WTA 125, +2% si la confianza es de 1-2 estrellas). Hándicap y total: <b>la referencia es la línea del mercado</b> (media de las casas españolas a las 21:37; en las pruebas con 2026 es la que mejor acierta), con su cuota justa sin margen y la mínima para tener valor; "modelo X%" es lo que opina nuestro modelo de esa misma línea. Debajo, nuestra línea como segunda opinión: ⚠️ si se separa 1,5 juegos o más de la del mercado.
 Peso de la valoración de mercado: {PESO_ELO}%. Compara en tus casas y apunta la mejor en el tracker. <b>Si la casa se aleja más de 15 puntos de nuestra probabilidad, no apostar.</b>
