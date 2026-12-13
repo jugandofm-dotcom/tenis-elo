@@ -70,18 +70,15 @@ def compactar_lineas(r):
                 continue
             if x["market"] == "HOME_AWAY" and x.get("scope") == "FIRST_SET":
                 s1.setdefault(x["bookmaker"], {})[x["selection"]] = x["odds"]
-            if x["market"] == "ASIAN_HANDICAP" and x.get("scope") == "FULL_TIME" and x.get("lineType") == "SETS" \
-                    and x.get("line") in (-1.5, 1.5):
-                h2.setdefault(x["bookmaker"], {})[(x["selection"], x["line"])] = x["odds"]
+            if x["market"] == "OVER_UNDER" and x.get("scope") == "FULL_TIME" and x.get("lineType") == "SETS" and x.get("line") == 2.5:
+                h2.setdefault(x["bookmaker"], {})[x["selection"]] = x["odds"]
         s1 = {k: [v["player1"], v["player2"]] for k, v in s1.items() if v.get("player1") and v.get("player2")}
         if s1:
             out["set1"] = s1
-        # [p1 gana 2-0, p2 gana 2-0, p1 +1,5, p2 +1,5]
-        h2 = {k: [v.get(("player1", -1.5)), v.get(("player2", -1.5)), v.get(("player1", 1.5)), v.get(("player2", 1.5))]
-              for k, v in h2.items()}
-        h2 = {k: v for k, v in h2.items() if v[0] and v[3] or v[1] and v[2]}
+        # total de sets 2,5: [más (3 sets), menos (2 sets)]
+        h2 = {k: [v.get("over"), v.get("under")] for k, v in h2.items() if v.get("over") and v.get("under")}
         if h2:
-            out["sets"] = h2
+            out["sets25"] = h2
         if casas:
             out["casas"] = casas
             qs = [(1 / o1) / (1 / o1 + 1 / o2) for o1, o2 in casas.values()]
@@ -628,8 +625,8 @@ def mapa_html(puntos):
 
 
 # ---------- Estrategias (ver el Cuaderno de estrategias) ----------
-NOMBRE_ESTR = {"1": "Cuota descolgada", "2": "1er set del gran favorito", "2b": "Gran favorito gana 2-0"}
-CORRECCION = {"2": 0.074, "2b": 0.083}  # lo que el backtest de 2026 dice que el mercado se queda corto con favoritos >= 90%
+NOMBRE_ESTR = {"1": "Cuota descolgada", "2": "1er set del gran favorito", "2b": "Partido en 2 sets (gran favorito)"}
+CORRECCION = {"2": 0.074, "2b": 0.066}  # lo que el backtest de 2026 dice que el mercado se queda corto con favoritos >= 90%
 
 
 def _justa(casas, lado, otro):
@@ -664,14 +661,13 @@ def estrategias_partido(f, mk, pts, id1, id2):
             p = min(0.985, fair + CORRECCION["2"])
             if p * o - 1 >= 0.02:
                 out.append(dict(base, e="2", jid=jid, jugador=fav, apuesta=f"{fav} gana el 1er set", casa=casa, cuota=o, prob=p, valor=p * o - 1))
-    if mk.get("sets"):  # 2b: gana 2-0 (hándicap de sets -1,5)
-        a, b = (0, 3) if lado == 0 else (1, 2)
-        fair = _justa(mk["sets"], a, b)
-        o, casa = _mejor(mk["sets"], a)
+    if mk.get("sets25"):  # 2b: el partido acaba en 2 sets (menos de 2,5 sets)
+        fair = _justa(mk["sets25"], 1, 0)
+        o, casa = _mejor(mk["sets25"], 1)
         if fair and o:
             p = min(0.98, fair + CORRECCION["2b"])
             if p * o - 1 >= 0.02:
-                out.append(dict(base, e="2b", jid=jid, jugador=fav, apuesta=f"{fav} gana 2-0 (hándicap -1,5 sets)", casa=casa, cuota=o, prob=p, valor=p * o - 1))
+                out.append(dict(base, e="2b", jid=jid, jugador=fav, apuesta=f"Menos de 2,5 sets ({fav} favorito)", casa=casa, cuota=o, prob=p, valor=p * o - 1))
     return out
 
 
@@ -755,7 +751,7 @@ def _resultado(r, x):
         ganador_set1 = int(a) > int(b)  # desde el ganador del partido
         return int(ganador_set1 == gana_partido)
     if e == "2b":
-        return int(gana_partido and len(sets) == 2)
+        return int(len(sets) == 2)
     return None
 
 
@@ -816,7 +812,7 @@ def resumen_papel():
             f"<div style='line-height:1.7;margin:6px 0'>{'<br>'.join(lineas)}</div>"
             f"<div class='nu'>Cada noche (21:07 y 21:37) se apunta, a 1 unidad, cada apuesta que cumple una estrategia, con la cuota de ese momento. "
             f"1 = cuota descolgada (tus casas pagan 2% o más sobre el precio justo, cuota 1,50-3,50; CLV = cuánto mejor que el cierre). "
-            f"2 = el favorito de 90% o más gana el 1er set. 2b = ese favorito gana 2-0. Detalle en el Cuaderno de estrategias.</div>"
+            f"2 = el favorito de 90% o más gana el 1er set. 2b = ese partido acaba en 2 sets (menos de 2,5 sets). Detalle en el Cuaderno de estrategias.</div>"
             f"<div class='tw'><table><tr><th>Día</th><th>Estr.</th><th>Apuesta</th><th>Casa</th><th>Cuota</th><th>Valor</th><th>Resultado</th><th>CLV</th></tr>"
             f"{''.join(tabla)}</table></div></details>")
 
