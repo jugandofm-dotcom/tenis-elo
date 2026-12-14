@@ -708,7 +708,8 @@ def mapa_html(puntos):
                                            for d in ["Todos"] + dias) + "</div>") if len(dias) > 1 else ""
     ley = ("<div class='ley'><b>Relleno = partidos esta semana:</b> " + "".join(f"<span><i style='background:{c}'></i>{t}</span>" for _, c, t in MUESTRA)
            + "</div><div class='ley'><b>Valor:</b> " + "".join(f"<span><i style='background:{c}'></i>{n}</span>" for _, n, c in VALOR_CAT) + "</div>")
-    return (f"<details class='mapa' open><summary>🗺️ Mapa del día: ¿valor y forma? ({len(puntos)} jugadores)</summary>{botones}"
+    return (f"<details class='mapa' open><summary>🗺️ Mapa del día: ¿valor y forma? (<span id='mapaN'>{len(puntos)}</span> jugadores)</summary>{botones}"
+            f"<p id='mapaVacio' class='vacio' hidden>No hay jugadores con cuotas de este circuito o de esta búsqueda para poner en el mapa.</p>"
             f"<div class='sc'>{''.join(g)}</div>{ley}<div class='nu'>Horizontal: cuánto paga la mejor de tus casas (Sportium, Versus, Betway, Codere, Winamax) "
             f"por encima del precio justo (la media sin margen de todas las casas españolas, con un pequeño toque por forma). "
             f"En el backtest de 2026, apostar cuando una casa paga un 2-3% o más por encima del precio justo fue lo único que salió positivo. "

@@ -11,7 +11,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 RUTA = RAIZ / "datos" / "manos.json"
-MAX_POR_PASADA = 40
+MAX_POR_PASADA = 150
 
 
 def _carga():

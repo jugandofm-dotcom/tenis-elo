@@ -180,7 +180,8 @@ function filtra(){const t=norm(q.value.trim());let n=0;
  document.querySelectorAll('section.blq').forEach(s=>{let vis=0;const okc=circ==='Todos'||s.dataset.circ===circ;
   s.querySelectorAll('details.pm').forEach(r=>{const ok=okc&&(!t||norm(r.dataset.t).includes(t))&&(!fv||r.dataset.v==='1')&&(!fe||r.dataset.e==='1');
    r.style.display=ok?'':'none';if(ok){vis++;n++}});s.style.display=vis?'':'none'});
- document.querySelectorAll('#mapa g.pt').forEach(g=>{const ok=(circ==='Todos'||g.dataset.circ===circ)&&(!t||norm(g.dataset.t).includes(t))&&(mdia==='Todos'||g.dataset.dia===mdia);g.style.display=ok?'':'none'});
+ let nm=0;document.querySelectorAll('#mapa g.pt').forEach(g=>{const ok=(circ==='Todos'||g.dataset.circ===circ)&&(!t||norm(g.dataset.t).includes(t))&&(mdia==='Todos'||g.dataset.dia===mdia);g.style.display=ok?'':'none';if(ok)nm++});
+ const mN=document.getElementById('mapaN'),mV=document.getElementById('mapaVacio');if(mN)mN.textContent=nm;if(mV){mV.hidden=nm>0;document.querySelector('.mapa .sc').style.display=nm?'':'none'}
  cnt.textContent=(t||circ!=='Todos'||fv||fe)?n+(n===1?' partido con este filtro':' partidos con este filtro'):'';
  if(typeof construye==='function'&&typeof P!=='undefined')construye();
  document.getElementById('nada').style.display=n?'none':'block'}
