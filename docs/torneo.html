@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torneo · Modelo tenis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--card:#fff;--court:#1e4fa8;--court2:#e7eefb;
+ --ok:#138a5a;--ok2:#e3f4ec;--ko:#c2412d;--ko2:#fbe9e5;--mid:#b7841a;--mid2:#fbf3df;--ball:#d4e43c;
+ --dur:#2f6fd6;--tie:#c8653a;--hie:#3e9a4a;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--court)}
+header.top{background:var(--ink);color:#fff;padding:14px 16px 12px}
+header.top nav{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
+header.top nav a{color:#fff;text-decoration:none;opacity:.9}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font:700 19px var(--num);letter-spacing:.2px}
+.fl{display:inline-flex;vertical-align:middle;margin-right:6px}.fl img{height:.85em;aspect-ratio:4/3;border-radius:2px;box-shadow:0 0 0 1px rgba(18,32,51,.15);display:block}
+.tor{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:12px}
+.tor h1{margin:0;font:700 24px/1.1 var(--num);flex-basis:100%}
+.tag{font-size:12.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--court2);color:var(--court)}
+.tag.sup-hard{background:#e3ecfb;color:var(--dur)}.tag.sup-clay{background:#f8e6dc;color:var(--tie)}.tag.sup-grass{background:#e2f2e3;color:var(--hie)}
+.tag.sor{background:var(--ball);color:var(--ink)}.tag.rem{background:#fdeedc;color:#b45309}
+.mc{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+.mc .nm{display:flex;align-items:center;font-size:18px;font-weight:600;min-width:0}
+.mc .nm a{color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .nm small{color:var(--sub);font-weight:500;margin-left:6px;font-size:13px}
+.mc .nm.w{font-weight:700}.mc .nm.w::after{content:"✓";color:var(--ok);margin-left:6px;font-weight:800}
+.sets{display:flex;gap:4px}.sets b{width:30px;height:34px;display:grid;place-items:center;border-radius:8px;background:#f1f4f8;font:700 21px var(--num);position:relative}
+.sets b.g{background:var(--ink);color:#fff}.sets b sup{position:absolute;top:1px;right:3px;font-size:10px;font-weight:600}
+.meta{color:var(--sub);font-size:13.5px;margin-top:10px}
+.com{background:linear-gradient(180deg,#fffbe9,#fff);border-color:#efdca0}
+.com p{margin:0 0 8px;font-size:15.5px;line-height:1.55}.com p:last-child{margin:0}
+.com .lec{border-top:1px dashed #e3cf8e;padding-top:8px;margin-top:10px;font-size:14.5px}
+.mk{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mk div{background:#f6f8fb;border-radius:12px;padding:10px}
+.mk b{display:block;font:700 22px var(--num)}.mk span{font-size:12.5px;color:var(--sub)}
+.bar{margin:10px 0}.bar .lb{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px}
+.bar .lb b{font:700 17px var(--num)}.bar .lb span{color:var(--sub)}
+.bar .tr{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#e9edf2;gap:2px}
+.bar .tr i{display:block;height:100%}.bar .a{background:var(--court)}.bar .b{background:#9aa6b6}
+.bar .lb b.mej{color:var(--court)}
+.lg{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:4px}
+.lg span:first-child{color:var(--court)}.lg span:last-child{color:#6b7787}
+table.ls{width:100%;border-collapse:collapse;font-size:14px}table.ls td{padding:7px 4px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+table.ls td small{color:var(--sub)}table.ls a{color:var(--ink);text-decoration:none;font-weight:600}
+table.ls tr.yo{background:var(--court2)}
+.rs{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px/22px Barlow,sans-serif;text-align:center}.rs.g{background:var(--ok)}.rs.p{background:var(--ko)}
+.ir{display:inline-block;font-size:13px;font-weight:600;color:var(--court);text-decoration:none;white-space:nowrap}
+.nav2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nav2 a{display:block;background:#f6f8fb;border-radius:12px;padding:10px;text-decoration:none;color:var(--ink);font-size:13.5px}
+.nav2 a b{display:block;font-size:14.5px}.nav2 a small{color:var(--sub)}
+.nota{font-size:12.5px;color:var(--sub);margin-top:8px}
+.vacio{color:var(--sub)}
+@media(max-width:480px){.nav2{grid-template-columns:1fr}.mc .nm{font-size:16px}}
+
+.vivos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.vv{background:#f6f8fb;border-radius:12px;padding:9px 10px;font-size:13.5px}.vv b{font-size:15px}.vv a{color:var(--ink);text-decoration:none}
+.vv small{display:block;color:var(--sub);margin-top:2px}.vv .tq{font-size:11px;font-weight:700;background:#fdeedc;color:#b45309;border-radius:5px;padding:0 5px;margin-left:4px}
+.pr{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;padding:9px 0;border-bottom:1px solid #eef1f5;text-decoration:none;color:var(--ink)}
+.pr .h{font:700 17px var(--num);color:var(--sub)}.pr .js div{display:flex;align-items:center;font-size:14.5px}.pr .q{font:700 15px var(--num);text-align:right;color:var(--sub)}
+.pr .q div{line-height:1.6}
+.rd h3{font:700 16px var(--num);margin:14px 0 4px;color:var(--court)}
+.rm{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid #eef1f5;text-decoration:none;color:var(--ink);font-size:14px}
+.rm .g{font-weight:700}.rm .p{color:var(--sub)}.rm .r{font:600 15px var(--num);text-align:right;white-space:nowrap}.rm .x{text-align:right;font-size:12px;color:var(--sub)}
+.rm .sor{background:var(--ball);color:var(--ink);font-size:11px;font-weight:700;border-radius:5px;padding:0 5px;margin-left:4px}
+</style></head><body>
+<header class="top"><nav><a href="index.html">← Chuleta</a><a href="jugadores.html">Fichas</a><a href="apuestas.html">Mis apuestas</a></nav></header>
+<main id="m"><p class="vacio">Cargando torneo…</p></main>
+<script>
+const ISO={"Argentina":"AR","Australia":"AU","Austria":"AT","Belarus":"BY","Belgium":"BE","Bolivia":"BO","Bosnia and Herzegovina":"BA","Brazil":"BR","Bulgaria":"BG","Canada":"CA","Chile":"CL","China":"CN","Chinese Taipei":"TW","Taiwan":"TW","Colombia":"CO","Croatia":"HR","Cyprus":"CY","Czech Republic":"CZ","Czechia":"CZ","Denmark":"DK","Dominican Republic":"DO","Ecuador":"EC","Egypt":"EG","Estonia":"EE","Finland":"FI","France":"FR","Georgia":"GE","Germany":"DE","Great Britain":"GB","United Kingdom":"GB","Greece":"GR","Hong Kong":"HK","Hungary":"HU","India":"IN","Indonesia":"ID","Ireland":"IE","Israel":"IL","Italy":"IT","Japan":"JP","Kazakhstan":"KZ","Latvia":"LV","Lebanon":"LB","Lithuania":"LT","Luxembourg":"LU","Malaysia":"MY","Mexico":"MX","Moldova":"MD","Monaco":"MC","Morocco":"MA","Netherlands":"NL","New Zealand":"NZ","Norway":"NO","Paraguay":"PY","Peru":"PE","Philippines":"PH","Poland":"PL","Portugal":"PT","Qatar":"QA","Romania":"RO","Russia":"RU","Saudi Arabia":"SA","Serbia":"RS","Singapore":"SG","Slovakia":"SK","Slovenia":"SI","South Africa":"ZA","South Korea":"KR","Korea":"KR","Spain":"ES","Sweden":"SE","Switzerland":"CH","Thailand":"TH","Tunisia":"TN","Turkey":"TR","Ukraine":"UA","United Arab Emirates":"AE","Uruguay":"UY","USA":"US","United States":"US","Uzbekistan":"UZ","Venezuela":"VE","Vietnam":"VN","Armenia":"AM","Azerbaijan":"AZ","Montenegro":"ME","North Macedonia":"MK","Kenya":"KE","Nigeria":"NG","Pakistan":"PK","Iran":"IR","Algeria":"DZ","Jordan":"JO","Costa Rica":"CR","Guatemala":"GT","El Salvador":"SV","Puerto Rico":"PR","Barbados":"BB","Jamaica":"JM","Iceland":"IS","Malta":"MT","Andorra":"AD"};
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=2)=>x==null?'–':Number(x).toFixed(d).replace('.',',');
+const flag=p=>{const c=ISO[p];return c?`<span class="fl"><img src="banderas/${c.toLowerCase()}.svg" alt="${c}" title="${esc(p)}"></span>`:(p==='World'||p==='Europe'?'<span class="fl"><img src="banderas/mundo.svg" alt=""></span>':'')};
+const ORD=['Q1','Q2','Q3','1/64-finals','1/32-finals','1/16-finals','1/8-finals','Quarter-finals','Semi-finals','Final'];
+const RN={'Q1':'Previa · 1.ª ronda','Q2':'Previa · 2.ª ronda','Q3':'Previa · ronda final','1/64-finals':'1/64','1/32-finals':'1/32','1/16-finals':'1/16','1/8-finals':'Octavos','Quarter-finals':'Cuartos','Semi-finals':'Semifinales','Final':'Final'};
+const SUP={dura:'dura',tierra:'tierra',hierba:'hierba'};
+async function pinta(){const m=document.getElementById('m'),k=decodeURIComponent(location.hash.slice(1));
+ let T;try{T=await (await fetch('datos/torneos.json?'+Math.floor(Date.now()/600000))).json()}catch(e){m.innerHTML='<div class="card">No se pudieron cargar los torneos.</div>';return}
+ const t=T[k];
+ if(!t){m.innerHTML='<div class="card"><h2>Torneos de hoy y mañana</h2>'+Object.entries(T).map(([k,t])=>`<p><a href="#${k}">${flag(t.pais)}${esc(t.nombre)}</a> <small>${esc(t.circ)}</small></p>`).join('')+'</div>';return}
+ // carga de cada jugador en el torneo
+ const J={};const add=(p,h,gana)=>{const j=J[p[0]]=J[p[0]]||{id:p[0],n:p[1],pais:p[2],pj:0,min:0,q:false,ult:null};j.pj++;j.min+=h.min||0;if(/^Q/.test(h.r||''))j.q=true;if(!j.ult||h.f>j.ult.f)j.ult={f:h.f,gana}};
+ for(const h of t.hechos){add(h.g,h,true);add(h.p,h,false)}
+ const vivos={};for(const p of t.prox)for(const x of [p.a,p.b]){if(!x[0])continue;const j=J[x[0]]||{id:x[0],n:x[1],pais:x[2],pj:0,min:0,q:p.fase==='previa'};vivos[x[0]]={...j,fase:p.fase,qj:p.a===x?p.q:p.q!=null?1-p.q:null}}
+ const hm=x=>x?`${Math.floor(x/60)} h ${String(x%60).padStart(2,'0')}`:'0 h';
+ let h=`<div class="card"><div class="tor"><h1>${flag(t.pais)}${esc(t.nombre)}</h1><span class="tag">${esc(t.circ)}</span><span class="tag">${esc(t.sup)}</span></div>
+  <div class="meta">${t.hechos.length} partidos jugados en estos días · ${t.prox.length} por jugar</div></div>`;
+ const V=Object.values(vivos).sort((a,b)=>(b.qj??0)-(a.qj??0));
+ if(V.length)h+=`<div class="card"><h2>🎾 Siguen vivos (${V.length})</h2><div class="vivos">${V.map(j=>`<div class="vv">${flag(j.pais)}<b><a href="jugadores.html#${esc(j.id)}">${esc(j.n)}</a></b>${j.q?'<span class="tq">de la previa</span>':''}
+   <small>${j.pj?`${j.pj} partido${j.pj>1?'s':''} aquí · ${hm(j.min)} en pista`:'aún no ha jugado aquí'}${j.qj!=null?` · ${Math.round(j.qj*100)}% en su próximo`:''}</small></div>`).join('')}</div>
+   <div class="nota">Ordenados por su probabilidad en el próximo partido (cuota justa del mercado). «De la previa» = llegó desde la fase previa: más partidos en las piernas, pero también más ritmo (en 2025-26 eso no les perjudicó).</div></div>`;
+ if(t.prox.length)h+=`<div class="card"><h2>⏭️ Por jugar</h2>${t.prox.sort((a,b)=>(a.ini||'').localeCompare(b.ini||'')).map(p=>{const d=p.ini?new Date(p.ini):null;
+   return `<a class="pr" href="index.html#m${esc(p.mid)}"><div class="h">${d?d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):''}<div style="font:500 11px Barlow">${d?d.toLocaleDateString('es-ES',{day:'numeric',month:'numeric'}):''}${p.fase==='previa'?' · previa':''}</div></div>
+   <div class="js"><div>${flag(p.a[2])}${esc(p.a[1])}</div><div>${flag(p.b[2])}${esc(p.b[1])}</div></div>
+   <div class="q">${p.q!=null?`<div>${nf(1/p.q)}</div><div>${nf(1/(1-p.q))}</div>`:'<div>–</div>'}</div></a>`}).join('')}<div class="nota">A la derecha, la cuota justa de cada uno. Toca un partido para abrir su ficha en la chuleta.</div></div>`;
+ const rondas={},fmax={};for(const x of t.hechos){const k=x.r?(RN[x.r]||x.r):'Partidos del '+x.f.slice(8,10)+'/'+x.f.slice(5,7);(rondas[k]=rondas[k]||[]).push(x);fmax[k]=fmax[k]&&fmax[k]>x.f?fmax[k]:x.f}
+ const orden=Object.keys(rondas).sort((a,b)=>fmax[b].localeCompare(fmax[a])||a.localeCompare(b));
+ if(orden.length)h+=`<div class="card rd"><h2>📋 Resultados</h2>${orden.map(r=>`<h3>${esc(r)}</h3>${rondas[r].map(x=>{const sor=x.q!=null&&x.q<0.4;
+   return `<a class="rm" href="partido.html#${esc(x.g[0])}|${esc(x.f)}|${esc(x.p[0])}"><div><div class="g">${flag(x.g[2])}${esc(x.g[1])}${sor?'<span class="sor">sorpresa</span>':''}</div><div class="p">${flag(x.p[2])}${esc(x.p[1])}</div></div>
+   <div><div class="r">${esc(x.res)}</div><div class="x">${x.q!=null?Math.round(x.q*100)+'% · ':''}ver ›</div></div></a>`}).join('')}`).join('')}
+   <div class="nota">El porcentaje es lo que daban las casas al ganador. Toca un partido para ver cómo fue.</div></div>`;
+ m.innerHTML=h;document.title=t.nombre+' · Torneo';window.scrollTo(0,0)}
+window.addEventListener('hashchange',pinta);pinta();
+</script></body></html>

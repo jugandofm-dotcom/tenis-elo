@@ -8,7 +8,7 @@ Uso: APIFY_TOKEN=... python scripts/chuleta.py      |   python scripts/chuleta.p
 """
 import csv, html, json, os, re, sys, urllib.request
 from urllib.parse import quote
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import modelo
@@ -1415,6 +1415,59 @@ def boton_juego(f, mk, an, id1, id2):
             f"<a class='bt sec' href='apuestas.html?v={v}#add={cod}&combi=1'>➕ Añadir a combinada</a>")
 
 
+def clave_torneo(torneo, tour):
+    return re.sub(r"[^a-z0-9]+", "-", f"{torneo} {tour}".lower()).strip("-")
+
+
+def escribir_torneos(filas):
+    """docs/datos/torneos.json: cada torneo de la chuleta con sus resultados de estos días y lo que queda por jugar."""
+    hoy = datetime.now(MADRID).date()
+    desde = (hoy - timedelta(days=16)).isoformat()
+    T = {}
+    for f in filas:
+        r = f["r"]
+        k = clave_torneo(f["torneo"], r.get("tour"))
+        t = T.setdefault(k, {"nombre": f["torneo"], "tour": r.get("tour"), "circ": f["circ"], "sup": f.get("sup_txt") or f["sup"],
+                             "pais": r.get("tournamentCountry") or "", "hechos": [], "prox": [], "_mid": set()})
+        p1, p2 = r.get("player1") or {}, r.get("player2") or {}
+        t["prox"].append({"mid": r.get("matchId"), "ini": r.get("startTime"), "fase": "previa" if "qualif" in (r.get("tournamentStage") or "").lower() else "cuadro",
+                          "a": [p1.get("playerId"), f["A"]["nombre"], p1.get("country")], "b": [p2.get("playerId"), f["B"]["nombre"], p2.get("country")],
+                          "q": (f.get("mk") or {}).get("justa")})
+    meses = sorted({hoy.strftime("%Y-%m"), (hoy - timedelta(days=20)).strftime("%Y-%m")})
+    por = {(t["nombre"], t["tour"]): t for t in T.values()}
+    for m in meses:
+        ruta = RAIZ / "datos" / "partidos" / f"{m}.csv"
+        if not ruta.exists():
+            continue
+        for x in csv.DictReader(open(ruta, encoding="utf-8")):
+            t = por.get((x["torneo"], x["tour"]))
+            if not t or x["fecha"] < desde or x["match_id"] in t["_mid"]:
+                continue
+            t["_mid"].add(x["match_id"])
+            c1, c2 = x["cuota_cierre_ganador"], x["cuota_cierre_perdedor"]
+            q = None
+            if c1 and c2:
+                q = round((1 / float(c1)) / (1 / float(c1) + 1 / float(c2)), 3)
+            t["hechos"].append({"f": x["fecha"], "r": x["ronda"], "g": [x["ganador_id"], x["ganador"], x["ganador_pais"]],
+                                "p": [x["perdedor_id"], x["perdedor"], x["perdedor_pais"]], "res": x["resultado"], "e": x["estado"],
+                                "min": int(float(x["minutos"])) if x["minutos"] else None, "q": q})
+    for t in T.values():
+        hechos_ids = t.pop("_mid")
+        t["prox"] = [p for p in t["prox"] if p["mid"] not in hechos_ids]
+        # si un torneo con el mismo nombre se jugó hace más de una semana (otra edición), quedarse con lo reciente
+        if t["hechos"]:
+            fechas = sorted({h["f"] for h in t["hechos"]})
+            corte = fechas[-1]
+            for a, b in zip(fechas[::-1][1:], fechas[::-1]):
+                if (date.fromisoformat(b) - date.fromisoformat(a)).days > 3:
+                    break
+                corte = a
+            t["hechos"] = [h for h in t["hechos"] if h["f"] >= corte]
+    (RAIZ / "docs" / "datos").mkdir(parents=True, exist_ok=True)
+    (RAIZ / "docs" / "datos" / "torneos.json").write_text(json.dumps(T, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Torneos: {len(T)}")
+
+
 def escribir_cierres():
     """docs/datos/cierres.json: resultado y cuotas medias de cierre de los últimos 60 días, para Mis apuestas."""
     import gzip
@@ -1552,7 +1605,7 @@ def generar(filas):
         velt = ("pista rápida" if vel >= 1.5 else "pista lenta" if vel <= -1.5 else "velocidad media") if vel is not None else ""
         supc = "cub" if "cubierta" in sup else {"tierra": "tie", "hierba": "hie"}.get(sup, "dur")
         partes.append(f"<section class='blq' data-circ='{e(circ)}'><header class='th'><span class='td'>{e(dia)}</span>"
-                      f"<h2><span class='fl'>{bandera(paist)}</span> {e(torneo)}</h2>"
+                      f"<h2><a class='tlink' href='torneo.html#{clave_torneo(torneo, lista[0][0]['r'].get('tour'))}'><span class='fl'>{bandera(paist)}</span> {e(torneo)} <small>cuadro ›</small></a></h2>"
                       f"<span class='fa {fase}'>{'Previa' if fase == 'previa' else 'Cuadro principal'}</span><span class='tc'>{e(circ)}</span><span class='sp {supc}'>{e(sup)}</span>"
                       f"{f'<span class=tv>{velt}</span>' if velt else ''}</header>")
         for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
@@ -1634,7 +1687,7 @@ def generar(filas):
             except Exception:
                 ytabla, yfrase = "", ""
             npart += 1
-            pid = f"p{npart}"
+            pid = f"m{f['r']['matchId']}" if f["r"].get("matchId") else f"p{npart}"
             try:
                 visual, pts = cabecera_visual(f["A"]["nombre"], f["B"]["nombre"], id1, id2, pA, mk, rA, rB)
                 semana = semana_html(f["A"]["nombre"], rA, f["B"]["nombre"], rB)
@@ -1734,6 +1787,10 @@ def generar(filas):
                 f"{texto_rend(f['A']['nombre'], rA)}{texto_rend(f['B']['nombre'], rB)}</details><div class='acc'>{enlace}</div></div>"
                 f"</div></details>")
         partes.append("</section>")
+    try:
+        escribir_torneos([x[0] for v in bloques.values() for x in v])
+    except Exception as ex:
+        print("Aviso torneos:", ex)
     try:
         escribir_cierres()
     except Exception as ex:

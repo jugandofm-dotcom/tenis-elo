@@ -162,6 +162,7 @@ details.mas>summary{cursor:pointer;font-weight:600;color:var(--court)}
  .pl{grid-template-columns:minmax(0,1fr) 20px 34px 58px}.pl .nm{font-size:15px}
  .sm{grid-template-columns:1fr}.hoy b{font-size:24px}}
 :focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+a.tlink{color:inherit;text-decoration:none}a.tlink small{font:600 12.5px Barlow,sans-serif;color:var(--court);margin-left:4px;white-space:nowrap}
 button.st{margin-left:auto;background:none;border:0;font-size:22px;line-height:1;color:#9aa6b6;cursor:pointer;padding:0 2px}button.st.on{color:#e0a800}
 .pl.seg .nm::before{content:"⭐";font-size:12px;margin-right:3px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#122033;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:20;max-width:90%}
@@ -251,6 +252,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button.st');if
  pintaSeg();filtra();const t=document.getElementById('toast')||Object.assign(document.body.appendChild(document.createElement('div')),{id:'toast'});
  t.className='toast';t.textContent=S[b.dataset.id]?'⭐ Sigues a '+b.dataset.n.replace(/\.$/,'')+'. En la app te avisaré cuando juegue o se mueva su mercado.':'Has dejado de seguir a '+b.dataset.n;t.style.display='';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)});
 pintaSeg();
+if(/^#m[A-Za-z0-9]+$/.test(location.hash))setTimeout(()=>ir(location.hash.slice(1)),300);
 // partidos que ya han empezado: se marcan "en juego" (primeras 4 horas) o "acabado" y siguen visibles para el directo
 function estados(){const ahora=Date.now();P.forEach(d=>{const i=Date.parse(d.dataset.ini||'');if(isNaN(i))return;
  const min=(ahora-i)/60000,h=d.querySelector('summary .h');d.classList.toggle('vivo',min>=0&&min<240);d.classList.toggle('fin',min>=240);
