@@ -37,6 +37,28 @@ def programados():
         return json.load(r)
 
 
+def vistos(nuevos):
+    """Junta los partidos de esta pasada con los ya vistos hoy y mañana: así los que ya han empezado
+    (Flashscore deja de darlos como programados) siguen en la chuleta para el directo."""
+    ruta = RAIZ / "datos" / "vistos.json"
+    try:
+        d = json.loads(ruta.read_text(encoding="utf-8"))
+    except Exception:
+        d = {}
+    hoy = datetime.now(MADRID).date()
+    validos = {hoy.isoformat(), (hoy + timedelta(days=1)).isoformat()}
+    todos = {mid: r for mid, r in d.items() if r.get("_dia") in validos}
+    for r in nuevos:
+        if r.get("matchId") and r.get("startTime"):
+            r["_dia"] = datetime.fromisoformat(r["startTime"].replace("Z", "+00:00")).astimezone(MADRID).date().isoformat()
+            todos[r["matchId"]] = r
+    ruta.write_text(json.dumps(todos, ensure_ascii=False), encoding="utf-8")
+    viejos = len(todos) - len(nuevos)
+    if viejos > 0:
+        print(f"Partidos ya empezados que se mantienen en la chuleta: {viejos}")
+    return list(todos.values())
+
+
 PROXIMOS = {}
 
 
@@ -1447,12 +1469,12 @@ def generar(filas):
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
             hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
-                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-e='{int(bool(al))}'><summary>"
+                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-e='{int(bool(al))}' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
                 f"</summary><div class='det'>"
                 f"<nav class='tb'><button class='on' data-p='a'>Apostar</button><button data-p='f'>Forma</button><button data-p='c'>Contexto</button><button data-p='j'>Jugadores</button><button data-p='m'>Más datos</button><button data-p='*' class='todo'>Todo</button></nav>"
                 f"<div class='pn' data-p='a'><h3 class='ptit'>Apostar</h3>{ver}{alr}{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 21:07.</p>'}"
-                f"<div class='acc'>{bj}</div></div>"
+                f"<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='f' hidden><h3 class='ptit'>Forma</h3>{visual}{avisos}{semana}</div>"
                 f"<div class='pn' data-p='c' hidden><h3 class='ptit'>Contexto</h3>{ctx or '<p class=vacio>Sin datos de contexto para este partido.</p>'}</div>"
                 f"<div class='pn' data-p='j' hidden><h3 class='ptit'>Jugadores</h3>{jgh or '<p class=vacio>Sin datos suficientes de estos jugadores.</p>'}</div>"
@@ -1505,7 +1527,7 @@ def main():
     if "--archivo" in sys.argv:
         partidos = json.load(open(sys.argv[sys.argv.index("--archivo") + 1], encoding="utf-8"))
     else:
-        partidos = programados()
+        partidos = vistos(programados())
     idx, sr = cargar_tablas()
     # mano de cada jugador (Tennis Abstract), solo para los que aún no tenemos y solo en GitHub
     if os.environ.get("GITHUB_ACTIONS") or "--manos" in sys.argv:
