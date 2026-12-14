@@ -27,16 +27,25 @@ td,th{padding:6px 7px;border-bottom:1px solid #eee;text-align:left;white-space:n
 .tabs button{background:#fff;color:var(--court);border:1px solid var(--line);margin:0 4px 6px 0;padding:5px 10px;font-size:13px}
 .tabs button.on{background:var(--court);color:#fff}
 .nota{font-size:12.5px;color:var(--mute);margin-top:6px}
-@media(max-width:560px){.g3{grid-template-columns:1fr 1fr}}
+.mot{display:flex;flex-wrap:wrap;gap:6px}.mot button{background:#fff;color:var(--ink);border:1px solid var(--line);padding:6px 10px;font-size:13.5px;border-radius:18px}
+.mot button.on{background:var(--court);color:#fff;border-color:var(--court)}
+.motl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.motl span{font-size:11.5px;background:#e7eefb;color:var(--court);border-radius:8px;padding:1px 7px}
+a.vpa{display:inline-block;margin-top:5px;font-size:13px;font-weight:600;color:var(--court);text-decoration:none}
+.rev{font-size:12.5px;color:var(--mute);margin-top:5px}
+.sem{border:2px solid var(--court)}.tips{margin:10px 0 0;padding-left:18px}.tips li{margin:5px 0;font-size:14px}
+@media(max-width:560px){.g3{grid-template-columns:1fr 1fr}
+ #lista table,#lista tbody,#lista tr,#lista td{display:block;white-space:normal}#lista tr:first-child{display:none}
+ #lista tr{border-bottom:1px solid var(--line);padding:8px 0;position:relative}#lista td{border:0;padding:2px 0}
+ #lista td:first-child{font-size:12px;color:var(--mute)}#lista td:last-child{position:absolute;top:6px;right:0}}
 </style></head><body><div class="w">
 <div class="top"><a href="index.html">← Chuleta</a><a href="jugadores.html">Fichas</a></div>
 <h1>📒 Mis apuestas</h1>
 <div class="mute" style="font-size:13.5px">Apunta lo que juegas. Al día siguiente verás si ganaste y tu <b>CLV</b>: cuánto mejor fue tu cuota que el precio justo al cierre. El CLV dice en pocas semanas si tus decisiones son buenas; el beneficio necesita meses.</div>
 
-<div id="form"></div><div id="boleto"></div>
+<div id="form"></div><div id="boleto"></div><div id="sem"></div>
 <div class="card"><h2>Resumen</h2><div class="kpis" id="kpis"></div>
  <div class="nota">Unidad = <input id="ueur" type="number" step="0.5" min="0.5" style="width:70px;display:inline-block;padding:3px 6px"> €. Datos guardados solo en este dispositivo.</div></div>
-<div class="card"><h2>¿Dónde aciertas?</h2><div class="tabs" id="tabs"></div><div class="tw" id="desg"></div>
+<div class="card"><h2>¿Dónde aciertas?</h2><div class="nota" style="margin:-4px 0 8px">Empieza por <b>Motivo</b>: te dice qué razones para apostar te funcionan de verdad.</div><div class="tabs" id="tabs"></div><div class="tw" id="desg"></div>
  <div class="nota">Mira sobre todo el CLV con 20 o más apuestas: si es positivo de forma sostenida en un grupo, ahí tu criterio aporta.</div></div>
 <div class="card"><h2>Historial</h2><div class="tw" id="lista"></div></div>
 <div class="card"><h2>Copia de seguridad</h2>
@@ -46,6 +55,9 @@ td,th{padding:6px 7px;border-bottom:1px solid #eee;text-align:left;white-space:n
 </div>
 <script>
 const K='misApuestas',KU='unidadEur';
+const MOTIVOS=[['forma','🔥 Forma'],['mercado','💸 El dinero entra'],['precio','💶 Buen precio'],['fisico','🔋 Físico / cansancio'],['motiv','🎯 Motivación / puntos'],
+ ['cond','🌡️ Superficie / condiciones'],['h2h','⚔️ Cara a cara'],['estilo','🎾 Estilo de juego'],['zurdo','🫲 Zurdo'],['directo','📺 Lo vi en directo'],['intuicion','🤔 Intuición']];
+const MOTN=Object.fromEntries(MOTIVOS);
 const CASAS=['bet365','Betfair','Betway','Codere','Sportium','Versus','Winamax','Solcasino'];
 const load=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}};
 const save=l=>{try{localStorage.setItem(K,JSON.stringify(l))}catch(e){aviso('No se pudo guardar en este dispositivo')}};
@@ -81,6 +93,7 @@ function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML=
  <div><label>Unidades</label><input id="fs" type="number" step="0.5" min="0.5" value="1" inputmode="decimal"></div></div>
  <div class="g2"><div><label>Confianza</label><select id="fk"><option value="1">★ Baja</option><option value="2" selected>★★ Media</option><option value="3">★★★ Alta</option></select></div>
  <div><label>Nota (opcional)</label><input id="fn" placeholder="Por qué la juegas"></div></div>
+ <label>¿Por qué la juegas? <span style="font-weight:500">(toca uno o varios)</span></label><div class="mot" id="fmot">${MOTIVOS.map(([k,t])=>`<button type="button" data-k="${k}" onclick="this.classList.toggle('on')">${t}</button>`).join('')}</div>
  <div id="fv"></div>
  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${MODO_COMBI?'<button onclick="aCombi()">➕ Añadir a combinada</button> <button class="sec" onclick="guardar()">Guardar como simple</button>':'<button onclick="guardar()">Guardar como simple</button> <button class="sec" onclick="aCombi()">➕ Añadir a combinada</button>'} <button class="sec" onclick="cancelar()">Cancelar</button></div>
  <div class="nota">La cuota se rellena con la de tu casa en la chuleta (si la tenemos). Pon la cuota con la que apuestas de verdad. Para una combinada, añade cada selección (desde su partido en la chuleta) y guárdala al final en el boleto.</div></div>`;
@@ -97,8 +110,8 @@ function seleccion(){const M=mercados(P),m=M.find(x=>x.k===fm.value),o=parseFloa
  if(!(o>1)){aviso('Pon la cuota');return null}
  const lab=m.k==='otra'?(fdesc.value.trim()||'Otra apuesta'):m.lab;
  return {id:Date.now()+'-'+Math.random().toString(36).slice(2,6),creado:new Date().toISOString(),mid:P.mid,ini:P.ini,hora:P.hora,t:P.t,c:P.c,s:P.s,a:P.a,b:P.b,
-  tipo:m.t,k:m.k,jid:m.jid||null,sel:m.sel||null,lin:m.lin??null,lab,casa:fc.value,cuota:o,stake:parseFloat(fs.value)||1,conf:+fk.value,nota:fn.value.trim(),pj:m.pj??null,manual:null}}
-function guardar(){const b=seleccion();if(!b)return;
+  tipo:m.t,k:m.k,jid:m.jid||null,sel:m.sel||null,lin:m.lin??null,lab,casa:fc.value,cuota:o,stake:parseFloat(fs.value)||1,conf:+fk.value,nota:fn.value.trim(),pj:m.pj??null,manual:null,mot:[...document.querySelectorAll('#fmot button.on')].map(x=>x.dataset.k)}}
+function guardar(){const b=seleccion();if(!b)return;if(!b.mot.length){aviso('Marca al menos un motivo: así luego sabrás qué razones te funcionan');return}
  const l=load();l.push(b);save(l);P=null;history.replaceState(null,'',location.pathname);pintaForm();pinta();aviso('Apuesta guardada');scrollTo(0,0)}
 /* ---------- combinadas ---------- */
 const KB='boletoCombi';
@@ -125,7 +138,7 @@ function guardarCombi(){const B=loadB();if(B.length<2)return;const o=parseFloat(
  const ini=B.map(x=>x.ini||'').sort().pop();const circs=[...new Set(B.map(x=>x.c))],sups=[...new Set(B.map(x=>x.s))];
  const c={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),creado:new Date().toISOString(),combi:true,legs:B,ini,
   tipo:'Combinada',lab:`Combinada de ${B.length}`,a:['',B.map(x=>x.a[1]+' vs '+x.b[1]).join(' · ')],b:['',''],c:circs.length===1?circs[0]:'Varios',s:sups.length===1?sups[0]:'Varias',
-  casa:bc.value,cuota:o,stake:parseFloat(bs.value)||1,conf:+bk2.value,nota:bn.value.trim(),pj:null,manual:null};
+  casa:bc.value,cuota:o,stake:parseFloat(bs.value)||1,conf:+bk2.value,nota:bn.value.trim(),pj:null,manual:null,mot:[...new Set(B.flatMap(x=>x.mot||[]))]};
  const l=load();l.push(c);save(l);saveB([]);pintaBoleto();pinta();aviso('Combinada guardada');scrollTo(0,0)}
 function cancelar(){P=null;history.replaceState(null,'',location.pathname);pintaForm()}
 /* ---------- resultados ---------- */
@@ -157,11 +170,11 @@ function clvCombi(b,E){if(!E.every(e=>e.clv!=null))return null;const prod=b.legs
  return (b.cuota/prod)*E.reduce((a,e)=>a*(1+e.clv),1)-1}
 function ben(b,res,E){return res==='W'?(cuotaEf(b,E)-1)*b.stake:res==='L'?-b.stake:0}
 /* ---------- pintar ---------- */
-let AGR='tipo';
-const GRUPOS={tipo:['Mercado',b=>b.tipo],c:['Circuito',b=>b.c],cuota:['Cuota',b=>b.cuota<1.5?'menos de 1,50':b.cuota<2?'1,50-2,00':b.cuota<3?'2,00-3,00':'3,00 o más'],
+let AGR='mot';
+const GRUPOS={mot:['Motivo',b=>(b.mot&&b.mot.length?b.mot:['sin']).map(k=>MOTN[k]||'Sin motivo')],rev:['¿Se cumplió?',b=>b.rev==='si'?'✔ tu motivo se cumplió':b.rev==='no'?'✖ no se cumplió':b.rev==='parte'?'◐ en parte':'sin revisar'],tipo:['Mercado',b=>b.tipo],c:['Circuito',b=>b.c],cuota:['Cuota',b=>b.cuota<1.5?'menos de 1,50':b.cuota<2?'1,50-2,00':b.cuota<3?'2,00-3,00':'3,00 o más'],
  conf:['Confianza',b=>'★'.repeat(b.conf)],s:['Superficie',b=>b.s],casa:['Casa',b=>b.casa]};
 function pinta(){const l=load(),u=U();ueur.value=u;
- const ev=l.map(b=>({b,...evalua(b)}));const res=ev.filter(e=>e.res);const sumS=res.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0);
+ const ev=l.map(b=>({b,...evalua(b)}));document.getElementById('sem').innerHTML=semana(ev,u);const res=ev.filter(e=>e.res);const sumS=res.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0);
  const bn=res.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0);const cl=ev.filter(e=>e.clv!=null);const clv=cl.length?cl.reduce((a,e)=>a+e.clv,0)/cl.length:null;
  const ac=res.filter(e=>e.res==='W').length,fa=res.filter(e=>e.res==='L').length;
  kpis.innerHTML=[['Apuestas',`${l.length}`,`${l.length-res.length} pendientes`],['Aciertos',`${ac}-${fa}`,res.length?pc(ac/Math.max(1,ac+fa),0)+' acierto':''],
@@ -170,7 +183,7 @@ function pinta(){const l=load(),u=U();ueur.value=u;
   ['CLV medio',`<span class="${clv>0?'pos':clv<0?'neg':''}">${pc(clv)}</span>`,`${cl.length} con cierre`]]
   .map(([t,v,s])=>`<div class="kpi"><span>${t}</span><b>${v}</b><div class="mute" style="font-size:12px">${s}</div></div>`).join('');
  tabs.innerHTML=Object.entries(GRUPOS).map(([k,[n]])=>`<button class="${k===AGR?'on':''}" onclick="AGR='${k}';pinta()">${n}</button>`).join('');
- const gr={};for(const e of ev){const k=GRUPOS[AGR][1](e.b)||'–';(gr[k]=gr[k]||[]).push(e)}
+ const gr={};for(const e of ev){let k=GRUPOS[AGR][1](e.b)||'–';for(const kk of [].concat(k))(gr[kk]=gr[kk]||[]).push(e)}
  desg.innerHTML=`<table><tr><th>${GRUPOS[AGR][0]}</th><th>Apuestas</th><th>Resueltas</th><th>Beneficio</th><th>Yield</th><th>CLV medio</th></tr>`+
   Object.entries(gr).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>{const R=L.filter(e=>e.res),S=R.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0),C=L.filter(e=>e.clv!=null);
    const c=C.length?C.reduce((a,e)=>a+e.clv,0)/C.length:null;
@@ -178,11 +191,31 @@ function pinta(){const l=load(),u=U();ueur.value=u;
  lista.innerHTML=l.length?`<table><tr><th>Día</th><th>Apuesta</th><th>Resultado</th><th></th></tr>`+
   ev.slice().sort((a,b)=>(b.b.ini||b.b.creado).localeCompare(a.b.ini||a.b.creado)).map(e=>{const b=e.b,d=new Date(b.ini||b.creado);
    const r=e.res?`<span class="chip ${e.res}">${e.res==='W'?'✅ ganada':e.res==='L'?'❌ perdida':'○ nula'}</span>`:`<span class="chip">${esc(e.nota||'pendiente')}</span>`;
-   return `<tr><td>${d.getDate()}/${d.getMonth()+1}</td><td style="white-space:normal"><b>${esc(b.lab)}</b> @ <b>${n2(b.cuota)}</b> <span class="mute">(${esc(b.casa)}, ${String(b.stake).replace('.',',')} u)</span><br><span class="mute" style="font-size:12px">${b.combi?'':esc(b.a[1])+' vs '+esc(b.b[1])+' · '}${esc(b.c)} · ${'★'.repeat(b.conf)}${b.nota?' · '+esc(b.nota):''}</span>${b.combi?'<div style="font-size:12.5px;margin-top:4px;line-height:1.6">'+b.legs.map((x,i)=>{const r=(e.legs||[])[i]||{};return `${r.res==='W'?'✅':r.res==='L'?'❌':r.res==='P'?'○':'⏳'} ${esc(x.lab)} @ ${n2(x.cuota)} <span class="mute">(${esc(x.a[1])} vs ${esc(x.b[1])})</span>`}).join('<br>')+'</div>':''}</td>
+   return `<tr><td>${d.getDate()}/${d.getMonth()+1}</td><td style="white-space:normal"><b>${esc(b.lab)}</b> @ <b>${n2(b.cuota)}</b> <span class="mute">(${esc(b.casa)}, ${String(b.stake).replace('.',',')} u)</span><br><span class="mute" style="font-size:12px">${b.combi?'':esc(b.a[1])+' vs '+esc(b.b[1])+' · '}${esc(b.c)} · ${'★'.repeat(b.conf)}${b.nota?' · '+esc(b.nota):''}</span>${(b.mot||[]).length?'<div class="motl">'+b.mot.map(k=>`<span>${esc(MOTN[k]||k)}</span>`).join('')+'</div>':''}
+   ${!b.combi&&b.a[0]&&e.res?`<a class="vpa" href="partido.html#${esc(b.a[0])}|${esc((b.ini||'').slice(0,10))}|${esc(b.b[0])}">🗒️ Ver cómo fue el partido ›</a>`:''}
+   ${e.res&&e.res!=='P'?`<div class="rev">¿Se cumplió tu motivo? <button class="mini ${b.rev==='si'?'':'sec'}" onclick="revisa('${b.id}','si')">Sí</button> <button class="mini ${b.rev==='parte'?'':'sec'}" onclick="revisa('${b.id}','parte')">En parte</button> <button class="mini ${b.rev==='no'?'':'sec'}" onclick="revisa('${b.id}','no')">No</button></div>`:''}${b.combi?'<div style="font-size:12.5px;margin-top:4px;line-height:1.6">'+b.legs.map((x,i)=>{const r=(e.legs||[])[i]||{};return `${r.res==='W'?'✅':r.res==='L'?'❌':r.res==='P'?'○':'⏳'} ${esc(x.lab)} @ ${n2(x.cuota)} <span class="mute">(${esc(x.a[1])} vs ${esc(x.b[1])})</span>`}).join('<br>')+'</div>':''}</td>
    <td>${r} <span class="${e.clv>0?'pos':e.clv<0?'neg':''}" style="font-size:12px">${e.clv!=null?'CLV '+pc(e.clv):''}</span><br>
    <button class="mini sec" onclick="manual('${b.id}','W')">✔</button> <button class="mini sec" onclick="manual('${b.id}','L')">✖</button> <button class="mini sec" onclick="manual('${b.id}','P')">○</button>${b.manual?` <button class="mini sec" onclick="manual('${b.id}',null)">auto</button>`:''}</td>
    <td><button class="mini sec" onclick="borrar('${b.id}')">🗑</button></td></tr>`}).join('')+'</table>'
   :'<div class="mute">Aún no has apuntado ninguna. Usa el botón «Apuntar esta apuesta» en un partido de la chuleta.</div>'}
+function revisa(id,v){const l=load();const b=l.find(x=>x.id===id);if(b){b.rev=b.rev===v?null:v;save(l);pinta()}}
+function semana(ev,u){const hace=Date.now()-7*864e5,S=ev.filter(e=>new Date(e.b.ini||e.b.creado).getTime()>=hace);
+ if(!ev.length)return '';
+ const R=S.filter(e=>e.res),st=R.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0),C=S.filter(e=>e.clv!=null),c=C.length?C.reduce((a,e)=>a+e.clv,0)/C.length:null;
+ const pend=ev.filter(e=>e.res&&e.res!=='P'&&!e.b.rev).length;
+ // motivos de siempre: dónde aciertas más (CLV y cumplimiento)
+ const M={};for(const e of ev)for(const k of (e.b.mot||[])){const m=M[k]=M[k]||{n:0,c:[],si:0,rv:0,b:0,s:0};m.n++;if(e.clv!=null)m.c.push(e.clv);if(e.b.rev){m.rv++;if(e.b.rev==='si')m.si++;if(e.b.rev==='parte')m.si+=.5}if(e.res){m.b+=ben(e.b,e.res,e.legs);m.s+=e.res==='P'?0:e.b.stake}}
+ const lm=Object.entries(M).filter(([k,m])=>m.n>=3).map(([k,m])=>({k,n:m.n,clv:m.c.length?m.c.reduce((a,x)=>a+x,0)/m.c.length:null,cum:m.rv?m.si/m.rv:null,y:m.s?m.b/m.s:null}));
+ const mejor=lm.filter(x=>x.clv!=null).sort((a,b)=>b.clv-a.clv)[0],peor=lm.filter(x=>x.clv!=null).sort((a,b)=>a.clv-b.clv)[0];
+ let h=`<div class="card sem"><h2>📅 Tu semana</h2><div class="kpis"><div class="kpi"><span>Apuestas (7 días)</span><b>${S.length}</b></div>
+  <div class="kpi"><span>Beneficio</span><b class="${B>=0?'pos':'neg'}">${(B>=0?'+':'')+(B*u).toFixed(2).replace('.',',')} €</b></div>
+  <div class="kpi"><span>CLV medio</span><b class="${c>0?'pos':c<0?'neg':''}">${pc(c)}</b></div></div>`;
+ const tips=[];
+ if(pend)tips.push(`Tienes <b>${pend}</b> apuesta${pend>1?'s':''} sin revisar. Abre «Ver cómo fue el partido» y marca si se cumplió tu motivo: es la parte que más enseña.`);
+ if(mejor&&peor&&mejor.k!==peor.k&&lm.length>=2)tips.push(`Tu mejor motivo hasta ahora: <b>${esc(MOTN[mejor.k])}</b> (CLV ${pc(mejor.clv)} en ${mejor.n}). El que peor te va: <b>${esc(MOTN[peor.k])}</b> (CLV ${pc(peor.clv)} en ${peor.n}).`);
+ const nocum=lm.filter(x=>x.cum!=null&&x.cum<.4);if(nocum.length)tips.push(`Cuando juegas por <b>${nocum.map(x=>esc(MOTN[x.k])).join(', ')}</b>, tu razón casi nunca se cumple en pista: revisa cómo lo estás leyendo.`);
+ if(!tips.length)tips.push('Sigue apuntando el motivo de cada apuesta. Con 3 apuestas o más por motivo, aquí verás cuáles te funcionan y cuáles no.');
+ h+=`<ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul><div class="nota">Mira el CLV antes que el beneficio: con pocas apuestas, el beneficio es casi todo suerte.</div></div>`;return h}
 function manual(id,v){const l=load();const b=l.find(x=>x.id===id);if(b){b.manual=v;save(l);pinta()}}
 let BORRAR=null;
 function borrar(id){if(BORRAR!==id){BORRAR=id;aviso('Pulsa otra vez la papelera para borrarla');return}BORRAR=null;save(load().filter(x=>x.id!==id));pinta()}
