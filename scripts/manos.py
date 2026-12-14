@@ -12,6 +12,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 RUTA = RAIZ / "datos" / "manos.json"
 MAX_POR_PASADA = 40
+_DEBUG = 0
 
 
 def _carga():
@@ -44,6 +45,11 @@ def mano_ta(slug, mujer):
         t = r.read().decode("utf-8", "replace")
     m = re.search(r"Plays:\s*(?:<[^>]+>\s*)*(Right|Left)", t) or re.search(r"""var\s+hand\s*=\s*['"]([RL])['"]""", t)
     if not m:
+        global _DEBUG
+        if _DEBUG < 4:
+            _DEBUG += 1
+            i = t.find("hand")
+            print("Manos debug:", slug, len(t), repr(t[max(0, i - 120):i + 120]) if i >= 0 else repr(t[:300]))
         return None
     return "L" if m.group(1) in ("Left", "L") else "R"
 
