@@ -1138,7 +1138,7 @@ def veredicto(f, mk, pts, rA, rB, id1, id2):
         if p:
             out.append(f"📅 {e(nombre)} ya tiene partido la semana que viene en {e(p[0][1])}: ojo a su implicación.")
         if (r_ or {}).get("mto"):
-            out.append(f"🚩 {e(nombre)} pidió atención médica hace poco.")
+            out.append(f"🚩 {e(nombre)} {mto_txt(jid, r_['mto'])}.")
     for nombre, jid in ((A, id1), (B, id2)):
         dfs = CX.defensa(AN.ficha(jid), hoy, 3)
         if not dfs:
@@ -1257,6 +1257,56 @@ EVIDENCIA = {
 }
 
 
+def mto_txt(jid, mtos):
+    """'pidió atención médica el 10/12 contra X en Torneo (iba 6-3 2-1, a los 75 min; ganó 6-3 6-4) · 3 esta temporada'."""
+    e = html.escape
+    m = sorted(mtos, reverse=True)[0]
+    fecha, torneo, marc, mins, temp = (list(m) + [None] * 5)[:5]
+    ps = []
+    if fecha:
+        f0 = date.fromisoformat(fecha)
+        cerca = [x for x in (AN.ficha(jid) or {}).get("partidos", []) if abs((date.fromisoformat(x[0]) - f0).days) <= 1]
+        ps = sorted(cerca, key=lambda x: (abs((date.fromisoformat(x[0]) - f0).days), x[12] != "retirada"))
+        if marc:  # el marcador en el momento del MTO tiene que encajar con el resultado final
+            ms = re.findall(r"(\d+)-(\d+)", str(marc).split(" (")[0])
+
+            def encaja(x):
+                rs = re.findall(r"(\d+)-(\d+)", x[11] or "")
+                if len(ms) > len(rs) + (1 if x[12] == "retirada" else 0):
+                    return False
+                cerr = ms[:-1]  # sets ya terminados
+                return all(set(a) == set(b) for a, b in zip(cerr, rs))
+            ps = [x for x in ps if encaja(x)]
+    hoy = datetime.now(MADRID).date()
+    d = (hoy - date.fromisoformat(fecha)).days if fecha else None
+    cuando = "hoy" if d == 0 else "ayer" if d == 1 else f"hace {d} días" if d is not None else ""
+    t = f"pidió atención médica el {fecha[8:10]}/{fecha[5:7]} ({cuando})" if fecha else "pidió atención médica hace poco"
+    if ps:
+        x = ps[0]
+        t += f" contra <a href='partido.html#{e(jid)}|{e(x[0])}|{e(x[6] or '')}'>{e(x[7] or '')}</a> en {e(x[1])}"
+    elif torneo:
+        t += f" en {e(torneo)}"
+    det = []
+    if marc:
+        mtxt = str(marc).split(" (")[0]
+        if ps:
+            ms = re.findall(r"(\d+)-(\d+)", mtxt)
+            rs = re.findall(r"(\d+)-(\d+)", ps[0][11] or "")
+            if ms[:-1] and all(a == (b[1], b[0]) for a, b in zip(ms[:-1], rs)) and any(a[0] != a[1] for a in ms[:-1]):
+                mtxt = " ".join(f"{b}-{a}" for a, b in ms)  # darle la vuelta: desde el punto de vista del jugador
+        det.append(f"iba {e(mtxt)}")
+    if mins:
+        det.append(f"a los {mins} min")
+    if ps:
+        x = ps[0]
+        det.append(("se retiró" if x[12] == "retirada" and not x[10] else ("ganó " if x[10] else "perdió ") + e(x[11] or "")))
+    if det:
+        t += " (" + ", ".join(det) + ")"
+    if temp:
+        t += f" · {temp} {'atención médica' if temp == 1 else 'atenciones médicas'} esta temporada"
+    return t
+
+
 def pistas_partido(f, mk, rA, rB, id1, id2):
     """Lo que el mercado puede estar infravalorando: (icono, texto). Pistas para mirar, no apuestas hechas."""
     import contexto as CX
@@ -1284,7 +1334,7 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
             out.append(("📅", f"<b>{e(nombre)}</b> ya está en el cuadro de {e(p[0][1])}", None))
         # físico
         if (r_ or {}).get("mto"):
-            out.append(("🚩", f"<b>{e(nombre)}</b> pidió atención médica hace poco", None))
+            out.append(("🚩", f"<b>{e(nombre)}</b> {mto_txt(jid, r_['mto'])}", None))
         v = CX.viaje(ficha, f["torneo"], g, hoy)
         if v and not v["mismo"] and v.get("km", 0) >= 5000 and v["dias"] <= 4:
             out.append(("✈️", f"<b>{e(nombre)}</b> llega de un viaje largo ({v['km']:,} km) con {v['dias']} días de margen".replace(",", "."), "viaje"))

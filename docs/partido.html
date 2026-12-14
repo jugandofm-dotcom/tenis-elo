@@ -52,6 +52,12 @@ table.ls tr.yo{background:var(--court2)}
 .nav2 a{display:block;background:#f6f8fb;border-radius:12px;padding:10px;text-decoration:none;color:var(--ink);font-size:13.5px}
 .nav2 a b{display:block;font-size:14.5px}.nav2 a small{color:var(--sub)}
 .nota{font-size:12.5px;color:var(--sub);margin-top:8px}
+.inf .niv p{margin:6px 0 10px;font-weight:700;font-size:15.5px}.inf .niv small{display:block;font-weight:500;color:var(--sub);font-size:12.5px}
+.nb{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#c2412d,#e5c35a 50%,#138a5a)}.nb i{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;background:var(--ink);border-radius:3px;box-shadow:0 0 0 2px #fff}
+table.cm{width:100%;border-collapse:collapse;font-size:13.5px}table.cm td,table.cm th{padding:6px 5px;border-bottom:1px solid #eef1f5;text-align:left}
+table.cm th{font-size:12px;color:var(--sub);font-weight:600}table.cm td b{font:700 16px var(--num)}table.cm td:nth-child(3){color:var(--sub);font-family:var(--num);font-size:15px}
+table.cm td.up{color:var(--ok);font-weight:700;white-space:nowrap}table.cm td.dn{color:var(--ko);font-weight:700;white-space:nowrap}table.cm td.eq{color:var(--sub);white-space:nowrap}
+.nts{margin:10px 0 0;padding-left:18px}.nts li{margin:6px 0;font-size:14.5px;line-height:1.5}
 .vacio{color:var(--sub)}
 @media(max-width:480px){.nav2{grid-template-columns:1fr}.mc .nm{font-size:16px}}
 </style></head><body>
@@ -133,6 +139,80 @@ function comentario(W,L,pw,pl,sw,sl){
  const lim=t=>t.replace(/\.\./g,'.').replace(/\.\)/g,'.)');return {p:out.map(lim),l:lec.map(lim)};
 }
 
+
+// ---------- informe de cada jugador: este partido frente a su propio nivel ----------
+const dias=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+function media(v){v=v.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function base(F,p){ // su nivel habitual en los 12 meses anteriores (misma superficie si hay bastantes)
+ const prev=F.partidos.filter(x=>x[P.fecha]<p[P.fecha]&&dias(x[P.fecha],p[P.fecha])<=365&&x[P.st]&&x[P.estado]==='completo');
+ const sup=prev.filter(x=>x[P.sup]===p[P.sup]);const L=sup.length>=8?sup:prev;
+ if(L.length<5)return null;
+ const g=k=>media(L.map(x=>x[P.st][k]));
+ const rat=(a,b)=>{const n=L.reduce((s,x)=>s+(x[P.st][a]||0),0),d=L.reduce((s,x)=>s+(x[P.st][b]||0),0);return d?n/d:null};
+ return {n:L.length,sup:L===sup,spw:g(S.spw),rpw:g(S.rpw),p1:g(S.p1),w1:g(S.w1),w2:g(S.w2),
+  ace:rat(S.ace,S.sg),df:rat(S.df,S.sg),bps:rat(S.bps,S.bpf),bpc:rat(S.bpg,S.bpo),dr:media(L.map(x=>DR(x[P.st]))),
+  drs:L.map(x=>DR(x[P.st])).filter(x=>x!=null)}}
+const SUPN={hard:'pista dura',clay:'tierra',grass:'hierba'};
+function informe(F,p,rival,soyGanador){
+ const st=p[P.st],b=base(F,p),n=esc(F.nombre),out={titulo:'',filas:[],notas:[]};
+ if(!st){out.notas.push('No hay estadísticas detalladas de este partido.');return out}
+ const dr=DR(st);
+ // nota global del partido: dónde queda su DR entre sus partidos del último año
+ if(b&&dr!=null&&b.drs.length>=8){const peor=b.drs.filter(x=>x<dr).length/b.drs.length;
+  out.nivel=peor;
+  out.titulo=peor>=.9?`Uno de sus mejores partidos del año`:peor>=.7?`Por encima de su nivel habitual`:peor>=.3?`Un partido normal para él`:peor>=.1?`Por debajo de su nivel habitual`:`Uno de sus peores partidos del año`;
+  out.titulo+=` <small>(mejor que el ${Math.round(peor*100)}% de sus ${b.drs.length} partidos anteriores${b.sup?' en '+SUPN[p[P.sup]]:''})</small>`}
+ const fila=(t,v,m,fmt,alto=true,umbral=3)=>{if(v==null)return;const d=m!=null?v-m:null;
+  const cls=d==null?'':Math.abs(d)<umbral?'eq':((d>0)===alto?'up':'dn');
+  out.filas.push(`<tr><td>${t}</td><td><b>${fmt(v)}</b></td><td>${m!=null?fmt(m):'–'}</td><td class="${cls}">${d==null?'':Math.abs(d)<umbral?'≈ su nivel':(d>0?'▲ ':'▼ ')+fmt(Math.abs(d)).replace('%',' pts')}</td></tr>`)};
+ const pc=x=>x==null?'–':nf(x,0)+'%',p1=x=>x==null?'–':nf(x,2).replace(/,?0+$/,'');
+ fila('Puntos ganados al saque',st[S.spw],b&&b.spw,pc);
+ fila('Puntos ganados al resto',st[S.rpw],b&&b.rpw,pc);
+ fila('Primeros saques dentro',st[S.p1],b&&b.p1,pc);
+ fila('Gana con el 1.er saque',st[S.w1],b&&b.w1,pc);
+ fila('Gana con el 2.º saque',st[S.w2],b&&b.w2,pc,true,4);
+ const sg=st[S.sg]||null;
+ if(sg){fila('Aces por juego de saque',st[S.ace]/sg,b&&b.ace,p1,true,.15);fila('Dobles faltas por juego de saque',st[S.df]/sg,b&&b.df,p1,false,.1)}
+ if(st[S.bpf])fila(`Bolas de break salvadas (${st[S.bps]}/${st[S.bpf]})`,st[S.bps]/st[S.bpf]*100,b&&b.bps!=null?b.bps*100:null,pc,true,8);
+ if(st[S.bpo])fila(`Bolas de break aprovechadas (${st[S.bpg]}/${st[S.bpo]})`,st[S.bpg]/st[S.bpo]*100,b&&b.bpc!=null?b.bpc*100:null,pc,true,8);
+ // lo que más le diferenció (el dato más alejado de su nivel)
+ if(b){const dif=[['al saque',st[S.spw]-b.spw],['al resto',st[S.rpw]-b.rpw]];
+  const [k,v]=dif.sort((a,c)=>Math.abs(c[1])-Math.abs(a[1]))[0];
+  if(Math.abs(v)>=4)out.notas.push(v>0?`Lo que más destacó fue su juego <b>${k}</b>: ${nf(Math.abs(v),0)} puntos por encima de lo que suele hacer.`:`Donde más sufrió fue <b>${k}</b>: ${nf(Math.abs(v),0)} puntos por debajo de su nivel.`);
+  if(st[S.bpf]>=4&&b.bps!=null){const sv=st[S.bps]/st[S.bpf];if(sv-b.bps>=.2)out.notas.push(`Muy sólido bajo presión: salvó ${st[S.bps]} de ${st[S.bpf]} bolas de break, bastante más de lo que acostumbra.`);
+   else if(b.bps-sv>=.2)out.notas.push(`Le pesaron los momentos clave: solo salvó ${st[S.bps]} de ${st[S.bpf]} bolas de break.`)}
+  if(st[S.bpo]>=4&&b.bpc!=null){const cv=st[S.bpg]/st[S.bpo];if(b.bpc-cv>=.2)out.notas.push(`Desperdició oportunidades: convirtió solo ${st[S.bpg]} de ${st[S.bpo]} bolas de break.`);
+   else if(cv-b.bpc>=.2)out.notas.push(`Letal con el break: aprovechó ${st[S.bpg]} de ${st[S.bpo]}.`)}
+  if(sg&&b.df!=null&&st[S.df]/sg-b.df>=.15&&st[S.df]>=4)out.notas.push(`Se le fue el segundo saque: ${st[S.df]} dobles faltas, muchas más de lo normal en él.`)}
+ // mercado: ¿cumplió?
+ const pm=p[P.pm];
+ if(pm!=null){if(p[P.gana]&&pm<40)out.notas.push(`Rindió por encima de lo que esperaba el mercado: ganó con solo un ${pm}% en las casas.`);
+  else if(!p[P.gana]&&pm>60)out.notas.push(`Falló como favorito: las casas le daban un ${pm}%.`)}
+ // contexto físico: cómo llegaba
+ const ant=F.partidos.filter(x=>x[P.fecha]<p[P.fecha]&&dias(x[P.fecha],p[P.fecha])<=7&&x[P.estado]!=='walkover');
+ const minAnt=ant.reduce((a,x)=>a+(x[P.min]||0),0);
+ if(ant.length)out.notas.push(`Llegaba con ${ant.length} partido${ant.length>1?'s':''} en los 7 días anteriores (${Math.floor(minAnt/60)} h ${String(Math.round(minAnt%60)).padStart(2,'0')} en pista)${ant[0]&&dias(ant[0][P.fecha],p[P.fecha])<=1?', el último el día antes':''}.`);
+ else{const ult=F.partidos.find(x=>x[P.fecha]<p[P.fecha]);if(ult)out.notas.push(`Llegaba descansado: llevaba ${dias(ult[P.fecha],p[P.fecha])} días sin jugar.`)}
+ // valoración: cómo le movió este partido
+ const eh=F.elo_hist||[];const i=eh.findIndex(x=>x[0]===p[P.fecha]);
+ if(i>0){const d=eh[i][1]-eh[i-1][1];if(Math.abs(d)>=3)out.notas.push(`Su valoración de mercado ${d>0?'subió':'bajó'} ${Math.abs(d)} puntos (de ${eh[i-1][1]} a ${eh[i][1]})`+((d<0)===!!p[P.gana]?(p[P.gana]?'. Ganó, pero menos claro de lo que esperaba el mercado, y eso resta.':'. Perdió, pero mejor de lo que esperaba el mercado, y eso suma.'):'.'))}
+ if(p[P.relo]&&i>=0){const yo=eh[i>0?i-1:i][1];const d=p[P.relo]-yo;if(Math.abs(d)>=60)out.notas.push(`El rival era ${d>0?'claramente mejor':'claramente peor'} sobre el papel (${p[P.relo]} frente a sus ${yo} de valoración).`)}
+ // qué pasó después
+ const idx=F.partidos.indexOf(p),sig=idx>0?F.partidos[idx-1]:null;
+ if(sig&&dias(p[P.fecha],sig[P.fecha])<=10){const dd=DR(sig[P.st]);
+  out.notas.push(`Después: ${sig[P.gana]?'ganó':'perdió'} contra <a href="${enlace(F.id,sig)}">${esc(sig[P.rival])}</a> (${esc(sig[P.res]||'')})${dd!=null&&b&&b.dr?` con un nivel ${dd>=b.dr*1.08?'por encima':dd<=b.dr*.92?'por debajo':'parecido al'} de lo habitual`:''}.`)}
+ if(!b)out.notas.push('Hay pocos partidos suyos con estadísticas para compararlo con su nivel habitual.');
+ return out}
+function relato(W,L,pw,sw,sl){ // set a set
+ const sets=(pw[P.res]||'').split(' ').filter(x=>/^\d/.test(x)).map(t=>{const m=t.match(/^(\d+)-(\d+)(?:\((\d+)\))?/);return m?[+m[1],+m[2],m[3]]:null}).filter(Boolean);
+ if(!sets.length)return '';const nW=esc(W.nombre),nL=esc(L.nombre);const ord=['El primer set','El segundo','El tercero','El cuarto','El quinto'];
+ const frases=sets.map((s,i)=>{const [a,b,tb]=s,quien=a>b?nW:nL,d=Math.abs(a-b),mx=Math.max(a,b),mn=Math.min(a,b);
+  const como=(mx===7&&mn===6)?`se decidió en el tie-break${tb?` (${a>b?'7-'+tb:tb+'-7'})`:''}`:(mx===7)?`fue muy apretado (${mx}-${mn})`:d>=5?`fue un paseo (${mx}-${mn})`:d>=3?`lo dominó (${mx}-${mn})`:`fue igualado (${mx}-${mn})`;
+  return `${ord[i]} ${como.startsWith('se decidió')||como.startsWith('fue')?como+' y se lo llevó '+quien:'lo dominó '+quien+' '+como.slice(10)}`});
+ let t=frases.join('. ')+'.';
+ if(sw&&sl&&sw[S.bpg]!=null&&sl[S.bpg]!=null)t+=` En total, ${nW} rompió ${sw[S.bpg]} ${sw[S.bpg]===1?'vez':'veces'} el saque rival y ${nL} ${sl[S.bpg]}.`;
+ return t}
+
 function barra(t,a,b,fmt,mejorAlto=true,extraA='',extraB=''){
  if(a==null&&b==null)return '';
  const va=a??0,vb=b??0,s=(va+vb)||1,ma=mejorAlto?va>vb:va<vb,mb=mejorAlto?vb>va:vb<va;
@@ -181,7 +261,21 @@ async function pinta(){
   <div class="mc">${fila(W,0,'w')}${fila(L,1,'')}</div>
   <div class="meta">${fecha(pa[P.fecha])}${pa[P.min]?` · ${Math.floor(pa[P.min]/60)} h ${String(Math.round(pa[P.min]%60)).padStart(2,'0')} min`:''}</div></div>`;
  const c=comentario(W,L,pwx,plx,sw,sl);
- h+=`<div class="card com"><h2>🗒️ Cómo fue</h2>${c.p.map(x=>`<p>${x}</p>`).join('')}${c.l.length?`<div class="lec"><b>Qué nos dice para apostar</b>${c.l.map(x=>`<p>${x}</p>`).join('')}</div>`:''}</div>`;
+ const lim=t=>t.replace(/\.\./g,'.').replace(/\.\)/g,'.)').replace(/\. ,/g,'.,');
+ const rel=lim(relato(W,L,pwx,sw,sl));
+ const INF=[[W,pw,L],[L,pl,W]].map(([F,row,rv])=>F&&F.partidos&&row?{F,row,I:informe(F,row,rv,row===pw)}:null);
+ for(const x of INF){if(!x||x.I.nivel==null)continue;const nm=esc(x.F.nombre),g=x.row[P.gana];
+  if(!g&&x.I.nivel>=.65)c.l.push(lim(`${nm} perdió, pero jugando por encima de su nivel. En 2025-26, los jugadores que llegan jugando bien ganaron algo más de lo que esperaba el mercado: buena señal para su próximo partido.`));
+  if(g&&x.I.nivel<=.3)c.l.push(lim(`${nm} ganó jugando por debajo de su nivel. Ganar no es lo mismo que jugar bien: el mercado suele premiar el resultado, así que en su próximo partido puede estar algo sobrevalorado.`));
+  if(g&&x.I.nivel>=.9)c.l.push(lim(`${nm} hizo uno de sus mejores partidos del año. Llega en forma al siguiente, que es una señal probada, aunque repetir un nivel tan alto es difícil.`));
+  if(!g&&x.I.nivel<=.15)c.l.push(lim(`${nm} hizo uno de sus peores partidos del año: mirad si había algún problema físico antes de apostar por él en su próximo torneo.`))}
+ h+=`<div class="card com"><h2>🗒️ Cómo fue</h2>${c.p.slice(0,2).map(x=>`<p>${x}</p>`).join('')}${rel?`<p>${rel}</p>`:''}${c.p.slice(2).map(x=>`<p>${x}</p>`).join('')}${c.l.length?`<div class="lec"><b>Qué nos dice para apostar</b>${c.l.map(x=>`<p>${x}</p>`).join('')}</div>`:''}</div>`;
+ for(const x of INF){if(!x)continue;const {F,row}=x,I={...x.I,titulo:x.I.titulo,notas:x.I.notas.map(lim)};
+  h+=`<div class="card inf"><h2>${flag(F.pais)}Cómo le fue a ${esc(F.nombre)} ${row[P.gana]?'<span class="tag" style="background:var(--ok2);color:var(--ok)">ganó</span>':'<span class="tag" style="background:var(--ko2);color:var(--ko)">perdió</span>'}</h2>
+   ${I.titulo?`<div class="niv">${I.nivel!=null?`<div class="nb"><i style="left:${Math.round(I.nivel*100)}%"></i></div>`:''}<p>${I.titulo}</p></div>`:''}
+   ${I.filas.length?`<div class="tw"><table class="cm"><tr><th></th><th>Este partido</th><th>Su media</th><th></th></tr>${I.filas.join('')}</table></div>`:''}
+   ${I.notas.length?`<ul class="nts">${I.notas.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+   <div class="nota">«Su media» = sus partidos de los 12 meses anteriores${''} en la misma superficie si tiene al menos 8; si no, en todas.</div></div>`}
  // mercado
  const cW=pwx[P.cu],cL=plx[P.cu],aW=pwx[P.ap],aL=plx[P.ap];
  if(cW||pW!=null){
