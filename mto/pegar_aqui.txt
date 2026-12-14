@@ -1,4 +1,4 @@
-THE TENNIS TRADER
+TENNISTRADING.COM
 Today
 Live
 Alerts
@@ -9,11 +9,11 @@ Retired
 MTOs
 About
 Find a player
-FRIDAY 11 DECEMBER
-MATCHES 95
-EVENTS 25
-LIVE 12
-ALERTS 13
+MONDAY 14 DECEMBER
+MATCHES 90
+EVENTS 9
+LIVE 2
+ALERTS 3
 Follow on X
 Get alerts
 Tennis Medical Timeouts
@@ -21,64 +21,154 @@ Our tennis MTO tracker shows all players that have taken a medical time out rece
 
 See which sportsbooks and prediction markets pay out for retirements and which ones void them — tennis retirement rules by sportsbook.
 
-Currently hurt - MTO in the last 14 days · ATP, WTA & Challenger · 53 players
+Currently hurt - MTO in the last 14 days · ATP, WTA & Challenger · 50 players
 Player	Last MTO ↓	Event	Last 14d	Season
-J. Cui	2026-12-11 today	ATP Challenger. Nonthaburi 3	2	13
-O. Milic	2026-12-11 today	ATP Challenger. Nonthaburi 3	1	5
-K. Samrej	2026-12-10 yesterday	ATP Challenger. Nonthaburi 3	1	25
-F. Agamenone	2026-12-09 2 days ago	ATP Challenger. La Paz	1	10
-L. Andrade da Silva	2026-12-09 2 days ago	ATP Challenger. La Paz	1	4
-M. Krajci	2026-12-09 2 days ago	ATP Challenger. Trnava 2	1	2
-T. Cigarran	2026-12-09 2 days ago	ATP Challenger. Rio de Janeiro	1	26
-F. Ribero	2026-12-08 3 days ago	ATP Challenger. Rio de Janeiro	1	6
-V. H. Remondy Pagotto	2026-12-08 3 days ago	ATP Challenger. Rio de Janeiro / ATP Challenger. Rio de Janeiro. Qualification	2	10
-M. Dellien	2026-12-08 3 days ago	ATP Challenger. La Paz	1	4
-J. Barranco Cosano	2026-12-08 3 days ago	ATP Challenger. Rio de Janeiro	1	6
-T. Farjat	2026-12-08 3 days ago	ATP Challenger. La Paz	1	9
-B. Perez	2026-12-08 3 days ago	ATP Challenger. La Paz	1	1
-J. Cundom	2026-12-08 3 days ago	ATP Challenger. Rio de Janeiro	1	7
-B. Sanchez Martinez	2026-12-08 3 days ago	ATP Challenger. Trnava 2	1	2
-J. Sperle	2026-12-08 3 days ago	ATP Challenger. Trnava 2	1	8
-A. Vales	2026-12-08 3 days ago	ATP Challenger. Nonthaburi 3	1	9
-T. Boogaard	2026-12-07 4 days ago	ATP Challenger. Nonthaburi 3	1	5
-N. Barsukov	2026-12-07 4 days ago	ATP Challenger. Trnava 2. Qualification	1	9
-R. Strombachs	2026-12-07 4 days ago	ATP Challenger. Nonthaburi 3	1	5
-A. Matta	2026-12-06 5 days ago	ATP Challenger. La Paz. Qualification	1	4
-A. Falei	2026-12-06 5 days ago	WTA 125K. Angers	1	6
-O. Ovcharenko	2026-12-06 5 days ago	ATP Challenger. Monastir 3. Qualification / ATP Challenger. Hersonissos 4	2	7
-J. Manuel	2026-12-06 5 days ago	ATP Challenger. Monastir 3. Qualification	1	9
-A. Deckers	2026-12-06 5 days ago	ATP Challenger. Copenhagen. Qualification	1	9
-T. Kostovic	2026-12-05 6 days ago	WTA 125K. Angers	1	25
-I. Marcondes	2026-12-04 7 days ago	ATP Challenger. Temuco	1	3
-P. Basile	2026-12-04 7 days ago	ATP Challenger. Hersonissos 5	1	8
-M. Wiskandt	2026-12-04 7 days ago	ATP Challenger. Trnava	1	8
-I. Dreycopp	2026-12-03 8 days ago	ATP Challenger. Temuco	1	2
-T. Paroulek	2026-12-03 8 days ago	ATP Challenger. Trnava	1	1
-A. Binda	2026-12-03 8 days ago	ATP Challenger. Soma Bay	1	15
-S. Purtseladze	2026-12-02 9 days ago	ATP Challenger. Chisinau 2	1	8
-V. Lepchenko	2026-12-01 10 days ago	WTA 125K. Quito / WTA 125K. Buenos-Aires	2	2
-D. Sakellaridis	2026-12-01 10 days ago	ATP Challenger. Hersonissos 5	1	6
-F. Aguilar Cardozo	2026-12-01 10 days ago	ATP Challenger. Temuco	1	9
-C. Kingsley	2026-12-01 10 days ago	ATP Challenger. Trnava	1	4
-M. Ehab	2026-12-01 10 days ago	ATP Challenger. Soma Bay	1	3
-K. Wehnelt	2026-12-01 10 days ago	ATP Challenger. Chisinau 2	1	4
-O. Prihodko	2026-12-01 10 days ago	ATP Challenger. Chisinau 2	1	4
-V. Markov	2026-11-30 11 days ago	ATP Challenger. Hersonissos 5. Qualification	1	6
-O. Okonkwo	2026-11-30 11 days ago	ATP Challenger. Chisinau 2. Qualification	1	17
-V. Melnic	2026-11-30 11 days ago	ATP Challenger. Chisinau 2. Qualification	1	4
-T. Legout	2026-11-29 12 days ago	ATP Challenger. San Salvador	1	8
-V. Costa Goncalves	2026-11-29 12 days ago	ATP Challenger. Temuco. Qualification	1	1
-A. Urrea	2026-11-29 12 days ago	ATP Challenger. Bogota 2. Qualification	1	3
-A. Ganesan	2026-11-29 12 days ago	ATP Challenger. Bogota 2. Qualification	1	12
-K. Ibrahim	2026-11-29 12 days ago	ATP Challenger. Soma Bay. Qualification	1	13
-S. Pel	2026-11-29 12 days ago	ATP Chellenger. Trnava. Qualification	1	1
-L. Hignett	2026-11-29 12 days ago	ATP Challenger. Soma Bay. Qualification	1	6
-L. G. Miguel	2026-11-29 12 days ago	ATP Challenger. San Salvador	1	6
-J. Riera	2026-11-28 13 days ago	WTA 125K. Buenos-Aires	1	2
-L. Samson	2026-11-27 14 days ago	WTA 125K. Buenos-Aires	1	11
-All 53 players with a medical timeout in the last 14 days across ATP, WTA & Challenger, most recent first. 4 of them stopped play more than once — click a column to sort.
+K. Pantaratorn	2026-12-14 today	ATP Challenger. Nonthaburi 4. Qualification	1	2
+N. Honda	2026-12-14 today	ATP Challenger. Nonthaburi 4. Qualification	1	7
+B. Braga	2026-12-13 yesterday	ATP Challenger. Blumenau. Qualification	1	4
+A. McHugh	2026-12-13 yesterday	ATP Challenger. Guanzate. Qualification	1	4
+T. Loof	2026-12-13 yesterday	ATP Challenger. Nonthaburi 4. Qualification	1	2
+F. A. Gomez	2026-12-12 2 days ago	ATP Challenger. Rio de Janeiro	1	6
+L. J. Rodriguez	2026-12-11 3 days ago	ATP Challenger. Rio de Janeiro	1	15
+J. Cui	2026-12-11 3 days ago	ATP Challenger. Nonthaburi 3	2	13
+O. Milic	2026-12-11 3 days ago	ATP Challenger. Nonthaburi 3	1	5
+K. Samrej	2026-12-10 4 days ago	ATP Challenger. Nonthaburi 3	1	25
+F. Agamenone	2026-12-09 5 days ago	ATP Challenger. La Paz	1	10
+L. Andrade da Silva	2026-12-09 5 days ago	ATP Challenger. La Paz	1	4
+M. Krajci	2026-12-09 5 days ago	ATP Challenger. Trnava 2	1	2
+T. Cigarran	2026-12-09 5 days ago	ATP Challenger. Rio de Janeiro	1	26
+F. Ribero	2026-12-08 6 days ago	ATP Challenger. Rio de Janeiro	1	6
+V. H. Remondy Pagotto	2026-12-08 6 days ago	ATP Challenger. Rio de Janeiro / ATP Challenger. Rio de Janeiro. Qualification	2	10
+M. Dellien	2026-12-08 6 days ago	ATP Challenger. La Paz	1	4
+J. Barranco Cosano	2026-12-08 6 days ago	ATP Challenger. Rio de Janeiro	1	6
+T. Farjat	2026-12-08 6 days ago	ATP Challenger. La Paz	1	9
+B. Perez	2026-12-08 6 days ago	ATP Challenger. La Paz	1	1
+J. Cundom	2026-12-08 6 days ago	ATP Challenger. Rio de Janeiro	1	7
+B. Sanchez Martinez	2026-12-08 6 days ago	ATP Challenger. Trnava 2	1	2
+J. Sperle	2026-12-08 6 days ago	ATP Challenger. Trnava 2	1	8
+A. Vales	2026-12-08 6 days ago	ATP Challenger. Nonthaburi 3	1	9
+T. Boogaard	2026-12-07 7 days ago	ATP Challenger. Nonthaburi 3	1	5
+N. Barsukov	2026-12-07 7 days ago	ATP Challenger. Trnava 2. Qualification	1	9
+R. Strombachs	2026-12-07 7 days ago	ATP Challenger. Nonthaburi 3	1	5
+A. Matta	2026-12-06 8 days ago	ATP Challenger. La Paz. Qualification	1	4
+A. Falei	2026-12-06 8 days ago	WTA 125K. Angers	1	6
+O. Ovcharenko	2026-12-06 8 days ago	ATP Challenger. Monastir 3. Qualification	1	7
+J. Manuel	2026-12-06 8 days ago	ATP Challenger. Monastir 3. Qualification	1	9
+A. Deckers	2026-12-06 8 days ago	ATP Challenger. Copenhagen. Qualification	1	9
+T. Kostovic	2026-12-05 9 days ago	WTA 125K. Angers	1	25
+I. Marcondes	2026-12-04 10 days ago	ATP Challenger. Temuco	1	3
+P. Basile	2026-12-04 10 days ago	ATP Challenger. Hersonissos 5	1	8
+M. Wiskandt	2026-12-04 10 days ago	ATP Challenger. Trnava	1	8
+I. Dreycopp	2026-12-03 11 days ago	ATP Challenger. Temuco	1	2
+T. Paroulek	2026-12-03 11 days ago	ATP Challenger. Trnava	1	1
+A. Binda	2026-12-03 11 days ago	ATP Challenger. Soma Bay	1	15
+S. Purtseladze	2026-12-02 12 days ago	ATP Challenger. Chisinau 2	1	8
+V. Lepchenko	2026-12-01 13 days ago	WTA 125K. Quito	1	2
+D. Sakellaridis	2026-12-01 13 days ago	ATP Challenger. Hersonissos 5	1	6
+F. Aguilar Cardozo	2026-12-01 13 days ago	ATP Challenger. Temuco	1	9
+C. Kingsley	2026-12-01 13 days ago	ATP Challenger. Trnava	1	4
+M. Ehab	2026-12-01 13 days ago	ATP Challenger. Soma Bay	1	3
+K. Wehnelt	2026-12-01 13 days ago	ATP Challenger. Chisinau 2	1	4
+O. Prihodko	2026-12-01 13 days ago	ATP Challenger. Chisinau 2	1	4
+V. Markov	2026-11-30 14 days ago	ATP Challenger. Hersonissos 5. Qualification	1	6
+O. Okonkwo	2026-11-30 14 days ago	ATP Challenger. Chisinau 2. Qualification	1	17
+V. Melnic	2026-11-30 14 days ago	ATP Challenger. Chisinau 2. Qualification	1	4
+All 50 players with a medical timeout in the last 14 days across ATP, WTA & Challenger, most recent first. 2 of them stopped play more than once — click a column to sort.
 
-Full MTO log - ATP, WTA, Challenger and ITF · last 7 days · 131
+Full MTO log - ATP, WTA, Challenger and ITF · last 7 days · 127
+K. Pantaratorn took a medical timeout 2 this season
+2026-12-14 · ATP Challenger. Nonthaburi 4. Qualification
+last MTO 26.04.26 · 2 MTOs in 2026 · score 7-6 2-3 (00 - 00') ⌚️100 m · odds 1.22-3.65 / 2.25 -2.5 | +2.5 1.58 · Hard
+D. Vishenchuk Vishenko took a medical timeout 3 this season
+2026-12-14 · World Tennis. Men. Singapore. Qualification
+last MTO 02.07.26 · 3 MTOs in 2026 · score 5-7 6-0 0-0 (00 - 00') ⌚️80 m · odds 1.8-1.9 / x | x · Hard
+A. Yang took a medical timeout 5 this season
+2026-12-14 · World Tennis. Women. Thailand. Qualification
+last MTO 14.05.26 · 5 MTOs in 2026 · score 3-6 4-3 (00 - 00') ⌚️67 m · odds 2.5-1.48 / 1.9 +3.5 | -3.5 1.8 · Hard
+N. Honda took a medical timeout 7 this season
+2026-12-14 · ATP Challenger. Nonthaburi 4. Qualification
+last MTO 29.10.26 · 7 MTOs in 2026 · score 5-7 0-3 ('00 - 00) ⌚️67 m · odds x-x / 1.95 +5.5 | -5.5 1.75 · Hard
+M. D. Pathummakuronen took a medical timeout 1 this season
+2026-12-14 · UTR Pro. Women. Vietnam
+1 MTOs in 2026 · score 4-5 (00 - 00') ⌚️60 m · odds 4.5-1.15 / 1.92 +4.5 | -4.5 1.78 · Hard
+X. Lan took a medical timeout 11 this season
+2026-12-14 · World Tennis. Women. Thailand. Qualification
+last MTO 10.12.26 · 11 MTOs in 2026 · score 6-3 6-5 (00 - 00') ⌚️86 m · odds 1.01-9.5 / 1.28 -4.5 | +4.5 3.2 · Hard
+B. Braga took a medical timeout 4 this season
+2026-12-13 · ATP Challenger. Blumenau. Qualification
+last MTO 12.05.26 · 4 MTOs in 2026 · score 6-7 2-3 ('00 - 00) ⌚️109 m · odds 3.9-1.19 / 2.25 +2.5 | -2.5 1.55 · Clay
+A. McHugh took a medical timeout 4 this season
+2026-12-13 · ATP Challenger. Guanzate. Qualification
+last MTO 11.12.26 · 4 MTOs in 2026 · score 6-3 3-2 ('00 - 00) ⌚️70 m · odds x-x / x | x · Hard
+M. A. Coman took a medical timeout 3 this season
+2026-12-13 · UTR Pro. Men. Portugal
+last MTO 07.10.26 · 3 MTOs in 2026 · score 6-1 3-2 ('00 - 00) ⌚️67 m · odds x-x / x | x · Hard
+T. Loof took a medical timeout 2 this season
+2026-12-13 · ATP Challenger. Nonthaburi 4. Qualification
+last MTO 07.09.26 · 2 MTOs in 2026 · score 7-6 1-4 ('00 - 00) ⌚️86 m · odds x-x / x | x · Hard
+X. Nie took a medical timeout 1 this season
+2026-12-13 · World Tennis. Women. Thailand. Qualification
+1 MTOs in 2026 · score 4-6 4-0 ('00 - 00) ⌚️60 m · odds 1.38-2.8 / 1.8 -5.5 | +5.5 1.9 · Hard
+T. Yongmod took a medical timeout 4 this season
+2026-12-13 · World Tennis. Women. Thailand. Qualification
+last MTO 07.05.26 · 4 MTOs in 2026 · score 7-6 0-0 (00 - 00') ⌚️75 m · odds 1.03-7.6 / x | x · Hard
+L. Kumhom took a medical timeout 2 this season
+2026-12-13 · World Tennis. Women. Thailand. Qualification
+last MTO 05.05.26 · 2 MTOs in 2026 · score 4-6 0-3 ('00 - 00) ⌚️73 m · odds x-x / x | x · Hard
+A. Kothari took a medical timeout 4 this season
+2026-12-13 · World Tennis. Men. Singapore. Qualification
+last MTO 16.11.26 · 4 MTOs in 2026 · score 5-0 ('00 - 00) ⌚️28 m · odds x-x / x | x · Hard
+S. Yoshida took a medical timeout 4 this season
+2026-12-13 · World Tennis. Women. Thailand
+last MTO 22.05.26 · 4 MTOs in 2026 · score 6-7 0-0 (00 - 00') ⌚️54 m · odds 2.95-1.33 / 1.88 +2.5 | -2.5 1.82 · Hard
+K. B. Moore took a medical timeout 3 this season
+2026-12-12 · UTR Pro. Women. Fort Worth
+last MTO 11.12.26 · 3 MTOs in 2026 · score 0-3 ('00 - 00) ⌚️8 m · odds 4.6-1.14 / 1.9 +6.5 | -6.5 1.8 · Hard
+A. Rus took a medical timeout 5 this season
+2026-12-12 · World Tennis. Women. Punta Cana
+last MTO 05.12.26 · 5 MTOs in 2026 · score 6-7 6-4 3-0 (00 - 00') ⌚️159 m · odds 1.07-6.3 / 1.7 -4.5 | +4.5 2.02 · Clay
+Y. T. Alexandrescou took a medical timeout 17 this season
+2026-12-12 · World Tennis. Men. Chile
+last MTO 11.12.26 · 17 MTOs in 2026 · score 2-5 ('00 - 00) ⌚️58 m · odds 7.5-1.03 / 1.85 +6.5 | -6.5 1.85 · Clay
+A. El Aouni took a medical timeout 2 this season
+2026-12-12 · World Tennis. Women. Peru
+last MTO 10.12.26 · 2 MTOs in 2026 · score 4-6 4-4 ('15 - 30) ⌚️95 m · odds 4.8-1.13 / 2.3 +3.5 | -3.5 1.55 · Clay
+S. I. B. Petre took a medical timeout 3 this season
+2026-12-12 · UTR Pro. Men. Portugal
+last MTO 03.11.26 · 3 MTOs in 2026 · score 2-6 2-3 (00 - 00') ⌚️75 m · odds 6.6-1.06 / 1.6 +6.5 | -6.5 2.2 · Hard
+F. A. Gomez took a medical timeout 6 this season
+2026-12-12 · ATP Challenger. Rio de Janeiro
+last MTO 26.09.26 · 6 MTOs in 2026 · score 2-1 (00 - 00') ⌚️15 m · odds 1.87-1.88 / 1.85 -0.5 | +0.5 1.85 · Clay
+D. Kovarik took a medical timeout 2 this season
+2026-12-12 · UTR. Men. Olomouc
+last MTO 08.11.26 · 2 MTOs in 2026 · score 1-1 (00 - 00') ⌚️13 m · odds 4.2-1.16 / 1.6 +5.5 | -5.5 2.12 / 19.5: 1.85 | 1.85
+R. Rumler took a medical timeout 1 this season
+2026-12-12 · UTR Pro. Men. Czech Republic
+last MTO 27.08.25 · 1 MTOs in 2026 · score 6-2 4-6 4-5 (00 - 00') ⌚️120 m · odds 5.3-1.11 / 3.55 -0.5 | +0.5 1.23 · Carpet
+E. Kirkin took a medical timeout 6 this season
+2026-12-12 · World Tennis. Men. Pakistan
+last MTO 15.11.26 · 6 MTOs in 2026 · score 6-1 6-7 0-0 (00 - 00') ⌚️83 m · odds 1.42-2.65 / 1.62 -5.5 | +5.5 2.15 · Hard
+S. Gvozdenovic took a medical timeout 2 this season
+2026-12-12 · UTR Pro. Women. Vietnam
+last MTO 07.03.26 · 2 MTOs in 2026 · score 3-6 1-4 (00 - 00') ⌚️71 m · odds 11.0-1.01 / 2.55 +6.5 | -6.5 1.45 · Hard
+L. J. Rodriguez took a medical timeout 15 this season
+2026-12-11 · ATP Challenger. Rio de Janeiro
+last MTO 22.11.26 · 15 MTOs in 2026 · score 7-6 6-5 ('00 - 00) ⌚️152 m · odds 1.06-7.4 / 1.25 -2.5 | +2.5 3.5 · Clay
+A. Gabriel took a medical timeout 7 this season
+2026-12-11 · World Tennis. Women. Peru
+last MTO 10.12.26 · 7 MTOs in 2026 · score 6-4 1-2 (00 - 00') ⌚️89 m · odds 1.42-2.65 / 1.8 -2.5 | +2.5 1.9 · Clay
+O. Pieczkowski took a medical timeout 6 this season
+2026-12-11 · World Tennis. Men. USA
+last MTO 10.12.26 · 6 MTOs in 2026 · score 2-6 4-3 ('00 - 00) ⌚️76 m · odds 2.45-1.48 / 1.75 +4.5 | -4.5 1.95 · Hard
+J. Gschwendtner took a medical timeout 6 this season
+2026-12-11 · World Tennis. Men. Chile
+last MTO 30.09.26 · 6 MTOs in 2026 · score 2-6 6-0 3-2 (00 - 00') ⌚️150 m · odds 1.06-6.5 / 1.65 -4.5 | +4.5 2.1 · Clay
+P. Rivoli took a medical timeout 2 this season
+2026-12-11 · World Tennis. Women. Brazil
+last MTO 15.07.26 · 2 MTOs in 2026 · score 4-6 3-0 (00 - 00') ⌚️85 m · odds 2.4-1.5 / 1.95 -0.5 | +0.5 1.75 · Clay
+R. Leal took a medical timeout 3 this season
+2026-12-11 · UTR Pro. Men. Portugal
+last MTO 16.07.26 · 3 MTOs in 2026 · score 5-7 1-4 ('00 - 00) ⌚️91 m · odds 10.0-1.02 / 1.5 +5.5 | -5.5 2.4 · Hard
 I. Miletich took a medical timeout 2 this season
 2026-12-11 · World Tennis. Men. Turkey
 last MTO 23.08.26 · 2 MTOs in 2026 · score 6-5 (00 - 00') ⌚️72 m · odds 2.1-1.65 / 1.77 +2.5 | -2.5 1.93 · Clay
@@ -367,116 +457,11 @@ last MTO 01.12.26 · 10 MTOs in 2026 · score 5-6 (00 - 00') ⌚️58 m · odds 
 A. Suresh took a medical timeout 1 this season
 2026-12-07 · World Tennis. Men. Singapore. Qualification
 1 MTOs in 2026 · score 4-1 ('00 - 00) ⌚️21 m · odds x-x / x | x · Hard
-A. Matta took a medical timeout 4 this season
-2026-12-06 · ATP Challenger. La Paz. Qualification
-last MTO 31.08.26 · 4 MTOs in 2026 · score 6-4 1-2 ('00 - 00) ⌚️87 m · odds 1.52-2.35 / 1.8 -1.5 | +1.5 1.9
-G. Crivellaro took a medical timeout 6 this season
-2026-12-06 · World Tennis. Men. Peru
-last MTO 05.12.26 · 6 MTOs in 2026 · score 6-7 2-5 ('00 - 00) ⌚️143 m · odds x-x / 1.67 +4.5 | -4.5 2.08 · Clay
-A. Maffezzoli took a medical timeout 1 this season
-2026-12-06 · UTR Pro. Men. Argentina
-last MTO 19.11.25 · 1 MTOs in 2026 · score 6-4 0-0 (00 - 00') ⌚️56 m · odds 1.25-3.4 / 1.7 -3.5 | +3.5 2.02 · Clay
-S. Andre took a medical timeout 10 this season
-2026-12-06 · World Tennis. Men. USA. Talahassee
-last MTO 18.11.26 · 10 MTOs in 2026 · score 6-7 0-3 ('00 - 00) ⌚️87 m · odds x-x / 1.65 +5.5 | -5.5 2.1 · Hard
-A. Falei took a medical timeout 6 this season
-2026-12-06 · WTA 125K. Angers
-last MTO 05.08.26 · 6 MTOs in 2026 · score 6-7 1-1 ('15 - 00) ⌚️80 m · odds 2.85-1.37 / 1.75 +2.5 | -2.5 1.95 · Hard
-O. Ovcharenko took a medical timeout 7 this season
-2026-12-06 · ATP Challenger. Monastir 3. Qualification
-last MTO 29.11.26 · 7 MTOs in 2026 · score 6-4 0-0 ('00 - 00) ⌚️38 m · odds 1.04-6.8 / 2.15 -4.5 | +4.5 1.62 · Hard
-J. Manuel took a medical timeout 9 this season
-2026-12-06 · ATP Challenger. Monastir 3. Qualification
-last MTO 20.10.26 · 9 MTOs in 2026 · score 4-6 0-0 (00 - 00') ⌚️61 m · odds 9.0-1.03 / 1.63 +5.5 | -5.5 2.15 · Hard
-C. Vazquez Alcudia took a medical timeout 1 this season
-2026-12-06 · World Tennis. Women. Spain
-1 MTOs in 2026 · score 5-7 1-4 ('00 - 00) ⌚️86 m · odds 11.0-1.01 / 2.4 +5.5 | -5.5 1.5 · Clay
-A. Deckers took a medical timeout 9 this season
-2026-12-06 · ATP Challenger. Copenhagen. Qualification
-last MTO 05.11.26 · 9 MTOs in 2026 · score 6-4 3-2 ('00 - 00) ⌚️55 m · odds x-x / x | x · Hard
-E. Cherie Ligniere took a medical timeout 8 this season
-2026-12-06 · World Tennis. Men. Pakistan
-last MTO 30.10.26 · 8 MTOs in 2026 · score 6-2 0-0 ('00 - 00) ⌚️42 m · odds 1.02-7.9 / 1.87 -6.5 | +6.5 1.83 · Hard
-M. Zou took a medical timeout 1 this season
-2026-12-06 · World Tennis. Men. Singapore. Qualification
-1 MTOs in 2026 · score 4-6 1-2 ('00 - 00) ⌚️66 m · odds 4.7-1.14 / 1.78 +4.5 | -4.5 1.92 · Hard
-N. Zanellato took a medical timeout 10 this season
-2026-12-05 · World Tennis. Men. Brazil
-last MTO 23.11.26 · 10 MTOs in 2026 · score 7-5 4-1 ('15 - 00) ⌚️94 m · odds x-x / 3.1 -6.5 | +6.5 1.3 · Hard
-G. Johns took a medical timeout 8 this season
-2026-12-05 · World Tennis. Men. USA. Port Saint Lucie
-last MTO 13.11.26 · 8 MTOs in 2026 · score 6-3 5-4 ('00 - 00) ⌚️103 m · odds 1.02-8.5 / 1.14 -4.5 | +4.5 4.7 · Clay
-J. Mackenzie took a medical timeout 8 this season
-2026-12-05 · World Tennis. Men. USA. Port Saint Lucie
-last MTO 19.11.26 · 8 MTOs in 2026 · score 6-3 3-4 ('00 - 00) ⌚️90 m · odds 1.4-2.7 / 1.78 -3.5 | +3.5 1.92 · Clay
-T. Kostovic took a medical timeout 25 this season
-2026-12-05 · WTA 125K. Angers
-last MTO 05.12.26 · 25 MTOs in 2026 · score 5-7 4-4 (A - 40') ⌚️125 m · odds 2.05-1.68 / 1.93 +1.5 | -1.5 1.77 · Hard
-G. Crivellaro took a medical timeout 5 this season
-2026-12-05 · World Tennis. Men. Peru
-last MTO 11.11.26 · 5 MTOs in 2026 · score 6-3 0-0 (00 - 00') ⌚️44 m · odds 1.2-3.8 / 1.65 -4.5 | +4.5 2.1 · Clay
-I. Barrera Aguirre took a medical timeout 19 this season
-2026-12-05 · World Tennis. Women. Peru
-last MTO 23.11.26 · 19 MTOs in 2026 · score 6-7 6-3 4-3 (00 - 00') ⌚️180 m · odds 1.12-5.0 / 2.35 -4.5 | +4.5 1.53 · Clay
-T. Kostovic took a medical timeout 25 this season
-2026-12-05 · WTA 125K. Angers
-last MTO 05.12.26 · 25 MTOs in 2026 · score 0-0 (40 - 40') ⌚️5 m · odds 1.3-3.2 / 2.02 -4.5 | +4.5 1.7 · Hard
-L. Belanska took a medical timeout 7 this season
-2026-12-05 · UTR Pro. Women. Hungary
-last MTO 31.10.26 · 7 MTOs in 2026 · score 1-2 ('00 - 00) ⌚️13 m · odds 3.05-1.3 / 1.9 +4.5 | -4.5 1.8 · Hard
-A. Manzanera Pertusa took a medical timeout 2 this season
-2026-12-05 · World Tennis. Men. Spain
-last MTO 23.04.26 · 2 MTOs in 2026 · score 4-3 ('00 - 00) ⌚️24 m · odds 1.75-1.95 / 1.88 -1.5 | +1.5 1.82 · Clay
-S. Samir took a medical timeout 31 this season
-2026-12-05 · World Tennis. Women. Egypt
-last MTO 02.12.26 · 31 MTOs in 2026 · score 6-3 4-3 (00 - 00') ⌚️106 m · odds 1.04-7.1 / 2.65 -5.5 | +5.5 1.42 · Hard
-N. Waldner took a medical timeout 8 this season
-2026-12-05 · World Tennis. Men. Egypt
-last MTO 26.11.26 · 8 MTOs in 2026 · score 7-6 2-3 (00 - 00') ⌚️81 m · odds 2.35-1.52 / x | x · Hard
-A. Rathi took a medical timeout 2 this season
-2026-12-05 · World Tennis. India
-last MTO 11.10.26 · 2 MTOs in 2026 · score 6-4 0-0 ('00 - 00) ⌚️46 m · odds 1.04-6.6 / 2.13 -4.5 | +4.5 1.63 · Hard
-J. M. Bolivar Idarraga took a medical timeout 5 this season
-2026-12-04 · World Tennis. Men. USA. Port Saint Lucie
-last MTO 02.12.26 · 5 MTOs in 2026 · score 5-7 4-4 (00 - 00') ⌚️108 m · odds 2.05-1.68 / 1.85 +2.5 | -2.5 1.85 · Clay
-I. Marcondes took a medical timeout 3 this season
-2026-12-04 · ATP Challenger. Temuco
-last MTO 19.08.26 · 3 MTOs in 2026 · score 3-1 (40 - 40') ⌚️20 m · odds 2.05-1.75 / 1.9 +0.5 | -0.5 1.8 · Hard
-V. Dullinger took a medical timeout 5 this season
-2026-12-04 · World Tennis. Men. Greece
-last MTO 23.07.26 · 5 MTOs in 2026 · score 5-7 4-5 ('00 - 00) ⌚️120 m · odds 6.7-1.04 / x | x · Hard
-Y. Dlimi took a medical timeout 8 this season
-2026-12-04 · World Tennis. Men. Dominican Republic
-last MTO 03.09.26 · 8 MTOs in 2026 · score 0-6 6-3 1-2 ('00 - 00) ⌚️96 m · odds 1.9-1.8 / 1.9 +2.5 | -2.5 1.8 · Clay
-A. Chayka took a medical timeout 2 this season
-2026-12-04 · World Tennis. Men. Dominican Republic
-last MTO 15.10.26 · 2 MTOs in 2026 · score 6-3 2-1 (00 - 00') ⌚️68 m · odds x-x / x | x · Clay
-L. F. Miguel took a medical timeout 3 this season
-2026-12-04 · World Tennis. Men. USA. Talahassee
-last MTO 04.11.26 · 3 MTOs in 2026 · score 6-3 0-0 ('00 - 00) ⌚️48 m · odds 1.6-2.2 / 1.83 -2.5 | +2.5 1.87 · Hard
-P. Basile took a medical timeout 8 this season
-2026-12-04 · ATP Challenger. Hersonissos 5
-last MTO 18.10.26 · 8 MTOs in 2026 · score 2-1 ('00 - 00) ⌚️16 m · odds 1.75-2.02 / 1.85 -1.5 | +1.5 1.85 · Hard
-M. Wiskandt took a medical timeout 8 this season
-2026-12-04 · ATP Challenger. Trnava
-last MTO 20.08.26 · 8 MTOs in 2026 · score 5-2 (00 - 00') ⌚️35 m · odds 1.37-2.85 / 2.0 -4.5 | +4.5 1.72 · Hard
-L. Sheyngezikht took a medical timeout 6 this season
-2026-12-04 · World Tennis. Men. Spain
-last MTO 23.09.26 · 6 MTOs in 2026 · score 5-0 (00 - 00') ⌚️20 m · odds 1.25-3.45 / 1.65 -6.5 | +6.5 2.1 · Clay
-L. Delicata took a medical timeout 4 this season
-2026-12-04 · World Tennis. Men. Greece
-last MTO 11.08.26 · 4 MTOs in 2026 · score 6-3 0-0 (00 - 00') ⌚️51 m · odds 1.2-3.8 / 1.63 -4.5 | +4.5 2.15 · Hard
-K. Tamm took a medical timeout 3 this season
-2026-12-04 · World Tennis. Men. Pakistan
-last MTO 12.08.26 · 3 MTOs in 2026 · score 2-5 (00 - 00') ⌚️31 m · odds 2.08-1.67 / 1.85 +2.5 | -2.5 1.85 · Hard
-M. Alvarez took a medical timeout 6 this season
-2026-12-04 · World Tennis. Men. USA.San Diego
-last MTO 18.11.26 · 6 MTOs in 2026 · score 6-4 1-0 ('00 - 00) ⌚️55 m · odds x-x / x | x · Hard
-The last 7 days in full. A further 9,168 medical timeouts are on file from the previous six months - each one is listed on that player's own page.
+The last 7 days in full. A further 9,029 medical timeouts are on file from the previous six months - each one is listed on that player's own page.
 @TradingTennis on X · Live alerts on Telegram
 
 19+. Signals are information, not betting advice. Never bet more than you can afford to lose.
 
 Odds shown are the prices we recorded at the time stated and move constantly — always check the current price before betting. Percentages are implied probabilities with the bookmaker's margin removed.
 
-Updated 11 Dec 2026 · thetennistrader.com
+Updated 14 Dec 2026 · tennistrading.com
