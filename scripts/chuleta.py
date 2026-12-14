@@ -1048,11 +1048,35 @@ def contexto_html(f, id1, id2):
         filas = [("Tie-breaks ganados", "tb"), ("Sets decisivos ganados", "dec"), ("Gana tras ganar el 1er set", "s1g"),
                  ("Remonta tras perder el 1er set", "s1p"), ("Partidos que llegan al set decisivo", "tres")]
         tabla = ("<table><tr><th>Últimos 12 meses</th><th>" + e(f["A"]["nombre"]) + "</th><th>" + e(f["B"]["nombre"]) + "</th></tr>"
-                 + "".join(f"<tr><td>{t}</td><td>{c(pa[k])}</td><td>{c(pb[k])}</td></tr>" for t, k in filas) + "</table>")
+                 + "".join(f"<tr><td>{t}</td><td>{c(pa[k])}</td><td>{c(pb[k])}</td></tr>" for t, k in filas) + "</table>"
+                 + "<div class='nu'>Ojo: comprobado con 2025-26, estos porcentajes de cada jugador <b>no se repiten</b> de una temporada a otra "
+                 "(remontar, cerrar partidos o ganar sets decisivos es casi todo azar). Los tie-breaks algo sí. Míralos como curiosidad, no como señal. "
+                 "Para el directo, usa la tabla «En directo» de la pestaña Cuotas.</div>")
     if not (lineas or tabla):
         return ""
     return ("<div class='ctx'><h4>Contexto del partido</h4>" + "".join(f"<div>{x}</div>" for x in lineas)
             + "".join(f"<div class='ctn'>{x}</div>" for x in notas) + (f"<div class='tw'>{tabla}</div>" if tabla else "") + "</div>")
+
+
+def directo_html(f, mk, pA):
+    """Probabilidad y cuota justa de cada jugador según cómo vaya el partido (casi 20.000 partidos reales)."""
+    import directo as DI
+    e = html.escape
+    q = mk.get("justa") if mk.get("justa") is not None else pA
+    if q is None:
+        return ""
+    nf = lambda x: f"{x:.2f}".replace(".", ",")
+    def celda(p):
+        return f"<b>{p:.0%}</b><small>cuota {nf(1 / p)}</small>" if p and p > 0.005 else "–"
+    filas = []
+    for nombre, p in ((f["A"]["nombre"], q), (f["B"]["nombre"], 1 - q)):
+        filas.append(f"<tr><td>{e(nombre)}</td><td>{celda(p)}</td><td>{celda(DI.prob('gana_s1', p))}</td>"
+                     f"<td>{celda(DI.prob('pierde_s1', p))}</td><td>{celda(DI.prob('decisivo', p))}</td></tr>")
+    return ("<div class='dir'><h4>📺 En directo: cuota justa según cómo vaya</h4><div class='tw'><table>"
+            "<tr><th></th><th>Antes de empezar</th><th>Si gana el 1.er set</th><th>Si pierde el 1.er set</th><th>Si llegan al set decisivo</th></tr>"
+            + "".join(filas) + "</table></div><div class='nu'>Calculado con casi 20.000 partidos reales de 2025-26: lo que acabó pasando cuando un jugador "
+            "con esa probabilidad previa ganaba o perdía el primer set. Si en directo te pagan <b>bastante más</b> que esta cuota, el mercado está exagerando "
+            "la reacción. Es una referencia media: lesiones, físico o un cambio claro de juego en pista pesan más.</div></div>")
 
 
 def veredicto(f, mk, pts, rA, rB, id1, id2):
@@ -1642,6 +1666,11 @@ def generar(filas):
                 print("Aviso cabecera partido:", ex)
                 cabp = ""
             try:
+                dire = directo_html(f, mk, pA)
+            except Exception as ex:
+                print("Aviso directo:", ex)
+                dire = ""
+            try:
                 hist = historial_html(f, id1, id2)
             except Exception as ex:
                 print("Aviso historial:", ex)
@@ -1661,7 +1690,7 @@ def generar(filas):
                 f"<div class='pn' data-p='r'><h3 class='ptit'>Resumen</h3>{cabp}"
                 + pistas_html(pis)
                 + f"{ver}</div>"
-                f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 19:43.</p>'}"
+                f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 19:43.</p>'}{dire}"
                 f"<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='h' hidden><h3 class='ptit'>Historial</h3>{hist}</div>"
                 f"<div class='pn' data-p='f' hidden><h3 class='ptit'>Forma</h3>{visual}{avisos}{semana}</div>"
