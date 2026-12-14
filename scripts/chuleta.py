@@ -1506,6 +1506,20 @@ def main():
     else:
         partidos = programados()
     idx, sr = cargar_tablas()
+    # mano de cada jugador (Tennis Abstract), solo para los que aún no tenemos y solo en GitHub
+    if os.environ.get("GITHUB_ACTIONS") or "--manos" in sys.argv:
+        try:
+            import manos as MN
+            js = []
+            for r in partidos:
+                muj = r.get("tour") in ("wta", "challenger-women")
+                for k in ("player1", "player2"):
+                    pj = r.get(k) or {}
+                    if pj.get("playerId"):
+                        js.append((pj["playerId"], pj.get("name"), pj.get("url"), muj))
+            MN.completar(js)
+        except Exception as ex:
+            print("Aviso manos:", ex)
     global LINEAS
     try:
         LINEAS = lineas_mercado()
