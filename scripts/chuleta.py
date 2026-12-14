@@ -785,6 +785,33 @@ def estrategias_partido(f, mk, pts, id1, id2):
     return out
 
 
+AVISOS = []  # avisos para jugadores seguidos (la app filtra por los ⭐ del usuario)
+
+
+def aviso_seguidos(f, mk, id1, id2, fase):
+    ini = f["r"].get("startTime")
+    if not ini:
+        return
+    A, B = f["A"]["nombre"], f["B"]["nombre"]
+    mid = f["r"].get("matchId") or f"{id1}-{id2}"
+    q = mk.get("justa")
+    cj = (lambda p: f"{1 / p:.2f}".replace(".", ","))
+    hora = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
+    dia = "hoy" if hora.date() == datetime.now(MADRID).date() else "mañana" if hora.date() == datetime.now(MADRID).date() + timedelta(days=1) else hora.strftime("%d/%m")
+    txt = f"{A} vs {B} · {f['circ']} {f['torneo']}{' (previa)' if fase == 'previa' else ''}"
+    if q is not None:
+        txt += f" · cuotas justas {cj(q)} / {cj(1 - q)}"
+    AVISOS.append({"id": f"j-{mid}", "ids": [id1, id2], "inicio": ini,
+                   "titulo": f"⭐ Juega {dia} a las {hora:%H:%M}: {A} vs {B}", "texto": txt})
+    if mk.get("apertura") and mk.get("ganador"):
+        d = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
+        if abs(d) >= 5:
+            haci = A if d > 0 else B
+            AVISOS.append({"id": f"m-{mid}-{int(abs(d) // 5)}", "ids": [id1, id2], "inicio": ini,
+                           "titulo": f"💸 El mercado se mueve hacia {haci}",
+                           "texto": f"{abs(d):.0f} pts desde la apertura · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
+
+
 def escribir_alertas(alertas):
     """docs/alertas.json: lo que lee la app para avisar. Solo partidos que aún no han empezado."""
     ahora = datetime.now(timezone.utc)
@@ -796,7 +823,9 @@ def escribir_alertas(alertas):
         lista.append({"id": f"{a['mid']}-{a['e']}-{a['jid']}", "titulo": f"🎾 {a['apuesta']} @ {cu} ({a['casa']})",
                       "texto": f"{a['partido']} · {a['hora']} · {a['circ']} {a['torneo']} · Estrategia: {NOMBRE_ESTR[a['e']]} · valor {a['valor']:+.0%}",
                       "inicio": a["inicio"]})
-    (RAIZ / "docs" / "alertas.json").write_text(json.dumps({"generado": ahora.isoformat(), "alertas": lista}, ensure_ascii=False),
+    seg = [a for a in AVISOS if datetime.fromisoformat(a["inicio"].replace("Z", "+00:00")) > ahora]
+    # "alertas" (lo que leen las versiones viejas de la app) va vacío; la 1.7 lee "seguidos" y filtra por tus ⭐
+    (RAIZ / "docs" / "alertas.json").write_text(json.dumps({"generado": ahora.isoformat(), "alertas": lista, "seguidos": seg}, ensure_ascii=False),
                                                encoding="utf-8")
     print(f"Alertas para la app: {len(lista)}")
 
@@ -1336,7 +1365,7 @@ def cabecera_partido(f, id1, id2, rA, rB, mk, pA):
         if mano:
             datos.append("<b>zurdo</b>" if mano == "L" else "diestro")
         out.append(f"<div class='jc'><div class='jt'><span class='fl'>{bandera(pj.get('country') or fi.get('pais'))}</span>"
-                   f"<a href='jugadores.html#{e(jid)}'>{e(nombre)}</a></div>"
+                   f"<a href='jugadores.html#{e(jid)}'>{e(nombre)}</a><button type='button' class='st' data-id='{e(jid or '')}' data-n='{e(nombre)}' title='Seguir a este jugador'>☆</button></div>"
                    f"<div class='jd'>{' · '.join(datos)}</div><div class='jf'>{e(fo)}</div>"
                    f"<div class='jb'>{bolas}<span>últimos {len(ult)}</span></div>"
                    + (f"<div class='jq'><b>{p:.0%}</b><span>cuota justa <b>{nf(1 / p)}</b></span></div>" if p else "") + "</div>")
@@ -1666,6 +1695,10 @@ def generar(filas):
                 print("Aviso cabecera partido:", ex)
                 cabp = ""
             try:
+                aviso_seguidos(f, mk, id1, id2, fase)
+            except Exception as ex:
+                print("Aviso seguidos:", ex)
+            try:
                 dire = directo_html(f, mk, pA)
             except Exception as ex:
                 print("Aviso directo:", ex)
@@ -1683,7 +1716,7 @@ def generar(filas):
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
             hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
-                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
+                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-ids='{e(id1 or "")},{e(id2 or "")}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
                 f"</summary><div class='det'>"
                 f"<nav class='tb'><button class='on' data-p='r'>Resumen</button><button data-p='a'>Cuotas</button><button data-p='h'>Historial</button><button data-p='f'>Forma</button><button data-p='c'>Contexto</button><button data-p='j'>Jugadores</button><button data-p='m'>Más datos</button><button data-p='*' class='todo'>Todo</button></nav>"
