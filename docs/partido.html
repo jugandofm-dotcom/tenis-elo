@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partido · Modelo tenis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--card:#fff;--court:#1e4fa8;--court2:#e7eefb;
+ --ok:#138a5a;--ok2:#e3f4ec;--ko:#c2412d;--ko2:#fbe9e5;--mid:#b7841a;--mid2:#fbf3df;--ball:#d4e43c;
+ --dur:#2f6fd6;--tie:#c8653a;--hie:#3e9a4a;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--court)}
+header.top{background:var(--ink);color:#fff;padding:14px 16px 12px}
+header.top nav{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
+header.top nav a{color:#fff;text-decoration:none;opacity:.9}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font:700 19px var(--num);letter-spacing:.2px}
+.fl{display:inline-flex;vertical-align:middle;margin-right:6px}.fl img{height:.85em;aspect-ratio:4/3;border-radius:2px;box-shadow:0 0 0 1px rgba(18,32,51,.15);display:block}
+.tor{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:12px}
+.tor h1{margin:0;font:700 24px/1.1 var(--num);flex-basis:100%}
+.tag{font-size:12.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--court2);color:var(--court)}
+.tag.sup-hard{background:#e3ecfb;color:var(--dur)}.tag.sup-clay{background:#f8e6dc;color:var(--tie)}.tag.sup-grass{background:#e2f2e3;color:var(--hie)}
+.tag.sor{background:var(--ball);color:var(--ink)}.tag.rem{background:#fdeedc;color:#b45309}
+.mc{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+.mc .nm{display:flex;align-items:center;font-size:18px;font-weight:600;min-width:0}
+.mc .nm a{color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .nm small{color:var(--sub);font-weight:500;margin-left:6px;font-size:13px}
+.mc .nm.w{font-weight:700}.mc .nm.w::after{content:"✓";color:var(--ok);margin-left:6px;font-weight:800}
+.sets{display:flex;gap:4px}.sets b{width:30px;height:34px;display:grid;place-items:center;border-radius:8px;background:#f1f4f8;font:700 21px var(--num);position:relative}
+.sets b.g{background:var(--ink);color:#fff}.sets b sup{position:absolute;top:1px;right:3px;font-size:10px;font-weight:600}
+.meta{color:var(--sub);font-size:13.5px;margin-top:10px}
+.com{background:linear-gradient(180deg,#fffbe9,#fff);border-color:#efdca0}
+.com p{margin:0 0 8px;font-size:15.5px;line-height:1.55}.com p:last-child{margin:0}
+.com .lec{border-top:1px dashed #e3cf8e;padding-top:8px;margin-top:10px;font-size:14.5px}
+.mk{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mk div{background:#f6f8fb;border-radius:12px;padding:10px}
+.mk b{display:block;font:700 22px var(--num)}.mk span{font-size:12.5px;color:var(--sub)}
+.bar{margin:10px 0}.bar .lb{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px}
+.bar .lb b{font:700 17px var(--num)}.bar .lb span{color:var(--sub)}
+.bar .tr{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#e9edf2;gap:2px}
+.bar .tr i{display:block;height:100%}.bar .a{background:var(--court)}.bar .b{background:#9aa6b6}
+.bar .lb b.mej{color:var(--court)}
+.lg{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:4px}
+.lg span:first-child{color:var(--court)}.lg span:last-child{color:#6b7787}
+table.ls{width:100%;border-collapse:collapse;font-size:14px}table.ls td{padding:7px 4px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+table.ls td small{color:var(--sub)}table.ls a{color:var(--ink);text-decoration:none;font-weight:600}
+table.ls tr.yo{background:var(--court2)}
+.rs{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px/22px Barlow,sans-serif;text-align:center}.rs.g{background:var(--ok)}.rs.p{background:var(--ko)}
+.ir{display:inline-block;font-size:13px;font-weight:600;color:var(--court);text-decoration:none;white-space:nowrap}
+.nav2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nav2 a{display:block;background:#f6f8fb;border-radius:12px;padding:10px;text-decoration:none;color:var(--ink);font-size:13.5px}
+.nav2 a b{display:block;font-size:14.5px}.nav2 a small{color:var(--sub)}
+.nota{font-size:12.5px;color:var(--sub);margin-top:8px}
+.vacio{color:var(--sub)}
+@media(max-width:480px){.nav2{grid-template-columns:1fr}.mc .nm{font-size:16px}}
+</style></head><body>
+<header class="top"><nav><a href="index.html">← Chuleta</a><a href="jugadores.html">Fichas</a><a href="apuestas.html">Mis apuestas</a></nav></header>
+<main id="m"><p class="vacio">Cargando partido…</p></main>
+<script>
+const ISO={"Argentina":"AR","Australia":"AU","Austria":"AT","Belarus":"BY","Belgium":"BE","Bolivia":"BO","Bosnia and Herzegovina":"BA","Brazil":"BR","Bulgaria":"BG","Canada":"CA","Chile":"CL","China":"CN","Chinese Taipei":"TW","Taiwan":"TW","Colombia":"CO","Croatia":"HR","Cyprus":"CY","Czech Republic":"CZ","Czechia":"CZ","Denmark":"DK","Dominican Republic":"DO","Ecuador":"EC","Egypt":"EG","Estonia":"EE","Finland":"FI","France":"FR","Georgia":"GE","Germany":"DE","Great Britain":"GB","United Kingdom":"GB","Greece":"GR","Hong Kong":"HK","Hungary":"HU","India":"IN","Indonesia":"ID","Ireland":"IE","Israel":"IL","Italy":"IT","Japan":"JP","Kazakhstan":"KZ","Latvia":"LV","Lebanon":"LB","Lithuania":"LT","Luxembourg":"LU","Malaysia":"MY","Mexico":"MX","Moldova":"MD","Monaco":"MC","Morocco":"MA","Netherlands":"NL","New Zealand":"NZ","Norway":"NO","Paraguay":"PY","Peru":"PE","Philippines":"PH","Poland":"PL","Portugal":"PT","Qatar":"QA","Romania":"RO","Russia":"RU","Saudi Arabia":"SA","Serbia":"RS","Singapore":"SG","Slovakia":"SK","Slovenia":"SI","South Africa":"ZA","South Korea":"KR","Korea":"KR","Spain":"ES","Sweden":"SE","Switzerland":"CH","Thailand":"TH","Tunisia":"TN","Turkey":"TR","Ukraine":"UA","United Arab Emirates":"AE","Uruguay":"UY","USA":"US","United States":"US","Uzbekistan":"UZ","Venezuela":"VE","Vietnam":"VN","Armenia":"AM","Azerbaijan":"AZ","Montenegro":"ME","North Macedonia":"MK","Kenya":"KE","Nigeria":"NG","Pakistan":"PK","Iran":"IR","Algeria":"DZ","Jordan":"JO","Costa Rica":"CR","Guatemala":"GT","El Salvador":"SV","Puerto Rico":"PR","Barbados":"BB","Jamaica":"JM","Iceland":"IS","Malta":"MT","Andorra":"AD"};
+const P={fecha:0,torneo:1,tour:2,sup:3,indoor:4,ronda:5,rid:6,rival:7,relo:8,rrank:9,gana:10,res:11,estado:12,min:13,pm:14,pe:15,st:16,vel:17,cu:18,lin:19,jg:20,ap:21,mid:22,pt:23};
+const S={spw:0,rpw:1,ace:2,df:3,p1:4,w1:5,w2:6,bps:7,bpf:8,bpg:9,bpo:10,sg:11,rg:12};
+const RONDA={'1/8-finals':'Octavos','1/16-finals':'1/16','1/32-finals':'1/32','1/64-finals':'1/64','Quarter-finals':'Cuartos','Semi-finals':'Semifinal','Final':'Final','Qualification':'Previa',F:'Final',SF:'Semifinal',QF:'Cuartos',R16:'Octavos',R32:'1/16',R64:'1/32',R128:'1/64',Q1:'Previa 1',Q2:'Previa 2',Q3:'Previa 3',RR:'Round robin'};
+const SUP={hard:'dura',clay:'tierra',grass:'hierba'};
+const TOUR={'atp':'ATP','wta':'WTA','challenger-men':'Challenger','wta-125':'WTA 125','challenger-women':'WTA 125'};
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=2)=>x==null?'–':Number(x).toFixed(d).replace('.',',');
+const fecha=s=>{const d=new Date(s+'T12:00');return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
+const flag=p=>{const c=ISO[p];return c?`<span class="fl"><img src="banderas/${c.toLowerCase()}.svg" alt="${c}" title="${esc(p)}"></span>`:(p==='World'||p==='Europe'?'<span class="fl"><img src="banderas/mundo.svg" alt=""></span>':'')};
+const enlace=(pid,p)=>`partido.html#${pid}|${p[P.fecha]}|${p[P.rid]}`;
+const cache={};
+async function ficha(id){if(!id)return null;if(!(id in cache)){try{const r=await fetch('jugadores/'+id+'.json');cache[id]=r.ok?await r.json():null}catch(e){cache[id]=null}}return cache[id]}
+const DR=st=>st&&st[S.spw]<100?st[S.rpw]/(100-st[S.spw]):null;
+
+// --- comentario automático, desde el punto de vista del ganador ---
+function comentario(W,L,pw,pl,sw,sl){
+ const out=[],lec=[];const nW=esc(W.nombre),nL=esc(L.nombre);
+ const sets=(pw[P.res]||'').split(' ').filter(x=>/^\d/.test(x)).map(t=>{const m=t.match(/^(\d+)-(\d+)/);return [+m[1],+m[2],t.includes('(')]});
+ const ret=pw[P.estado]==='retirada'||/RET/.test(pw[P.res]||''),wo=pw[P.estado]==='walkover';
+ if(wo){return {p:[`${nW} pasó ronda sin jugar: ${nL} no se presentó (walkover).`],l:['No hay nada que leer de este partido en pista. Si la baja fue por lesión, conviene vigilar a '+nL+' en su próximo torneo.']}}
+ const prob=pw[P.pm];
+ let a='';
+ if(prob==null)a=`${nW} ganó a ${nL}`;
+ else if(prob>=75)a=`${nW} cumplió como gran favorito (las casas le daban un ${prob}%)`;
+ else if(prob>=57)a=`${nW} ganó como favorito (${prob}% en las casas)`;
+ else if(prob>=43)a=`Partido parejo en las cuotas (${prob}% para ${nW}) y se lo llevó él`;
+ else if(prob>=28)a=`${nW} ganó contra pronóstico: las casas solo le daban un ${prob}%`;
+ else a=`Sorpresa grande: ${nW} ganó con apenas un ${prob}% según las casas`;
+ const gw=sets.reduce((s,x)=>s+x[0],0),gl=sets.reduce((s,x)=>s+x[1],0);
+ const perdidos=sets.filter(x=>x[0]<x[1]).length,tbs=sets.filter(x=>x[2]||(x[0]+x[1]===13)).length;
+ let b='';
+ if(ret)b=`, aunque el partido terminó por retirada de ${nL}${sets.length?' en el '+sets.length+'.º set':''}`;
+ else if(perdidos===0&&gl<=5)b=`. Fue un paseo: ${pw[P.res]}, solo ${gl} juegos cedidos`;
+ else if(perdidos===0&&tbs)b=`, en sets corridos pero ajustados (${tbs} tie-break${tbs>1?'s':''})`;
+ else if(perdidos===0)b=`, en sets corridos (${pw[P.res]})`;
+ else if(sets[0]&&sets[0][0]<sets[0][1])b=`, remontando tras perder el primer set (${pw[P.res]})`;
+ else b=`, necesitando el set decisivo (${pw[P.res]})`;
+ out.push(a+b+'.');
+ // dinero antes del partido
+ const ap=pw[P.ap],cu=pw[P.cu];
+ if(ap&&cu&&!ret){const dd=(1/cu-1/ap)*100;
+  if(dd>=4)out.push(`El dinero entró en ${nW} antes del partido (su cuota bajó de ${nf(ap)} a ${nf(cu)}) y acertó.`);
+  else if(dd<=-4)out.push(`Curioso: el mercado se alejó de ${nW} antes de empezar (de ${nf(ap)} a ${nf(cu)}) y aun así ganó.`)}
+ // claves estadísticas
+ if(sw&&!ret){
+  const dW=DR(sw),bpg=sw[S.bpg],bpo=sw[S.bpo],bpgL=sw[S.bpf]-sw[S.bps],bpoL=sw[S.bpf];
+  const cl=[];
+  if(bpo)cl.push(`aprovechó ${bpg} de ${bpo} bolas de break`);
+  if(bpoL!=null)cl.push(bpoL===0?`no concedió ni una bola de break`:`salvó ${sw[S.bps]} de ${bpoL} en contra`);
+  if(cl.length)out.push(`${nW} ${cl.join(' y ')}.`);
+  if(sw[S.spw]>=75)out.push(`Al saque fue un muro: ganó el ${nf(sw[S.spw],0)}% de sus puntos de servicio.`);
+  else if(sw[S.rpw]>=48)out.push(`La diferencia estuvo en el resto: ganó el ${nf(sw[S.rpw],0)}% de los puntos con el saque de ${nL}.`);
+  if(sw[S.ace]>=12)out.push(`${sw[S.ace]} aces de ${nW}.`);
+  if(sl&&sl[S.df]>=7)out.push(`${nL} se castigó con ${sl[S.df]} dobles faltas.`);
+  if(dW!=null){
+   if(dW<1&&perdidos>=0)lec.push(`Ojo: ${nW} ganó con un DR de ${nf(dW)} (por debajo de 1, es decir, ganó menos puntos de lo que suele hacer un ganador). Pudo ser más suerte en los puntos clave que dominio: no conviene sobrevalorarle en su próximo partido.`);
+   else if(dW<1.1&&prob!=null&&prob>=65)lec.push(`${nW} ganó, pero sin el dominio que se esperaba de un favorito tan claro (DR ${nf(dW)}).`);
+   else if(dW>=1.5)lec.push(`Dominio total en los números (DR ${nf(dW)}): el resultado refleja bien lo que pasó en pista.`);
+   if(dW<1.1&&perdidos===0&&tbs===0&&!ret)lec.push(`El marcador fue más claro que el juego: ${nL} compitió más de lo que dicen los sets.`);
+  }
+ }
+ const min=pw[P.min];
+ if(min>=170)lec.push(`Partido muy largo (${Math.floor(min/60)} h ${Math.round(min%60)} min): vigilad el físico de ambos si vuelven a jugar en uno o dos días.`);
+ else if(min&&min<=60&&!ret)lec.push(`Fue muy corto (${Math.round(min)} min): ${nW} llega fresco a la siguiente ronda.`);
+ if(ret)lec.push(`Una retirada pesa en el siguiente torneo de ${nL}: mirad si vuelve a jugar pronto y cómo.`);
+ if(prob!=null&&prob<35)lec.push(`Las sorpresas a veces dicen más del perdedor que del ganador: mirad si ${nL} venía cargado de partidos, de un viaje largo o defendiendo puntos.`);
+ // líneas
+ const ln=pw[P.lin],jg=pw[P.jg];
+ if(ln&&jg){const tot=jg[0]+jg[1];
+  if(ln[2]!=null)out.push(`Total de juegos: ${tot} (la línea estaba en ${nf(ln[2],1)}, ${tot>ln[2]?'se fue por encima':tot<ln[2]?'se quedó por debajo':'justo en la línea'}).`);
+ }
+ const lim=t=>t.replace(/\.\./g,'.').replace(/\.\)/g,'.)');return {p:out.map(lim),l:lec.map(lim)};
+}
+
+function barra(t,a,b,fmt,mejorAlto=true,extraA='',extraB=''){
+ if(a==null&&b==null)return '';
+ const va=a??0,vb=b??0,s=(va+vb)||1,ma=mejorAlto?va>vb:va<vb,mb=mejorAlto?vb>va:vb<va;
+ return `<div class="bar"><div class="lb"><b class="${ma?'mej':''}">${fmt(a)}${extraA}</b><span>${t}</span><b class="${mb?'mej':''}" style="color:${mb?'#4a5566':''}">${fmt(b)}${extraB}</b></div>
+  <div class="tr"><i class="a" style="flex:${Math.max(va,0.0001)/s}"></i><i class="b" style="flex:${Math.max(vb,0.0001)/s}"></i></div></div>`}
+
+function listaJugador(F,pid,fechaSel,ridSel){
+ const ps=F.partidos;const i=ps.findIndex(p=>p[P.fecha]===fechaSel&&p[P.rid]===ridSel);
+ const desde=Math.max(0,i-4),sel=ps.slice(desde,desde+10);
+ return `<table class="ls">${sel.map(p=>{const yo=p[P.fecha]===fechaSel&&p[P.rid]===ridSel;
+  return `<tr class="${yo?'yo':''}"><td><span class="rs ${p[P.gana]?'g':'p'}">${p[P.gana]?'G':'P'}</span></td>
+  <td><a href="${enlace(pid,p)}">${esc(p[P.rival])}</a><br><small>${p[P.fecha].slice(8,10)}/${p[P.fecha].slice(5,7)} · ${esc(p[P.torneo])}${p[P.ronda]?' · '+esc(RONDA[p[P.ronda]]||p[P.ronda]):''}</small></td>
+  <td style="white-space:nowrap;font-family:var(--num);font-size:15px">${esc(p[P.res]||p[P.estado])}</td>
+  <td>${yo?'<small>este</small>':`<a class="ir" href="${enlace(pid,p)}">ver ›</a>`}</td></tr>`}).join('')}</table>`}
+
+async function pinta(){
+ const m=document.getElementById('m');
+ const [pid,fec,rid]=decodeURIComponent(location.hash.slice(1)).split('|');
+ if(!pid){m.innerHTML='<div class="card"><p>Abre un partido desde el Historial de la chuleta o desde una ficha de jugador.</p></div>';return}
+ const A=await ficha(pid);if(!A){m.innerHTML='<div class="card"><p>No encuentro la ficha de este jugador.</p></div>';return}
+ const pa=A.partidos.find(p=>p[P.fecha]===fec&&p[P.rid]===rid)||A.partidos.find(p=>p[P.rid]===rid);
+ if(!pa){m.innerHTML='<div class="card"><p>No encuentro este partido en la ficha.</p></div>';return}
+ const B=await ficha(rid);
+ const pb=B?B.partidos.find(p=>p[P.fecha]===pa[P.fecha]&&p[P.rid]===pid):null;
+ const Bx=B||{id:rid,nombre:pa[P.rival],pais:'',ranking:pa[P.rrank]};
+ // ganador primero
+ const aGana=!!pa[P.gana];
+ const W=aGana?A:Bx,L=aGana?Bx:A,pw=aGana?pa:pb,pl=aGana?pb:pa;
+ const sa=pa[P.st],sb=pb?pb[P.st]:null;
+ // estadísticas del rival deducidas de la fila de A cuando falta su ficha
+ const sB=sb||(sa?[100-sa[S.rpw],100-sa[S.spw],null,null,null,null,null,sa[S.bpo]-sa[S.bpg],sa[S.bpo],sa[S.bpf]-sa[S.bps],sa[S.bpf],sa[S.rg],sa[S.sg]]:null);
+ const sw=aGana?sa:sB,sl=aGana?sB:sa;
+ const pwx=pw||{...pa,[P.gana]:1,[P.res]:pa[P.res].split(' ').map(t=>t.replace(/^(\d+)-(\d+)/,'$2-$1')).join(' '),[P.pm]:pa[P.pm]!=null?100-pa[P.pm]:null,[P.cu]:null,[P.ap]:null,[P.lin]:null,[P.jg]:pa[P.jg]?[pa[P.jg][1],pa[P.jg][0]]:null};
+ const plx=pl||{...pa,[P.cu]:null,[P.ap]:null};
+ const ganadorRes=(pw||pwx)[P.res]||'';
+ const sets=ganadorRes.split(' ').filter(x=>/^\d/.test(x)).map(t=>{const m=t.match(/^(\d+)-(\d+)(?:\((\d+)\))?/);return m?[+m[1],+m[2],m[3]]:null}).filter(Boolean);
+ const fila=(J,lado,cls)=>`<div class="nm ${cls}">${flag(J.pais)}<a href="jugadores.html#${esc(J.id)}">${esc(J.nombre)}</a>${J.ranking?`<small>#${esc(J.ranking)}</small>`:''}</div>
+  <div class="sets">${sets.map(s=>{const mio=lado===0?s[0]:s[1],otro=lado===0?s[1]:s[0];return `<b class="${mio>otro?'g':''}">${mio}${s[2]&&mio<otro?`<sup>${s[2]}</sup>`:''}</b>`}).join('')}</div>`;
+ const pW=pwx[P.pm];
+ const sor=pW!=null&&pW<35,rem=sets[0]&&sets[0][0]<sets[0][1];
+ const ret=pa[P.estado]==='retirada'||/RET/.test(pa[P.res]||'');
+ const sup=pa[P.sup];
+ let h=`<div class="card"><div class="tor"><h1>${flag(pa[P.pt])}${esc(pa[P.torneo])}</h1>
+  <span class="tag">${TOUR[pa[P.tour]]||esc(pa[P.tour])}</span>${pa[P.ronda]?`<span class="tag">${esc(RONDA[pa[P.ronda]]||pa[P.ronda])}</span>`:''}
+  <span class="tag sup-${esc(sup)}">${SUP[sup]||esc(sup)}${pa[P.indoor]==='True'?' (cubierta)':''}</span>${sor?'<span class="tag sor">Sorpresa</span>':''}${rem&&!ret?'<span class="tag rem">Remontada</span>':''}${ret?'<span class="tag rem">Retirada</span>':''}</div>
+  <div class="mc">${fila(W,0,'w')}${fila(L,1,'')}</div>
+  <div class="meta">${fecha(pa[P.fecha])}${pa[P.min]?` · ${Math.floor(pa[P.min]/60)} h ${String(Math.round(pa[P.min]%60)).padStart(2,'0')} min`:''}</div></div>`;
+ const c=comentario(W,L,pwx,plx,sw,sl);
+ h+=`<div class="card com"><h2>🗒️ Cómo fue</h2>${c.p.map(x=>`<p>${x}</p>`).join('')}${c.l.length?`<div class="lec"><b>Qué nos dice para apostar</b>${c.l.map(x=>`<p>${x}</p>`).join('')}</div>`:''}</div>`;
+ // mercado
+ const cW=pwx[P.cu],cL=plx[P.cu],aW=pwx[P.ap],aL=plx[P.ap];
+ if(cW||pW!=null){
+  h+=`<div class="card"><h2>💶 Qué decían las casas</h2><div class="mk">
+   <div><span>${esc(W.nombre)} (ganó)</span><b>${pW!=null?pW+'%':'–'}</b><span>cuota ${aW?nf(aW)+' → ':''}${nf(cW)}</span></div>
+   <div><span>${esc(L.nombre)}</span><b>${pW!=null?(100-pW)+'%':'–'}</b><span>cuota ${aL?nf(aL)+' → ':''}${nf(cL)}</span></div></div>
+   ${pwx[P.lin]&&pwx[P.jg]?`<div class="mk" style="margin-top:10px">${pwx[P.lin][0]!=null?`<div><span>Hándicap de ${esc(W.nombre)}</span><b>${pwx[P.lin][0]>0?'+':''}${nf(pwx[P.lin][0],1)}</b><span>ganó por ${pwx[P.jg][0]-pwx[P.jg][1]} juegos → ${pwx[P.jg][0]-pwx[P.jg][1]+pwx[P.lin][0]>0?'cubierto ✓':'no cubierto ✗'}</span></div>`:''}
+   ${pwx[P.lin][2]!=null?`<div><span>Total de juegos (línea)</span><b>${nf(pwx[P.lin][2],1)}</b><span>se jugaron ${pwx[P.jg][0]+pwx[P.jg][1]} → ${pwx[P.jg][0]+pwx[P.jg][1]>pwx[P.lin][2]?'más ✓':'menos ✓'}</span></div>`:''}</div>`:''}
+   <div class="nota">Probabilidad = lo que daban las cuotas de cierre sin el margen de la casa. La flecha va de la cuota de apertura a la de cierre.</div></div>`}
+ // estadísticas
+ if(sw){
+  const pc=x=>x==null?'–':nf(x,0)+'%',n=x=>x==null?'–':x;
+  const bpTxt=s=>s&&s[S.bpo]!=null?`${s[S.bpg]}/${s[S.bpo]}`:'–';
+  h+=`<div class="card"><h2>📊 Estadísticas</h2><div class="lg"><span>${esc(W.nombre)}</span><span>${esc(L.nombre)}</span></div>
+   ${barra('Puntos ganados al saque',sw[S.spw],sl&&sl[S.spw],pc)}
+   ${barra('Puntos ganados al resto',sw[S.rpw],sl&&sl[S.rpw],pc)}
+   ${barra('Primeros saques dentro',sw[S.p1],sl&&sl[S.p1],pc)}
+   ${barra('Puntos ganados con el 1.er saque',sw[S.w1],sl&&sl[S.w1],pc)}
+   ${barra('Puntos ganados con el 2.º saque',sw[S.w2],sl&&sl[S.w2],pc)}
+   ${barra('Bolas de break aprovechadas',sw[S.bpg],sl&&sl[S.bpg],n,true,` <small>/${sw[S.bpo]}</small>`,sl?` <small>/${sl[S.bpo]}</small>`:'')}
+   ${barra('Aces',sw[S.ace],sl&&sl[S.ace],n)}
+   ${barra('Dobles faltas',sw[S.df],sl&&sl[S.df],n,false)}
+   ${barra('DR · dominio (más de 1 = dominó)',DR(sw),DR(sl),x=>nf(x))}
+   <div class="nota">En azul, el mejor de los dos en cada dato.${sb?'':' Algunos datos del rival no están disponibles.'}</div></div>`}
+ else h+=`<div class="card"><h2>📊 Estadísticas</h2><p class="vacio">No hay estadísticas detalladas de este partido.</p></div>`;
+ // siguientes / anteriores
+ const vecinos=(F,otro)=>{if(!F)return '';const ps=F.partidos,i=ps.findIndex(p=>p[P.fecha]===pa[P.fecha]&&p[P.rid]===otro);if(i<0)return '';
+  const ant=ps[i+1],sig=ps[i-1];const x=(p,t)=>p?`<a href="${enlace(F.id,p)}"><small>${t} de ${esc(F.nombre)}</small><b>${p[P.gana]?'✓':'✗'} vs ${esc(p[P.rival])}</b><small>${p[P.fecha].slice(8,10)}/${p[P.fecha].slice(5,7)} · ${esc(p[P.torneo])} · ${esc(p[P.res]||'')}</small></a>`:'';
+  return x(ant,'◀ Anterior')+x(sig,'Siguiente ▶')};
+ h+=`<div class="card"><h2>🧭 Seguir navegando</h2><div class="nav2">${vecinos(A,rid)}${vecinos(B,pid)}</div></div>`;
+ for(const [F,id] of [[A,pid],[B,rid]]){if(!F)continue;
+  h+=`<div class="card"><h2>${flag(F.pais)}<a href="jugadores.html#${esc(id)}" style="color:inherit">${esc(F.nombre)}</a> · partidos de esos días</h2>${listaJugador(F,id,pa[P.fecha],id===pid?rid:pid)}</div>`}
+ const h2h=A.partidos.filter(p=>p[P.rid]===rid);
+ if(h2h.length>1)h+=`<div class="card"><h2>⚔️ Todos sus cara a cara</h2><table class="ls">${h2h.map(p=>`<tr class="${p===pa?'yo':''}"><td><span class="rs ${p[P.gana]?'g':'p'}">${p[P.gana]?'G':'P'}</span></td><td>${esc(A.nombre)}<br><small>${fecha(p[P.fecha])} · ${esc(p[P.torneo])}</small></td><td style="font-family:var(--num);font-size:15px">${esc(p[P.res])}</td><td>${p===pa?'<small>este</small>':`<a class="ir" href="${enlace(pid,p)}">ver ›</a>`}</td></tr>`).join('')}</table></div>`;
+ m.innerHTML=h;document.title=`${W.nombre} vs ${L.nombre} · ${pa[P.torneo]}`;window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',pinta);pinta();
+</script></body></html>

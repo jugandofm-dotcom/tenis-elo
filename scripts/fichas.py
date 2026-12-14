@@ -149,7 +149,9 @@ def main():
                                   num(f.get("cuota_cierre_ganador" if gana else "cuota_cierre_perdedor")),
                                   mercado_jugador(LM.get(f["match_id"]), gana),
                                   [int(f["juegos_ganador"] or 0), int(f["juegos_perdedor"] or 0)] if gana else
-                                  [int(f["juegos_perdedor"] or 0), int(f["juegos_ganador"] or 0)]])
+                                  [int(f["juegos_perdedor"] or 0), int(f["juegos_ganador"] or 0)],
+                                  num(f.get("cuota_apertura_ganador" if gana else "cuota_apertura_perdedor")),
+                                  f["match_id"], f.get("pais_torneo", "")])
             if p:
                 hist[pid].append([f["fecha"], p["vmg_post"] if gana else p["vmp_post"], p["eg_post"] if gana else p["ep_post"]])
     mtos = defaultdict(list)

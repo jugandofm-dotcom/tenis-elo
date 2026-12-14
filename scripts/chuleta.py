@@ -1295,7 +1295,7 @@ def historial_html(f, id1, id2):
             rd = RONDA.get(x[5] or "", x[5] or "")
             filas.append(f"<tr><td><span class='rs {'g' if x[10] else 'p'}'>{'G' if x[10] else 'P'}</span></td>"
                          f"<td><a href='jugadores.html#{e(x[6] or '')}'>{e(x[7] or '')}</a><br><small>{e(x[0][8:10])}/{e(x[0][5:7])} · {e(x[1])}{(' · ' + e(rd)) if rd else ''}</small></td>"
-                         f"<td>{sets or e(x[12] or '')}</td><td>{nf(x[18]) if len(x) > 18 and x[18] else '–'}</td></tr>")
+                         f"<td><a class='vp' href='partido.html#{e(jid)}|{e(x[0])}|{e(x[6] or '')}'>{sets or e(x[12] or '')}<i>ver partido ›</i></a></td><td>{nf(x[18]) if len(x) > 18 and x[18] else '–'}</td></tr>")
         return (f"<h5><a href='jugadores.html#{e(jid)}'>{e(nombre)}</a> · últimos partidos</h5><div class='tw'><table class='hi'>"
                 f"<tr><th></th><th>Rival</th><th>Resultado</th><th>Cuota</th></tr>{''.join(filas)}</table></div>")
     fa = AN.ficha(id1)
@@ -1304,9 +1304,9 @@ def historial_html(f, id1, id2):
     if h2:
         cara = ("<h5>Cara a cara</h5><div class='tw'><table class='hi'>" + "".join(
             f"<tr><td><span class='rs {'g' if x[10] else 'p'}'>{'G' if x[10] else 'P'}</span></td><td>{e(f['A']['nombre'])}<br><small>{e(x[0])} · {e(x[1])}</small></td>"
-            f"<td>{' '.join(e(s) for s in (x[11] or '').split())}</td></tr>" for x in h2) + "</table></div>")
+            f"<td><a class='vp' href='partido.html#{e(id1)}|{e(x[0])}|{e(id2)}'>{' '.join(e(s) for s in (x[11] or '').split())}<i>ver partido ›</i></a></td></tr>" for x in h2) + "</table></div>")
     return ("<div class='hist'>" + cara + bloque(f["A"]["nombre"], id1) + bloque(f["B"]["nombre"], id2)
-            + "<div class='nu'>Toca un rival para abrir su ficha y seguir navegando.</div></div>")
+            + "<div class='nu'>Toca un resultado para ver cómo fue el partido, o un rival para abrir su ficha.</div></div>")
 
 
 def boton_juego(f, mk, an, id1, id2):
