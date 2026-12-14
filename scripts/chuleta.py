@@ -1187,8 +1187,8 @@ ISO2 = {"Argentina": "AR", "Australia": "AU", "Austria": "AT", "Belarus": "BY", 
 def bandera(pais):
     c = ISO2.get(pais or "")
     if not c:
-        return "🌍" if pais in ("World", "Europe") else "🏳️"
-    return "".join(chr(0x1F1E6 + ord(x) - 65) for x in c)
+        return "<img src='banderas/mundo.svg' alt='' title='Internacional'>" if pais in ("World", "Europe") else ""
+    return f"<img src='banderas/{c.lower()}.svg' alt='{c}' title='{html.escape(pais)}'>"
 
 
 def pistas_partido(f, mk, rA, rB, id1, id2):
