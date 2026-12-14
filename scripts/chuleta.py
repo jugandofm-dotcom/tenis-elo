@@ -1056,6 +1056,10 @@ def veredicto(f, mk, pts, rA, rB, id1, id2):
         out.append(f"Forma esta semana: {e(A)} {e(fa)}; {e(B)} {e(fb)}.")
     ini = f["r"].get("startTime")
     hoy = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID).date() if ini else datetime.now(MADRID).date()
+    import perfil as PF
+    zz = [n for n, j in ((A, id1), (B, id2)) if PF.manos().get(j) == "L"]
+    if zz:
+        out.append("🫲 " + " y ".join(e(z) for z in zz) + (" son zurdos." if len(zz) > 1 else " es zurdo: mira en Jugadores cómo le va al rival contra zurdos."))
     for nombre, jid, r_ in ((A, id1, rA), (B, id2, rB)):
         p = CX.proximos_de(PROXIMOS, jid, f["torneo"])
         if p:
@@ -1423,7 +1427,9 @@ def generar(filas):
                     od = f"<span class='od {cl}'><b>{nf(pt['cuota'])}</b><i>{e(pt['casa'] or '')}</i></span>"
                 else:
                     od = "<span class='od vn'><b>–</b><i>sin cuota</i></span>"
-                return (f"<span class='pl'><span class='nm'>{e(nombre)}</span><span class='fo' title='forma esta semana'>{ic}</span>"
+                import perfil as PF_
+                zu = "<i class='zu' title='zurdo'>zurdo</i>" if PF_.manos().get(id1 if lado == 0 else id2) == "L" else ""
+                return (f"<span class='pl'><span class='nm'>{e(nombre)}{zu}</span><span class='fo' title='forma esta semana'>{ic}</span>"
                         f"<span class='pr'>{pr}</span>{od}</span>")
             marcas = ("<span class='mk3'>" + ("<i class='bell' title='Cumple una estrategia'>🔔</i>" if al else "")
                       + ("<i title='Alerta física'>🚩</i>" if alerta else "") + "</span>")

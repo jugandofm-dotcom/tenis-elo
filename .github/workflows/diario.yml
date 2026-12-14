@@ -46,6 +46,9 @@ jobs:
         run: python scripts/mto.py
       - name: 3b. Fichas de jugadores
         run: python scripts/fichas.py
+      - name: Mano de cada jugador (zurdos)
+        continue-on-error: true
+        run: python scripts/manos.py
       - name: 4. Chuleta de hoy y mañana
         env:
           LINEAS: ${{ (github.event.schedule == '43 18 * * *' || github.event.schedule == '7 20 * * *' || github.event.schedule == '37 20 * * *' || github.event_name == 'workflow_dispatch') && '1' || '0' }}

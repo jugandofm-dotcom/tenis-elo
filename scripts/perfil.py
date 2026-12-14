@@ -12,6 +12,18 @@ import contexto as CX
 RAIZ = Path(__file__).resolve().parent.parent
 _medias = None
 _sr = None
+_manos = None
+
+
+def manos():
+    """{id: 'L'|'R'} de datos/manos.json (ver scripts/manos.py)."""
+    global _manos
+    if _manos is None:
+        try:
+            _manos = json.loads((RAIZ / "datos" / "manos.json").read_text(encoding="utf-8"))["manos"]
+        except Exception:
+            _manos = {}
+    return _manos
 
 
 def _ps(ficha, hoy, dias=730):
@@ -140,8 +152,10 @@ def vs_tipo_rival(ficha, hoy):
     ps = _ps(ficha, hoy)
     sac = [p for p in ps if (sr.get(p[6]) or [0, 0])[0] >= c_s]
     res = [p for p in ps if (sr.get(p[6]) or [0, 0])[1] >= c_r]
+    m = manos()
+    zur = [p for p in ps if m.get(p[6]) == "L"]
     out = []
-    for et, l in (("Contra grandes sacadores", sac), ("Contra grandes restadores", res)):
+    for et, l in (("Contra grandes sacadores", sac), ("Contra grandes restadores", res), ("Contra zurdos", zur)):
         n, ex, esp, real = exceso(l)
         if n:
             out.append((et, n, ex, real, esp))
