@@ -162,14 +162,39 @@ details.mas>summary{cursor:pointer;font-weight:600;color:var(--court)}
  .pl{grid-template-columns:minmax(0,1fr) 20px 34px 58px}.pl .nm{font-size:15px}
  .sm{grid-template-columns:1fr}.hoy b{font-size:24px}}
 :focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+/* rediseño: banderas, fases, tarjetas de jugador, pistas e historial */
+.fl{font-size:1.05em;margin-right:5px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.fa{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px}.fa.cuadro{background:var(--court2);color:var(--court)}.fa.previa{background:#fdeedc;color:#b45309}
+.od.vj{background:#f4f6f9}.od.vj b{color:var(--ink)}
+.ojo{font-style:normal;font-size:15px}.ojo sub{font-size:10px;font-weight:700;color:var(--court)}
+.jcs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin-bottom:12px}
+.jcs .vs{align-self:center;font:700 16px var(--num);color:var(--sub)}
+.jc{border:1px solid var(--line);border-radius:14px;padding:10px;background:linear-gradient(180deg,#f7f9fc,#fff);display:flex;flex-direction:column;gap:5px;min-width:0}
+.jt{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15.5px;line-height:1.2}.jt .fl{font-size:24px}
+.jt a{color:var(--ink);text-decoration:none;overflow:hidden;text-overflow:ellipsis}
+.jd{font-size:12.5px;color:var(--sub)}.jd b{color:var(--ink)}
+.jf{font-size:13px;font-weight:600}
+.jb{display:flex;align-items:center;gap:3px}.jb i{width:11px;height:11px;border-radius:50%;display:inline-block}.jb i.g{background:var(--ok)}.jb i.p{background:var(--ko)}
+.jb span{font-size:11px;color:var(--sub);margin-left:4px}
+.jq{display:flex;align-items:baseline;gap:8px;margin-top:2px}.jq>b{font:700 26px/1 var(--num);color:var(--court)}.jq span{font-size:12px;color:var(--sub)}.jq span b{font:700 15px var(--num);color:var(--ink)}
+.pis{background:#fff8e6;border:1px solid #f0d9a0;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.pis h4{margin:0 0 6px;font-size:15px}.pis ul{list-style:none;margin:0;padding:0}.pis li{display:flex;gap:8px;font-size:14.5px;line-height:1.45;margin:5px 0}
+.hist h5{margin:14px 0 6px;font-size:14.5px}.hist h5 a{color:var(--court)}
+table.hi{border-collapse:collapse;width:100%;font-size:13.5px}table.hi td,table.hi th{padding:6px 6px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:middle}
+table.hi th{font-size:12px;color:var(--sub);font-weight:600}table.hi td small{color:var(--sub)}table.hi a{color:var(--ink);font-weight:600;text-decoration:none}
+table.hi td:nth-child(3){white-space:nowrap;font-family:var(--num);font-size:15px}
+.hi .sw{color:var(--ok)}.hi .sl{color:var(--ko)}
+.rs{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px/22px Barlow,sans-serif;text-align:center}.rs.g{background:var(--ok)}.rs.p{background:var(--ko)}
+@media(max-width:560px){.jcs{grid-template-columns:1fr}.jcs .vs{justify-self:center}}
+
 </style></head><body>
 <header class="app"><div class="in"><div><h1>Chuleta__TITULO__</h1><span class="up">Actualizada el __ACT__</span></div>
 <nav><a href="apuestas.html?v=__VER__">Mis apuestas</a><a href="jugadores.html">Fichas</a><a href="ranking.html">Ranking</a><a href="calculadora.html">Calculadora</a></nav></div></header>
 <div class="wrap">
 <div class="bar"><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo">
 <select id="dia" aria-label="Ver la chuleta de otro día">__OPCIONES__</select></div>
-<div class="chips">__CHIPS__<span class="sep"></span><button class="f" data-f="v">Con valor</button><button class="e" data-f="e">🔔 Estrategias</button><button class="l" data-f="l">🔴 Empezados</button></div></div>
-<div class="hoy"><div><b id="kN">0</b><span>partidos</span></div><button class="v" data-l="lv" aria-expanded="false"><b id="kV">0</b><span>con valor y cuota 1,50-3,50</span><em>Ver cuáles</em></button><button data-l="le" aria-expanded="false"><b id="kE">0</b><span>apuestas cumplen estrategia</span><em>Ver cuáles</em></button></div>
+<div class="chips">__CHIPS__<span class="sep"></span><button class="f" data-f="p">👀 Para mirar</button><button class="l" data-f="l">🔴 Empezados</button></div></div>
+<div class="hoy"><div><b id="kN">0</b><span>partidos</span></div><button class="v" data-l="lv" aria-expanded="false"><b id="kV">0</b><span>👀 partidos para mirar</span><em>Ver cuáles</em></button><button data-l="le" aria-expanded="false"><b id="kE">0</b><span>🔴 en juego ahora</span><em>Ver cuáles</em></button></div>
 <div class="lst" id="lv" hidden></div><div class="lst" id="le" hidden></div>
 <div class="tools">__HERR__</div>
 <div class="cnt" id="cnt"></div>
@@ -180,23 +205,23 @@ __CUERPO__
 (function(){const VER='__VER__';if(location.pathname.includes('chuleta-'))return;
  fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);
   if(m&&m[1]>VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})})();
-const q=document.getElementById('q'),cnt=document.getElementById('cnt');let circ='Todos',mdia='Todos',fv=false,fe=false,fl=false;
+const q=document.getElementById('q'),cnt=document.getElementById('cnt');let circ='Todos',mdia='Todos',fv=false,fe=false,fl=false,fp=false;
 const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function filtra(){const t=norm(q.value.trim());let n=0;
  document.querySelectorAll('section.blq').forEach(s=>{let vis=0;const okc=circ==='Todos'||s.dataset.circ===circ;
-  s.querySelectorAll('details.pm').forEach(r=>{const ok=okc&&(!t||norm(r.dataset.t).includes(t))&&(!fv||r.dataset.v==='1')&&(!fe||r.dataset.e==='1')&&(!fl||r.classList.contains('vivo')||r.classList.contains('fin'));
+  s.querySelectorAll('details.pm').forEach(r=>{const ok=okc&&(!t||norm(r.dataset.t).includes(t))&&(!fp||+r.dataset.p>0)&&(!fl||r.classList.contains('vivo')||r.classList.contains('fin'));
    r.style.display=ok?'':'none';if(ok){vis++;n++}});s.style.display=vis?'':'none'});
  let nm=0;document.querySelectorAll('#mapa g.pt').forEach(g=>{const ok=(circ==='Todos'||g.dataset.circ===circ)&&(!t||norm(g.dataset.t).includes(t))&&(mdia==='Todos'||g.dataset.dia===mdia);g.style.display=ok?'':'none';if(ok)nm++});
  const mN=document.getElementById('mapaN'),mV=document.getElementById('mapaVacio');if(mN)mN.textContent=nm;if(mV){mV.hidden=nm>0;document.querySelector('.mapa .sc').style.display=nm?'':'none'}
- cnt.textContent=(t||circ!=='Todos'||fv||fe||fl)?n+(n===1?' partido con este filtro':' partidos con este filtro'):'';
+ cnt.textContent=(t||circ!=='Todos'||fp||fl)?n+(n===1?' partido con este filtro':' partidos con este filtro'):'';
  if(typeof construye==='function'&&typeof P!=='undefined')construye();
  document.getElementById('nada').style.display=n?'none':'block'}
-function ir(id){const d=document.getElementById(id);if(!d)return;q.value='';circ='Todos';fv=fe=false;
+function ir(id){const d=document.getElementById(id);if(!d)return;q.value='';circ='Todos';fp=fl=false;
  document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x.dataset.c==='Todos'));filtra();d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}
 q.addEventListener('input',filtra);
 document.querySelectorAll('.chips button[data-c]').forEach(b=>{if(b.dataset.c===circ)b.classList.add('on');
  b.onclick=()=>{circ=b.dataset.c;document.querySelectorAll('.chips button[data-c]').forEach(x=>x.classList.toggle('on',x===b));filtra()}});
-document.querySelectorAll('.chips button[data-f]').forEach(b=>{b.onclick=()=>{if(b.dataset.f==='v')fv=!fv;else if(b.dataset.f==='l')fl=!fl;else fe=!fe;b.classList.toggle('on');filtra()}});
+document.querySelectorAll('.chips button[data-f]').forEach(b=>{b.onclick=()=>{if(b.dataset.f==='p')fp=!fp;else if(b.dataset.f==='l')fl=!fl;b.classList.toggle('on');filtra()}});
 document.querySelectorAll('.md button').forEach(b=>{b.onclick=()=>{mdia=b.dataset.d;document.querySelectorAll('.md button').forEach(x=>x.classList.toggle('on',x===b));filtra()}});
 document.querySelectorAll('nav.tb').forEach(nv=>nv.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
  nv.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const todo=b.dataset.p==='*';nv.parentElement.classList.toggle('todo',todo);
@@ -211,25 +236,18 @@ estados();setInterval(()=>{estados();filtra()},60000);
 // Listas desplegables de "con valor" y "cumplen estrategia"
 function abrir(id,tab){const d=document.getElementById(id);if(!d)return;ir(id);
  const nv=d.querySelector('nav.tb');if(nv){const b=nv.querySelector(`button[data-p="${tab}"]`);if(b)b.click()}}
-function construye(){const lv=[],le=[];
- // solo los partidos que se ven con el filtro actual (circuito, búsqueda...)
+function construye(){
  const vis=[...P].filter(d=>d.style.display!=='none'&&d.closest('section').style.display!=='none');
  document.getElementById('kN').textContent=vis.length;
- vis.forEach(d=>{const nm=[...d.querySelectorAll('.pl .nm')].map(x=>x.textContent).join(' vs ');
-  const h=d.querySelector('summary .h')?.textContent||'',tor=d.closest('section')?.querySelector('h2')?.textContent||'';
-  d.querySelectorAll('.tm tr.vb').forEach(tr=>{const td=tr.querySelectorAll('td');if(td.length<4)return;
-   lv.push({id:d.id,ap:td[0].querySelector('b')?.textContent||'',mer:td[0].querySelector('small')?.textContent||'',cu:td[2].querySelector('b')?.textContent||'',
-     casa:td[2].querySelector('small')?.textContent||'',vl:td[3].textContent.trim(),mt:nm+' · '+h+' · '+tor})});
-  d.querySelectorAll('.alr>div').forEach(a=>le.push({id:d.id,html:a.innerHTML,mt:nm+' · '+h+' · '+tor}))});
  const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
- const it=x=>`<a href="#${x.id}" onclick="abrir('${x.id}','a');return false"><span class="ap">${esc(x.mer)}: ${esc(x.ap)}</span><span class="cu">${esc(x.cu)}</span><span class="mt">${esc(x.mt)}</span><span class="vl">${esc(x.vl)} en ${esc(x.casa)}</span></a>`;
- const num=c=>parseFloat(String(c).replace(',','.'));const dentro=lv.filter(x=>num(x.cu)>=1.5&&num(x.cu)<=3.5),fuera=lv.filter(x=>!(num(x.cu)>=1.5&&num(x.cu)<=3.5));
- document.getElementById('lv').innerHTML=(dentro.length?dentro.map(it).join(''):'<p class="vacio">Ninguna apuesta con valor en cuotas de 1,50 a 3,50 ahora mismo. Las cuotas se actualizan a las 21:07 y 21:37.</p>')
-  +(fuera.length?`<h5>Con valor pero cuota muy alta o muy baja: más volatilidad, fuera de la estrategia</h5>`+fuera.map(it).join(''):'');
- lv.length=dentro.length;
- document.getElementById('le').innerHTML=le.length?le.map(x=>`<a href="#${x.id}" onclick="abrir('${x.id}','a');return false"><span class="ap">${x.html}</span><span></span><span class="mt">${esc(x.mt)}</span></a>`).join('')
-  :'<p class="vacio">Ningún partido cumple ahora una estrategia del cuaderno.</p>';
- document.getElementById('kV').textContent=lv.length;document.getElementById('kE').textContent=le.length}
+ const info=d=>{const nm=[...d.querySelectorAll('.pl .nm')].map(x=>x.textContent).join(' vs ');const h=d.querySelector('summary .h')?.firstChild?.textContent||'';
+  const tor=d.closest('section')?.querySelector('h2')?.textContent||'';return nm+' · '+h+' · '+tor};
+ const lp=vis.filter(d=>+d.dataset.p>0).sort((a,b)=>b.dataset.p-a.dataset.p),lj=vis.filter(d=>d.classList.contains('vivo'));
+ document.getElementById('kV').textContent=lp.length;document.getElementById('kE').textContent=lj.length;
+ document.getElementById('lv').innerHTML=lp.length?lp.map(d=>`<a href="#${d.id}" onclick="abrir('${d.id}','r');return false"><span class="ap">${esc(info(d))}</span><span class="cu">👀 ${d.dataset.p}</span><span class="mt" style="grid-column:1/-1">${[...d.querySelectorAll('.pis li span:last-child')].slice(0,3).map(x=>esc(x.textContent)).join(' · ')}</span></a>`).join('')
+  :'<p class="vacio">Ningún partido tiene ahora mismo pistas destacadas con este filtro.</p>';
+ document.getElementById('le').innerHTML=lj.length?lj.map(d=>`<a href="#${d.id}" onclick="abrir('${d.id}','r');return false"><span class="ap">${esc(info(d))}</span><span class="cu" style="color:#c62828">EN JUEGO</span></a>`).join('')
+  :'<p class="vacio">Ahora mismo no hay partidos en juego con este filtro.</p>'}
 document.querySelectorAll('.hoy button').forEach(b=>b.onclick=()=>{const l=document.getElementById(b.dataset.l),abre=l.hidden;
  document.querySelectorAll('.lst').forEach(x=>x.hidden=true);document.querySelectorAll('.hoy button').forEach(x=>x.setAttribute('aria-expanded','false'));
  if(abre){l.hidden=false;b.setAttribute('aria-expanded','true')}});
