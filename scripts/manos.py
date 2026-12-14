@@ -11,7 +11,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 RUTA = RAIZ / "datos" / "manos.json"
-MAX_POR_PASADA = 60
+MAX_POR_PASADA = 40
 
 
 def _carga():
@@ -21,16 +21,21 @@ def _carga():
         return {"manos": {}, "intentos": {}}
 
 
-def _slug_ta(nombre, url):
-    """'Aguilar Cardozo F.' + '.../player/aguilar-cardozo-federico/ID/' -> 'FedericoAguilarCardozo'."""
+def _slugs_ta(nombre, url):
+    """Nombres posibles de la página de Tennis Abstract, del más probable al menos.
+    'Aguilar Cardozo F.' + '.../player/aguilar-cardozo-federico/ID/' -> 'FedericoAguilarCardozo', ..."""
     m = re.search(r"/player/([^/]+)/", url or "")
     if not m:
-        return None
+        return []
     partes = m.group(1).split("-")
+    limpio = lambda t: unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode().capitalize()
     n_ape = len([t for t in (nombre or "").split() if not t.endswith(".")]) or 1
-    ape, nom = partes[:n_ape], partes[n_ape:]
-    limpio = lambda t: unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode()
-    return "".join(limpio(t).capitalize() for t in nom + ape)
+    out = []
+    for k in dict.fromkeys([n_ape, 1, 2, len(partes) - 1]):
+        if 1 <= k < len(partes):
+            out.append("".join(limpio(t) for t in partes[k:] + partes[:k]))
+            out.append("".join(limpio(t) for t in partes[k:k + 1] + partes[:k]))  # solo el primer nombre
+    return list(dict.fromkeys(out))
 
 
 def mano_ta(slug, mujer):
@@ -46,7 +51,8 @@ def mano_ta(slug, mujer):
 def completar(jugadores):
     """jugadores: lista de (id, nombre, url_flashscore, es_mujer). Busca los que falten y guarda."""
     d = _carga()
-    manos, intentos = d.setdefault("manos", {}), d.setdefault("intentos", {})
+    manos, intentos = d.setdefault("manos", {}), d.setdefault("intentos2", {})
+    d.pop("intentos", None)
     hoy = datetime.now(timezone.utc).date()
     nuevos = hechos = 0
     for jid, nombre, url, mujer in jugadores:
@@ -55,16 +61,19 @@ def completar(jugadores):
         ult = intentos.get(jid)
         if ult and (hoy - datetime.fromisoformat(ult).date()).days < 30:
             continue
-        slug = _slug_ta(nombre, url)
-        if not slug:
+        slugs = _slugs_ta(nombre, url)
+        if not slugs:
             continue
         hechos += 1
-        try:
-            h = mano_ta(slug, mujer)
-        except Exception as ex:
-            h = None
-            if hechos <= 3:
-                print("Aviso manos:", slug, ex)
+        h = None
+        for slug in slugs[:4]:
+            try:
+                h = mano_ta(slug, mujer)
+            except Exception as ex:
+                h = None
+            if h:
+                break
+            time.sleep(0.5)
         if h:
             manos[jid] = h
             nuevos += 1
