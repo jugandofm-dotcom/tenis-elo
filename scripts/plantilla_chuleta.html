@@ -182,6 +182,7 @@ function filtra(){const t=norm(q.value.trim());let n=0;
    r.style.display=ok?'':'none';if(ok){vis++;n++}});s.style.display=vis?'':'none'});
  document.querySelectorAll('#mapa g.pt').forEach(g=>{const ok=(circ==='Todos'||g.dataset.circ===circ)&&(!t||norm(g.dataset.t).includes(t))&&(mdia==='Todos'||g.dataset.dia===mdia);g.style.display=ok?'':'none'});
  cnt.textContent=(t||circ!=='Todos'||fv||fe)?n+(n===1?' partido con este filtro':' partidos con este filtro'):'';
+ if(typeof construye==='function'&&typeof P!=='undefined')construye();
  document.getElementById('nada').style.display=n?'none':'block'}
 function ir(id){const d=document.getElementById(id);if(!d)return;q.value='';circ='Todos';fv=fe=false;
  document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x.dataset.c==='Todos'));filtra();d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -195,14 +196,14 @@ document.querySelectorAll('nav.tb').forEach(nv=>nv.addEventListener('click',ev=>
  nv.parentElement.querySelectorAll(':scope>.pn').forEach(p=>p.hidden=!todo&&p.dataset.p!==b.dataset.p)}));
 document.getElementById('dia').onchange=e=>{if(e.target.value)location.href=e.target.value};
 const P=document.querySelectorAll('details.pm');
-document.getElementById('kN').textContent=P.length;
-document.getElementById('kV').textContent=[...P].filter(x=>x.dataset.v==='1').length;
-document.getElementById('kE').textContent=[...P].filter(x=>x.dataset.e==='1').length;
 // Listas desplegables de "con valor" y "cumplen estrategia"
 function abrir(id,tab){const d=document.getElementById(id);if(!d)return;ir(id);
  const nv=d.querySelector('nav.tb');if(nv){const b=nv.querySelector(`button[data-p="${tab}"]`);if(b)b.click()}}
 function construye(){const lv=[],le=[];
- P.forEach(d=>{const nm=[...d.querySelectorAll('.pl .nm')].map(x=>x.textContent).join(' vs ');
+ // solo los partidos que se ven con el filtro actual (circuito, búsqueda...)
+ const vis=[...P].filter(d=>d.style.display!=='none'&&d.closest('section').style.display!=='none');
+ document.getElementById('kN').textContent=vis.length;
+ vis.forEach(d=>{const nm=[...d.querySelectorAll('.pl .nm')].map(x=>x.textContent).join(' vs ');
   const h=d.querySelector('summary .h')?.textContent||'',tor=d.closest('section')?.querySelector('h2')?.textContent||'';
   d.querySelectorAll('.tm tr.vb').forEach(tr=>{const td=tr.querySelectorAll('td');if(td.length<4)return;
    lv.push({id:d.id,ap:td[0].querySelector('b')?.textContent||'',mer:td[0].querySelector('small')?.textContent||'',cu:td[2].querySelector('b')?.textContent||'',
@@ -220,6 +221,5 @@ function construye(){const lv=[],le=[];
 document.querySelectorAll('.hoy button').forEach(b=>b.onclick=()=>{const l=document.getElementById(b.dataset.l),abre=l.hidden;
  document.querySelectorAll('.lst').forEach(x=>x.hidden=true);document.querySelectorAll('.hoy button').forEach(x=>x.setAttribute('aria-expanded','false'));
  if(abre){l.hidden=false;b.setAttribute('aria-expanded','true')}});
-construye();
 filtra();
 </script></body></html>
