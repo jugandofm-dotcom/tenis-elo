@@ -1191,6 +1191,19 @@ def bandera(pais):
     return f"<img src='banderas/{c.lower()}.svg' alt='{c}' title='{html.escape(pais)}'>"
 
 
+# Qué dice el histórico de cada pista (scripts/backtest_pistas.py, 2025-26). Solo las "probadas" cuentan en "Para mirar".
+EVIDENCIA = {
+    "forma": ("probada", "En 2025-26, el que llega en mejor forma ganó 1,5 pts más de lo que daban las casas"),
+    "mercado": ("probada", "Seguir el dinero funciona: el jugador hacia el que se mueve el mercado gana más de lo esperado, y mucho más si entras antes de que se mueva del todo"),
+    "forma_buena": ("probada", "En 2025-26, los jugadores en gran momento ganaron 1,7 pts más de lo que daban las casas"),
+    "forma_mala": ("probada", "En 2025-26, los jugadores en mal momento ganaron 1,4 pts menos de lo que daban las casas"),
+    "carga": ("sin efecto", "Llegar con más partidos no le perjudica: en 2025-26 incluso ganó algo más de lo esperado (viene en racha)"),
+    "defiende_futuro": ("sin efecto", "En 2025-26 no se vio que estos jugadores rindan menos de lo esperado"),
+    "defiende_ahora": ("sin efecto", "En 2025-26 no se vio que estos jugadores rindan más de lo esperado"),
+    "viaje": ("sin efecto", "Con pocos casos (258), no se vio que rindan peor de lo esperado"),
+}
+
+
 def pistas_partido(f, mk, rA, rB, id1, id2):
     """Lo que el mercado puede estar infravalorando: (icono, texto). Pistas para mirar, no apuestas hechas."""
     import contexto as CX
@@ -1210,44 +1223,69 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
             fut = max(dfs[1:], key=lambda d: d["pts"]) if len(dfs) > 1 else {"pts": 0}
             if fut["pts"] >= 50 and fut["pts"] >= 3 * max(ahora, 1):
                 cuando = "la semana que viene" if fut["k"] == 1 else f"en {fut['k']} semanas"
-                out.append(("🎯", f"<b>{e(nombre)}</b> defiende {fut['pts']:,} pts {cuando} en {e(fut['torneo'])}: puede dosificarse aquí".replace(",", ".")))
+                out.append(("🎯", f"<b>{e(nombre)}</b> defiende {fut['pts']:,} pts {cuando} en {e(fut['torneo'])}".replace(",", "."), "defiende_futuro"))
             elif ahora >= 100 or (ahora >= 25 and dfs[0].get("cat") in ("CH", "W125")):
-                out.append(("🎯", f"<b>{e(nombre)}</b> defiende {ahora:,} pts esta semana: le aprieta sumar".replace(",", ".")))
+                out.append(("🎯", f"<b>{e(nombre)}</b> defiende {ahora:,} pts esta semana".replace(",", "."), "defiende_ahora"))
         p = CX.proximos_de(PROXIMOS, jid, f["torneo"])
         if p:
-            out.append(("📅", f"<b>{e(nombre)}</b> ya está en el cuadro de {e(p[0][1])}: ¿cabeza en otro sitio?"))
+            out.append(("📅", f"<b>{e(nombre)}</b> ya está en el cuadro de {e(p[0][1])}", None))
         # físico
         if (r_ or {}).get("mto"):
-            out.append(("🚩", f"<b>{e(nombre)}</b> pidió atención médica hace poco"))
+            out.append(("🚩", f"<b>{e(nombre)}</b> pidió atención médica hace poco", None))
         v = CX.viaje(ficha, f["torneo"], g, hoy)
         if v and not v["mismo"] and v.get("km", 0) >= 5000 and v["dias"] <= 4:
-            out.append(("✈️", f"<b>{e(nombre)}</b> llega de un viaje largo ({v['km']:,} km) con {v['dias']} días de margen".replace(",", ".")))
+            out.append(("✈️", f"<b>{e(nombre)}</b> llega de un viaje largo ({v['km']:,} km) con {v['dias']} días de margen".replace(",", "."), "viaje"))
         # zurdos
         if PF.manos().get(ido) == "L" and ficha:
             vz = [x for x in PF.vs_tipo_rival(ficha, hoy) if x[0] == "Contra zurdos"]
             if vz and vz[0][1] >= 6 and vz[0][2] <= -1.0:
-                out.append(("🫲", f"{e(otro)} es zurdo y a <b>{e(nombre)}</b> le cuestan los zurdos ({vz[0][2]:+.1f} victorias frente a lo esperado, {vz[0][1]} partidos)".replace(".", ",", 1)))
+                out.append(("🫲", f"{e(otro)} es zurdo y a <b>{e(nombre)}</b> le cuestan los zurdos ({vz[0][2]:+.1f} victorias frente a lo esperado, {vz[0][1]} partidos)".replace(".", ",", 1), None))
     # carga de partidos: solo si uno llega claramente más castigado que el otro
     nA = sum(((rA or {}).get("sem") or {"g": 0, "p": 0})[k] for k in ("g", "p"))
     nB = sum(((rB or {}).get("sem") or {"g": 0, "p": 0})[k] for k in ("g", "p"))
     if max(nA, nB) >= 4 and abs(nA - nB) >= 2:
         mas, men = (A, B) if nA > nB else (B, A)
-        out.append(("🔋", f"<b>{e(mas)}</b> lleva {max(nA, nB)} partidos esta semana; <b>{e(men)}</b>, {min(nA, nB)}: llega más cargado"))
+        out.append(("🔋", f"<b>{e(mas)}</b> lleva {max(nA, nB)} partidos esta semana; <b>{e(men)}</b>, {min(nA, nB)}", "carga"))
     # forma muy distinta
     fa, na = AN.forma_num(rA)
     fb, nb = AN.forma_num(rB)
     if na and nb and abs(fa - fb) >= 1.2:
         mejor, peor = (A, B) if fa > fb else (B, A)
-        out.append(("🔥", f"<b>{e(mejor)}</b> llega jugando bastante mejor que <b>{e(peor)}</b> esta semana"))
+        out.append(("🔥", f"<b>{e(mejor)}</b> llega jugando bastante mejor que <b>{e(peor)}</b> esta semana", "forma"))
+    else:
+        for nombre, sc, n in ((A, fa, na), (B, fb, nb)):
+            if n and sc >= 0.9:
+                out.append(("🔥", f"<b>{e(nombre)}</b> está en gran momento esta semana", "forma_buena"))
+            elif n and sc <= -0.9:
+                out.append(("📉", f"<b>{e(nombre)}</b> está en mal momento esta semana", "forma_mala"))
     # mercado
     if mk.get("apertura") and mk.get("ganador"):
         d = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
         if abs(d) >= 5:
-            out.append(("💸", f"El mercado se ha movido {abs(d):.0f} pts hacia <b>{e(A if d > 0 else B)}</b> desde la apertura"))
+            out.append(("💸", f"El mercado se ha movido {abs(d):.0f} pts hacia <b>{e(A if d > 0 else B)}</b> desde la apertura", "mercado"))
     mc = mk.get("mov_casas")
     if mc and mc[2] >= 3 and max(mc[0], mc[1]) >= max(3, 0.7 * mc[2]):
-        out.append(("📉", f"{max(mc[0], mc[1])} de {mc[2]} casas han movido la cuota a la vez desde las {mc[3]}"))
+        out.append(("📉", f"{max(mc[0], mc[1])} de {mc[2]} casas han movido la cuota a la vez desde las {mc[3]}", "mercado"))
     return out
+
+
+def pistas_html(pis):
+    if not pis:
+        return ""
+    e = html.escape
+    orden = {"probada": 0, None: 1, "sin efecto": 2}
+    pis = sorted(pis, key=lambda x: orden[EVIDENCIA.get(x[2], (None,))[0]])
+    li = []
+    for ic, tx, k in pis:
+        ev = EVIDENCIA.get(k)
+        if ev and ev[0] == "probada":
+            b = f"<em class='evp' title='{e(ev[1])}'>✅ probada</em><small>{e(ev[1])}</small>"
+        elif ev:
+            b = f"<em class='evn' title='{e(ev[1])}'>sin efecto probado</em><small>{e(ev[1])}</small>"
+        else:
+            b = "<em class='evs'>sin datos para probarla</em>"
+        li.append(f"<li class='{'pr' if ev and ev[0] == 'probada' else 'np'}'><span>{ic}</span><span><span class='tx'>{tx}</span> {b}</span></li>")
+    return "<div class='pis'><h4>👀 Para mirar</h4><ul>" + "".join(li) + "</ul></div>"
 
 
 def cabecera_partido(f, id1, id2, rA, rB, mk, pA):
@@ -1591,7 +1629,7 @@ def generar(filas):
                 zu = "<i class='zu' title='zurdo'>zurdo</i>" if PF_.manos().get(id1 if lado == 0 else id2) == "L" else ""
                 return (f"<span class='pl'><span class='nm'><span class='fl'>{bandera(paisj)}</span>{e(nombre)}{zu}</span><span class='fo' title='forma esta semana'>{ic}</span>"
                         f"<span class='pr'>{pr}</span>{od}</span>")
-            marcas = ("<span class='mk3'>" + (f"<i class='ojo' title='Pistas para mirar'>👀<sub>{len(pis)}</sub></i>" if pis else "")
+            marcas = ("<span class='mk3'>" + (f"<i class='ojo' title='Pistas probadas'>👀<sub>{npro}</sub></i>" if (npro := sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")) else "")
                       + ("<i title='Alerta física'>🚩</i>" if alerta else "") + "</span>")
             try:
                 jgh = jugadores_html(f, id1, id2)
@@ -1616,12 +1654,12 @@ def generar(filas):
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
             hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
-                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{len(pis)}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
+                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
                 f"</summary><div class='det'>"
                 f"<nav class='tb'><button class='on' data-p='r'>Resumen</button><button data-p='a'>Cuotas</button><button data-p='h'>Historial</button><button data-p='f'>Forma</button><button data-p='c'>Contexto</button><button data-p='j'>Jugadores</button><button data-p='m'>Más datos</button><button data-p='*' class='todo'>Todo</button></nav>"
                 f"<div class='pn' data-p='r'><h3 class='ptit'>Resumen</h3>{cabp}"
-                + ("<div class='pis'><h4>👀 Para mirar</h4><ul>" + "".join(f"<li><span>{ic}</span><span>{tx}</span></li>" for ic, tx in pis) + "</ul></div>" if pis else "")
+                + pistas_html(pis)
                 + f"{ver}</div>"
                 f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 19:43.</p>'}"
                 f"<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"

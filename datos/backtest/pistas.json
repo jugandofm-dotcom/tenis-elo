@@ -1,0 +1,110 @@
+[
+ {
+  "pista": "base (todos los jugadores)",
+  "n": 28057,
+  "gana_real": 49.6,
+  "gana_mercado": 50.0,
+  "diferencia": -0.4,
+  "z": -1.64,
+  "roi_apostando_a_favor": -11.8
+ },
+ {
+  "pista": "✈️ viene de 5.000+ km con 4 días o menos",
+  "n": 109,
+  "gana_real": 59.6,
+  "gana_mercado": 58.2,
+  "diferencia": 1.5,
+  "z": 0.35,
+  "roi_apostando_a_favor": -6.7
+ },
+ {
+  "pista": "🎯 defiende 100+ puntos esta semana (le aprieta)",
+  "n": 360,
+  "gana_real": 60.6,
+  "gana_mercado": 60.5,
+  "diferencia": 0.1,
+  "z": 0.03,
+  "roi_apostando_a_favor": -8.5
+ },
+ {
+  "pista": "🎯 defiende muchos puntos en las próximas semanas (puede dosificarse)",
+  "n": 1245,
+  "gana_real": 54.0,
+  "gana_mercado": 53.9,
+  "diferencia": 0.0,
+  "z": 0.03,
+  "roi_apostando_a_favor": -7.7
+ },
+ {
+  "pista": "💸 el mercado se movió 5+ pts hacia él (evaluado al cierre)",
+  "n": 6101,
+  "gana_real": 60.2,
+  "gana_mercado": 58.9,
+  "diferencia": 1.3,
+  "z": 2.14,
+  "roi_apostando_a_favor": -5.1
+ },
+ {
+  "pista": "💸 … y si le apostabas a la cuota de apertura",
+  "n": 6101,
+  "gana_real": 60.2,
+  "gana_mercado": 51.0,
+  "diferencia": 9.2,
+  "z": 15.02,
+  "roi_apostando_a_favor": 12.0
+ },
+ {
+  "pista": "📉 forma 'mal momento'",
+  "n": 7589,
+  "gana_real": 46.7,
+  "gana_mercado": 48.1,
+  "diferencia": -1.4,
+  "z": -2.62,
+  "roi_apostando_a_favor": -12.4
+ },
+ {
+  "pista": "🔋 llega con 2+ partidos más que su rival (y 4+)",
+  "n": 2954,
+  "gana_real": 56.9,
+  "gana_mercado": 55.6,
+  "diferencia": 1.3,
+  "z": 1.52,
+  "roi_apostando_a_favor": -6.3
+ },
+ {
+  "pista": "🔋 llega con 2,5 h más en pista en 7 días (y 6 h+)",
+  "n": 3841,
+  "gana_real": 53.2,
+  "gana_mercado": 52.7,
+  "diferencia": 0.6,
+  "z": 0.76,
+  "roi_apostando_a_favor": -8.7
+ },
+ {
+  "pista": "🔥 forma 'gran momento' (sin mirar al rival)",
+  "n": 7056,
+  "gana_real": 55.0,
+  "gana_mercado": 53.4,
+  "diferencia": 1.7,
+  "z": 3.04,
+  "roi_apostando_a_favor": -5.8
+ },
+ {
+  "pista": "🔥 llega en bastante mejor forma que su rival",
+  "n": 6437,
+  "gana_real": 55.6,
+  "gana_mercado": 54.1,
+  "diferencia": 1.5,
+  "z": 2.54,
+  "roi_apostando_a_favor": -5.6
+ },
+ {
+  "pista": "🚩 se retiró en los últimos 21 días",
+  "n": 1355,
+  "gana_real": 52.8,
+  "gana_mercado": 52.9,
+  "diferencia": -0.2,
+  "z": -0.13,
+  "roi_apostando_a_favor": -8.5
+ }
+]
