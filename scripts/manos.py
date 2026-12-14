@@ -12,8 +12,26 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "datos" / "manos.json"
-FUENTES = {"hombres": "https://raw.githubusercontent.com/JeffSackmann/tennis_atp/master/atp_players.csv",
-           "mujeres": "https://raw.githubusercontent.com/JeffSackmann/tennis_wta/master/wta_players.csv"}
+FUENTES = {"hombres": "JeffSackmann/tennis_atp", "mujeres": "JeffSackmann/tennis_wta"}
+
+
+def bajar(repo):
+    """Busca en el repositorio el CSV de jugadores (rama por defecto y nombre del fichero) y lo baja."""
+    if repo.startswith("file://"):
+        with urllib.request.urlopen(repo, timeout=60) as r:
+            return r.read().decode("utf-8", "replace")
+    def js(url):
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "tenis-elo"}), timeout=60) as r:
+            return json.load(r)
+    rama = js(f"https://api.github.com/repos/{repo}").get("default_branch", "master")
+    arbol = js(f"https://api.github.com/repos/{repo}/git/trees/{rama}")["tree"]
+    cand = [x["path"] for x in arbol if x["path"].endswith("players.csv")]
+    if not cand:
+        raise RuntimeError(f"no hay *players.csv en {repo}@{rama}: {[x['path'] for x in arbol][:15]}")
+    url = f"https://raw.githubusercontent.com/{repo}/{rama}/{cand[0]}"
+    print("Manos: bajando", url)
+    with urllib.request.urlopen(url, timeout=120) as r:
+        return r.read().decode("utf-8", "replace")
 # país (como lo da Flashscore) -> código IOC, solo para deshacer empates de nombre
 IOC = {"Argentina": "ARG", "Australia": "AUS", "Austria": "AUT", "Belgium": "BEL", "Bolivia": "BOL", "Brazil": "BRA", "Bulgaria": "BUL",
        "Canada": "CAN", "Chile": "CHI", "China": "CHN", "Colombia": "COL", "Croatia": "CRO", "Czech Republic": "CZE", "Czechia": "CZE",
@@ -48,8 +66,7 @@ def main():
     manos = {}
     for sexo, url in FUENTES.items():
         try:
-            with urllib.request.urlopen(url, timeout=120) as r:
-                texto = r.read().decode("utf-8", "replace")
+            texto = bajar(url)
         except Exception as ex:
             print("Aviso manos: no se pudo bajar", url, ex)
             continue
