@@ -73,7 +73,7 @@ function mercados(p){const A=p.a[1],B=p.b[1],L=[];
  L.push({k:'otra',t:'Otra',lab:'Otra apuesta (resultado a mano)'});return L}
 function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML='';return}
  const M=mercados(P);
- f.innerHTML=`<div class="card"><h2>🎯 Nueva apuesta</h2><div><b>${esc(P.a[1])}</b> vs <b>${esc(P.b[1])}</b> <span class="mute">· ${esc(P.hora)} · ${esc(P.c)} ${esc(P.t)} · ${esc(P.s)}</span></div>
+ f.innerHTML=`<div class="card"><h2>${MODO_COMBI?'➕ Nueva selección para la combinada':'🎯 Nueva apuesta'}</h2><div><b>${esc(P.a[1])}</b> vs <b>${esc(P.b[1])}</b> <span class="mute">· ${esc(P.hora)} · ${esc(P.c)} ${esc(P.t)} · ${esc(P.s)}</span></div>
  <label>Apuesta</label><select id="fm">${M.map(m=>`<option value="${m.k}">${esc(m.t)} · ${esc(m.lab)}</option>`).join('')}</select>
  <div id="fotra" style="display:none"><label>Describe la apuesta</label><input id="fdesc" placeholder="Ej.: Alcaraz gana 2-1"></div>
  <div class="g3"><div><label>Casa</label><select id="fc">${CASAS.map(c=>`<option>${c}</option>`).join('')}</select></div>
@@ -82,7 +82,7 @@ function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML=
  <div class="g2"><div><label>Confianza</label><select id="fk"><option value="1">★ Baja</option><option value="2" selected>★★ Media</option><option value="3">★★★ Alta</option></select></div>
  <div><label>Nota (opcional)</label><input id="fn" placeholder="Por qué la juegas"></div></div>
  <div id="fv"></div>
- <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button onclick="guardar()">Guardar como simple</button> <button class="sec" onclick="aCombi()">Añadir a combinada</button> <button class="sec" onclick="cancelar()">Cancelar</button></div>
+ <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${MODO_COMBI?'<button onclick="aCombi()">➕ Añadir a combinada</button> <button class="sec" onclick="guardar()">Guardar como simple</button>':'<button onclick="guardar()">Guardar como simple</button> <button class="sec" onclick="aCombi()">➕ Añadir a combinada</button>'} <button class="sec" onclick="cancelar()">Cancelar</button></div>
  <div class="nota">La cuota se rellena con la de tu casa en la chuleta (si la tenemos). Pon la cuota con la que apuestas de verdad. Para una combinada, añade cada selección (desde su partido en la chuleta) y guárdala al final en el boleto.</div></div>`;
  const upd=(rellena)=>{const m=M.find(x=>x.k===fm.value);fotra.style.display=m.k==='otra'?'':'none';
   if(rellena){const c=m.cu?m.cu(fc.value):null;fo.value=c||''}
@@ -109,7 +109,7 @@ function aCombi(){const b=seleccion();if(!b)return;const B=loadB();
  delete b.stake;delete b.conf;delete b.nota;B.push(b);saveB(B);P=null;history.replaceState(null,'',location.pathname);pintaForm();pintaBoleto();
  aviso('Añadida a la combinada ('+B.length+' selecciones). Vuelve a la chuleta para añadir más.');scrollTo(0,0)}
 function quitaLeg(i){const B=loadB();B.splice(i,1);saveB(B);pintaBoleto()}
-function pintaBoleto(){const B=loadB(),el=document.getElementById('boleto');if(!B.length){el.innerHTML='';return}
+function pintaBoleto(){const B=loadB(),el=document.getElementById('boleto');if(!B.length){el.innerHTML=P?'':`<div class="card"><h2>🧾 Combinadas</h2><div class="mute" style="font-size:14px">Para hacer una combinada, abre cada partido en la <a href="index.html">chuleta</a> y pulsa <b>«➕ Añadir a combinada»</b>. Las selecciones se van juntando aquí y al final la guardas con la cuota total.</div></div>`;return}
  const prod=B.reduce((a,x)=>a*x.cuota,1);
  el.innerHTML=`<div class="card" style="border:2px solid var(--court)"><h2>🧾 Combinada en preparación · ${B.length} selección${B.length>1?'es':''}</h2>
  <table>${B.map((x,i)=>`<tr><td style="white-space:normal"><b>${esc(x.lab)}</b> @ <b>${n2(x.cuota)}</b><br><span class="mute" style="font-size:12px">${esc(x.a[1])} vs ${esc(x.b[1])} · ${esc(x.hora||'')} · ${esc(x.c)}</span></td><td><button class="mini sec" onclick="quitaLeg(${i})">Quitar</button></td></tr>`).join('')}</table>
@@ -194,7 +194,9 @@ function importar(){bk.style.display='';bk.value='';bk.placeholder='Pega aquí l
 function anadir(){try{const n=JSON.parse(bk.value);if(!Array.isArray(n))throw 0;
  const l=load(),ids=new Set(l.map(x=>x.id));let k=0;for(const b of n)if(b.id&&!ids.has(b.id)){l.push(b);k++}save(l);aviso(k+' apuestas añadidas');bk.style.display='none';bkok.style.display='none';pinta()}catch(e){aviso('El texto no es una copia válida')}}
 ueur.onchange=()=>{try{localStorage.setItem(KU,ueur.value)}catch(e){}pinta()};
-function leeHash(){const m=location.hash.match(/add=([A-Za-z0-9_-]+)/);if(m){try{P=deco(m[1]);P.gan=P.gan||{};P.s1=P.s1||{};P.s25=P.s25||{}}catch(e){P=null}}pintaForm()}
+let MODO_COMBI=false;
+function leeHash(){const m=location.hash.match(/add=([A-Za-z0-9_-]+)/);MODO_COMBI=/combi=1/.test(location.hash);
+ if(m){try{P=deco(m[1]);P.gan=P.gan||{};P.s1=P.s1||{};P.s25=P.s25||{}}catch(e){P=null}}pintaForm()}
 window.addEventListener('hashchange',leeHash);leeHash();pintaBoleto();pinta();
 fetch('datos/cierres.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{CIERRES=j;pinta()}).catch(()=>{});
 </script></body></html>

@@ -1163,7 +1163,9 @@ def boton_juego(f, mk, an, id1, id2):
              "pj": round(an["final"], 4) if an else None, "gan": mis(mk.get("casas")), "s1": mis(mk.get("set1")),
              "s25": mis(mk.get("sets25")), "hcp": mk.get("hcp"), "tot": mk.get("total"), "ap": mk.get("apertura")}
     cod = base64.urlsafe_b64encode(json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
-    return f"<a class='bt jg' href='apuestas.html#add={cod}'>Apuntar esta apuesta</a>"
+    v = datetime.now(MADRID).strftime("%Y%m%d%H%M")  # evita que el móvil enseñe una versión vieja de Mis apuestas
+    return (f"<a class='bt jg' href='apuestas.html?v={v}#add={cod}'>Apuntar esta apuesta</a>"
+            f"<a class='bt sec' href='apuestas.html?v={v}#add={cod}&combi=1'>➕ Añadir a combinada</a>")
 
 
 def escribir_cierres():
