@@ -136,6 +136,14 @@ def enriquecer(lin, nombres, dia):
                 if slug == "pinnacle":
                     if L.get("g"):
                         v["pinnacle"] = gira(L["g"])
+                    if L.get("s1"):
+                        v["pin_s1"] = gira(L["s1"])
+                    if v.get("total") and L["tot"].get(v["total"][0]):
+                        v["pin_tot"] = L["tot"][v["total"][0]]
+                    if v.get("hcp"):
+                        x = L["hcp"].get(v["hcp"][0] if orden else -v["hcp"][0])
+                        if x:
+                            v["pin_hcp"] = gira(x)
                     continue
                 if L.get("g") and v.get("casas") is not None:
                     v["casas"][nombre] = gira(L["g"]); n += 1

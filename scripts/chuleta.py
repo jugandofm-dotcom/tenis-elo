@@ -237,6 +237,11 @@ def lineas_mercado():
                     nombres = {x["matchId"]: (x.get("player1Name") or (x.get("player1") or {}).get("name") or "",
                                               x.get("player2Name") or (x.get("player2") or {}).get("name") or "") for x in datos if x.get("matchId")}
                     oddspapi.enriquecer(lin, nombres, manana)
+                    for v in lin.values():
+                        p = v.get("pinnacle")
+                        if p and p[0] and p[1]:
+                            v["justa_es"] = v.get("justa")
+                            v["justa"] = round((1 / p[0]) / (1 / p[0] + 1 / p[1]), 4)
                 except Exception as ex:
                     print("Aviso OddsPapi:", ex)
             # historia de la cuota: se añade la foto anterior (19:43, 21:07...) y cuántas casas se han movido desde entonces
@@ -1073,13 +1078,17 @@ def tabla_mercados(A, B, mk):
     fx = lambda v: f"{v:+g}".replace(".", ",")
     filas = []
 
-    def par(nombre, casas, etq):
+    pin = lambda x: (1 / x[0]) / (1 / x[0] + 1 / x[1]) if x and x[0] and x[1] else None
+
+    def par(nombre, casas, etq, ref=None):
         if not casas:
             return
         v = [x for x in casas.values() if x[0] and x[1]]
         if not v:
             return
-        q0 = sum((1 / a) / (1 / a + 1 / b) for a, b in v) / len(v)
+        q0 = pin(ref) or sum((1 / a) / (1 / a + 1 / b) for a, b in v) / len(v)
+        if pin(ref):
+            nombre = nombre + " 📌"
         for lado, (t, q) in enumerate(((etq[0], q0), (etq[1], 1 - q0))):
             c = [(x[lado], MIS_CASAS[k]) for k, x in casas.items() if k in MIS_CASAS and x[lado]]
             o, casa = max(c) if c else (None, None)
@@ -1091,20 +1100,20 @@ def tabla_mercados(A, B, mk):
             cls = "" if val is None else "vb" if val >= 0.02 else "vm" if val >= -0.03 else "vr"
             filas.append(f"<tr class='{cls}'><td><small>{e(nombre)}</small><br><b>{e(t)}</b></td><td>{nf(1 / q)}<br><small>mín. <b>{nf(1.02 / q)}</b></small></td>"
                          f"<td><b>{nf(o)}</b><br><small>{e(casa or '–')}</small></td><td><b>{'–' if val is None else ('0%' if abs(val) < 0.005 else f'{val:+.0%}')}</b></td></tr>")
-    par("Ganador", mk.get("casas"), (A, B))
-    par("1er set", mk.get("set1"), (A, B))
+    par("Ganador", mk.get("casas"), (A, B), mk.get("pinnacle"))
+    par("1er set", mk.get("set1"), (A, B), mk.get("pin_s1"))
     if mk.get("sets25"):
         par("Sets", {k: [v[1], v[0]] for k, v in mk["sets25"].items()}, ("Menos de 2,5 (2-0)", "Más de 2,5 (3 sets)"))
     if mk.get("hcp_c"):
         L = mk["hcp"][0]
-        par("Hándicap juegos", mk["hcp_c"], (f"{A} {fx(L)}", f"{B} {fx(-L)}"))
+        par("Hándicap juegos", mk["hcp_c"], (f"{A} {fx(L)}", f"{B} {fx(-L)}"), mk.get("pin_hcp"))
     if mk.get("total_c"):
         lt = f"{mk['total'][0]:g}".replace(".", ",")
-        par("Total juegos", mk["total_c"], (f"Más de {lt}", f"Menos de {lt}"))
+        par("Total juegos", mk["total_c"], (f"Más de {lt}", f"Menos de {lt}"), mk.get("pin_tot"))
     if not filas:
         return ""
     return ("<div class='tm'><h4>Mercados: precio justo y tus casas</h4><div class='tw'><table><tr><th>Apuesta</th><th>Justo · mínima</th><th>Tus casas</th><th>Valor</th></tr>" + "".join(filas) + "</table></div>"
-            "<div class='nu'>Precio justo = media de todas las casas españolas sin su margen. Cuota mínima = la que da un 2% sobre el precio justo: "
+            "<div class='nu'>Precio justo = el de <b>Pinnacle</b> sin margen (marcado 📌) cuando lo tenemos; si no, la media de todas las casas españolas sin su margen. Cuota mínima = la que da un 2% sobre el precio justo: "
             "por debajo, la apuesta nace perdiendo. Verde: alguna de tus casas la supera. «sola»: esa casa paga un 4% más que todas las demás (descuadre o retraso: puede corregirse pronto). bet365 y Betfair entran con la foto de la noche (21:37); Solcasino: compárala tú con la cuota mínima.</div></div>")
 
 
@@ -1199,9 +1208,10 @@ def pinnacle_html(f, mk):
     qa = (1 / p[0]) / (1 / p[0] + 1 / p[1])
     q = mk.get("justa")
     nf = lambda x: f"{x:.2f}".replace(".", ",")
+    q = mk.get("justa_es", q)
     dif = "" if q is None else (f" Las casas españolas le dan un {q:.0%} a {html.escape(f['A']['nombre'].rstrip('.'))}"
                                 + (": coinciden." if abs(qa - q) < 0.02 else f"; Pinnacle {'más' if qa > q else 'menos'} ({(qa - q) * 100:+.0f} pts). Cuando discrepan, suele acertar más Pinnacle."))
-    return (f"<div class='pin'>📌 <b>Pinnacle</b> (la casa de referencia del mercado): {html.escape(f['A']['nombre'])} <b>{nf(p[0])}</b> · "
+    return (f"<div class='pin'>📌 <b>Pinnacle</b> (la casa de referencia del mercado, la que usamos como precio justo): {html.escape(f['A']['nombre'])} <b>{nf(p[0])}</b> · "
             f"{html.escape(f['B']['nombre'])} <b>{nf(p[1])}</b> → sin margen, <b>{qa:.0%}</b> para {html.escape(f['A']['nombre'].rstrip('.'))}.{dif}</div>")
 
 
@@ -1877,8 +1887,9 @@ def justas(mk):
     def nv(casas):
         v = [(1 / x[0]) / (1 / x[0] + 1 / x[1]) for x in (casas or {}).values() if x and x[0] and x[1]]
         return round(sum(v) / len(v), 4) if v else None
-    return {"g": mk.get("justa"), "s1": nv(mk.get("set1")), "s25": nv(mk.get("sets25")),
-            "hcp": nv(mk.get("hcp_c")), "tot": nv(mk.get("total_c"))}
+    pin = lambda x: round((1 / x[0]) / (1 / x[0] + 1 / x[1]), 4) if x and x[0] and x[1] else None
+    return {"g": mk.get("justa"), "s1": pin(mk.get("pin_s1")) or nv(mk.get("set1")), "s25": nv(mk.get("sets25")),
+            "hcp": pin(mk.get("pin_hcp")) or nv(mk.get("hcp_c")), "tot": pin(mk.get("pin_tot")) or nv(mk.get("total_c"))}
 
 
 def boton_juego(f, mk, an, id1, id2, sg=None):
