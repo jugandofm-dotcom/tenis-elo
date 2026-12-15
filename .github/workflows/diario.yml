@@ -4,10 +4,14 @@ on:
   schedule:
     - cron: "23 5 * * *"    # 06:23 en España: resultados de la noche y chuleta de hoy
     - cron: "43 18 * * *"   # 19:43: chuleta de mañana (orden de juego ya publicado casi siempre)
-    - cron: "7 20 * * *"    # 21:07: primer intento de líneas del mercado (GitHub puede retrasar las tareas programadas)
-    - cron: "37 20 * * *"   # 21:37: segundo intento; solo vuelve a descargar líneas si las que hay tienen más de 90 min
+    - cron: "17 13 * * *"   # 14:17: primera foto de cuotas de mañana (para ver pronto hacia dónde entra el dinero)
+    - cron: "37 20 * * *"   # 21:37: foto de cuotas de la noche
     - cron: "13 21 * * *"   # 22:13: repaso con el orden de juego completo (reutiliza las líneas de las 21:37)
   workflow_dispatch:
+    inputs:
+      lineas:
+        description: "¿Descargar también las cuotas del mercado? (gasta crédito de Apify)"
+        default: "0"
 
 permissions:
   contents: write
@@ -35,7 +39,7 @@ jobs:
             echo "Fallo en el intento $intento, reintento en 2 minutos"; sleep 120
           done
       - name: 1b. Guardar cuotas de todos los mercados (solo en la ejecución de la mañana, para ahorrar crédito)
-        if: github.event.schedule == '23 5 * * *' || github.event_name == 'workflow_dispatch'
+        if: github.event.schedule == '23 5 * * *'
         continue-on-error: true
         run: python scripts/cuotas.py diario
       - name: 2. Recalcular Elo
@@ -48,7 +52,7 @@ jobs:
         run: python scripts/fichas.py
       - name: 4. Chuleta de hoy y mañana
         env:
-          LINEAS: ${{ (github.event.schedule == '43 18 * * *' || github.event.schedule == '7 20 * * *' || github.event.schedule == '37 20 * * *' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+          LINEAS: ${{ (github.event.schedule == '17 13 * * *' || github.event.schedule == '37 20 * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.lineas == '1')) && '1' || '0' }}
         run: |
           for intento in 1 2 3; do
             python scripts/chuleta.py && break
