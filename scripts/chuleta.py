@@ -1671,7 +1671,8 @@ def analisis_html(f, id1, id2, mk, rk1, rk2):
             quien = A if dif > 0 else B
             res = (f"<p class='rcs'>Contra los mismos rivales, <b>{e(quien)}</b> ganó un <b>{abs(dif) * 100:.0f}% más de juegos</b>. "
                    + (f"{tag_p} En 2025-26, el jugador con esta ventaja (6 puntos o más, con 2+ rivales comunes) ganó 2 pts más de lo que esperaba el mercado.</p>" if prob
-                      else "La diferencia es pequeña o hay pocos rivales comunes: no es señal.</p>"))
+                      else (f"Solo hay {rc['n']} rival en común: muy poco para fiarse, no es señal.</p>" if rc["n"] < 2
+                            else "La diferencia es pequeña: no es señal.</p>")))
         def celda(lst):
             return " ".join(f"<a href='partido.html#{e(x_id)}|{e(p[0])}|{e(p[6])}' class='rsr {'g' if p[10] else 'p'}' title='{e(p[0])} {e(p[1])}'>{'G' if p[10] else 'P'} <small>{e(p[11] or '')}</small></a>"
                             for x_id, p in lst)
