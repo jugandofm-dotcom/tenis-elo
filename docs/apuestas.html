@@ -179,8 +179,9 @@ function guardarCombi(){const B=loadB();if(B.length<2)return;const o=parseFloat(
 function cancelar(){P=null;history.replaceState(null,'',location.pathname);pintaForm()}
 /* ---------- resultados ---------- */
 function sets(r){return (r||'').split(' ').map(x=>x.match(/^(\d+)-(\d+)/)).filter(Boolean).map(m=>[+m[1],+m[2]])}
-function evalua(b){ // devuelve {res:'W'|'L'|'P'|null, clv}
- if(b.manual)return {res:b.manual,clv:null};
+function evalua(b){ // el resultado manual manda, pero el CLV se calcula igual
+ const r=evaluaAuto(b);return b.manual?{...r,res:b.manual,nota:null}:r}
+function evaluaAuto(b){ // devuelve {res:'W'|'L'|'P'|null, clv}
  if(b.combi){const E=b.legs.map(x=>evalua(x));
   if(E.some(e=>e.res==='L'))return {res:'L',clv:clvCombi(b,E),legs:E};
   if(E.some(e=>!e.res))return {res:null,clv:null,legs:E,nota:`${E.filter(e=>e.res).length} de ${E.length} resueltas`};
@@ -196,8 +197,10 @@ function evalua(b){ // devuelve {res:'W'|'L'|'P'|null, clv}
   if(x.s1&&x.s1[x.g]&&x.s1[x.p]){const o=x.s1[b.jid],ot=x.s1[b.jid===x.g?x.p:x.g];clv=b.cuota*((1/o)/(1/o+1/ot))-1}}
  else if(b.k==='u25'||b.k==='o25'){const dos=S.length===2;res=(b.sel==='under')===dos?'W':'L';
   if(x.s25&&x.s25.over&&x.s25.under){const o=x.s25[b.sel],ot=x.s25[b.sel==='under'?'over':'under'];clv=b.cuota*((1/o)/(1/o+1/ot))-1}}
- else if(b.k==='h0'||b.k==='h1'){const mio=soy?gw:gp,otro=soy?gp:gw,v=mio-otro+b.lin;res=v>0?'W':v<0?'L':'P'}
- else if(b.k==='to'||b.k==='tu'){const t=gw+gp;res=t===b.lin?'P':((t>b.lin)===(b.sel==='over')?'W':'L')}
+ else if(b.k==='h0'||b.k==='h1'){const mio=soy?gw:gp,otro=soy?gp:gw,v=mio-otro+b.lin;res=v>0?'W':v<0?'L':'P';
+  if(x.h){const p1=b.jid===x.h.p1,L=String(p1?b.lin:-b.lin),o=x.h.l[L];if(o&&o[0]&&o[1]){const q1=(1/o[0])/(1/o[0]+1/o[1]);clv=b.cuota*(p1?q1:1-q1)-1}}}
+ else if(b.k==='to'||b.k==='tu'){const t=gw+gp;res=t===b.lin?'P':((t>b.lin)===(b.sel==='over')?'W':'L');
+  if(x.t){const o=x.t[String(b.lin)];if(o&&o[0]&&o[1]){const qo=(1/o[0])/(1/o[0]+1/o[1]);clv=b.cuota*(b.sel==='over'?qo:1-qo)-1}}}
  if(x.e==='retirada'&&res)return {res:null,clv,nota:'retirada: márcala tú según tu casa'};
  return {res,clv}}
 function cuotaEf(b,E){ // las selecciones nulas salen de la combinada: se divide la cuota total por la suya
@@ -230,7 +233,7 @@ function pinta(){const l=load(),u=U();ueur.value=u;
    return `<tr><td>${d.getDate()}/${d.getMonth()+1}</td><td style="white-space:normal"><b>${esc(b.lab)}</b> @ <b>${n2(b.cuota)}</b> <span class="mute">(${esc(b.casa)}, ${String(b.stake).replace('.',',')} u)</span><br><span class="mute" style="font-size:12px">${b.combi?'':esc(b.a[1])+' vs '+esc(b.b[1])+' · '}${esc(b.c)} · ${'★'.repeat(b.conf)}${b.nota?' · '+esc(b.nota):''}</span>${(b.mot||[]).length?'<div class="motl">'+b.mot.map(k=>`<span>${esc(MOTN[k]||k)}</span>`).join('')+'</div>':''}
    ${!b.combi&&b.a[0]&&e.res?`<a class="vpa" href="partido.html#${esc(b.a[0])}|${esc((b.ini||'').slice(0,10))}|${esc(b.b[0])}">🗒️ Ver cómo fue el partido ›</a>`:''}
    ${e.res&&e.res!=='P'?`<div class="rev">¿Se cumplió tu motivo? <button class="mini ${b.rev==='si'?'':'sec'}" onclick="revisa('${b.id}','si')">Sí</button> <button class="mini ${b.rev==='parte'?'':'sec'}" onclick="revisa('${b.id}','parte')">En parte</button> <button class="mini ${b.rev==='no'?'':'sec'}" onclick="revisa('${b.id}','no')">No</button></div>`:''}${b.combi?'<div style="font-size:12.5px;margin-top:4px;line-height:1.6">'+b.legs.map((x,i)=>{const r=(e.legs||[])[i]||{};return `${r.res==='W'?'✅':r.res==='L'?'❌':r.res==='P'?'○':'⏳'} ${esc(x.lab)} @ ${n2(x.cuota)} <span class="mute">(${esc(x.a[1])} vs ${esc(x.b[1])})</span>`}).join('<br>')+'</div>':''}</td>
-   <td>${r} <span class="${e.clv>0?'pos':e.clv<0?'neg':''}" style="font-size:12px">${e.clv!=null?'CLV '+pc(e.clv):''}</span><br>
+   <td>${r} <span class="${e.clv>0?'pos':e.clv<0?'neg':''}" style="font-size:12px" title="Tu cuota frente al precio justo de cierre">${e.clv!=null?(e.clv>=0?'✓ mejor precio que el cierre ':'✗ peor precio que el cierre ')+pc(e.clv):''}</span><br>
    <button class="mini sec" onclick="manual('${b.id}','W')">✔</button> <button class="mini sec" onclick="manual('${b.id}','L')">✖</button> <button class="mini sec" onclick="manual('${b.id}','P')">○</button>${b.manual?` <button class="mini sec" onclick="manual('${b.id}',null)">auto</button>`:''}</td>
    <td><button class="mini sec" onclick="borrar('${b.id}')">🗑</button></td></tr>`}).join('')+'</table>'
   :'<div class="mute">Aún no has apuntado ninguna. Usa el botón «Apuntar esta apuesta» en un partido de la chuleta.</div>'}

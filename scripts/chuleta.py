@@ -1630,6 +1630,14 @@ def escribir_cierres():
                     m.setdefault("s1", {})[jid] = o
                 elif x["mercado"] == "OVER_UNDER" and x["ambito"] == "FULL_TIME" and x["tipo_linea"] == "SETS" and x["linea"] == "2.5":
                     m.setdefault("s25", {})[x["seleccion"]] = o
+                elif x["ambito"] == "FULL_TIME" and x["tipo_linea"] == "GAMES" and x["linea"]:
+                    ln = float(x["linea"])
+                    if x["mercado"] == "ASIAN_HANDICAP" and x["seleccion"] in ("player1", "player2"):
+                        h = m.setdefault("h", {"p1": m["g"] if x["ganador"] == "player1" else m["p"], "l": {}})
+                        clave = f"{ln:g}" if x["seleccion"] == "player1" else f"{-ln:g}"  # línea vista desde player1
+                        h["l"].setdefault(clave, [None, None])[0 if x["seleccion"] == "player1" else 1] = o
+                    elif x["mercado"] == "OVER_UNDER" and x["seleccion"] in ("over", "under"):
+                        m.setdefault("t", {}).setdefault(f"{ln:g}", [None, None])[0 if x["seleccion"] == "over" else 1] = o
     d = RAIZ / "docs" / "datos"
     d.mkdir(parents=True, exist_ok=True)
     (d / "cierres.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
