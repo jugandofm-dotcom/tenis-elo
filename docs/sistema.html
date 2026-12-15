@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>¿Funciona el sistema? · Modelo tenis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--card:#fff;--court:#1e4fa8;--court2:#e7eefb;
+ --ok:#138a5a;--ok2:#e3f4ec;--ko:#c2412d;--ko2:#fbe9e5;--mid:#b7841a;--mid2:#fbf3df;--ball:#d4e43c;
+ --dur:#2f6fd6;--tie:#c8653a;--hie:#3e9a4a;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--court)}
+header.top{background:var(--ink);color:#fff;padding:14px 16px 12px}
+header.top nav{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
+header.top nav a{color:#fff;text-decoration:none;opacity:.9}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font:700 19px var(--num);letter-spacing:.2px}
+.fl{display:inline-flex;vertical-align:middle;margin-right:6px}.fl img{height:.85em;aspect-ratio:4/3;border-radius:2px;box-shadow:0 0 0 1px rgba(18,32,51,.15);display:block}
+.tor{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:12px}
+.tor h1{margin:0;font:700 24px/1.1 var(--num);flex-basis:100%}
+.tag{font-size:12.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--court2);color:var(--court)}
+.tag.sup-hard{background:#e3ecfb;color:var(--dur)}.tag.sup-clay{background:#f8e6dc;color:var(--tie)}.tag.sup-grass{background:#e2f2e3;color:var(--hie)}
+.tag.sor{background:var(--ball);color:var(--ink)}.tag.rem{background:#fdeedc;color:#b45309}
+.mc{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+.mc .nm{display:flex;align-items:center;font-size:18px;font-weight:600;min-width:0}
+.mc .nm a{color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .nm small{color:var(--sub);font-weight:500;margin-left:6px;font-size:13px}
+.mc .nm.w{font-weight:700}.mc .nm.w::after{content:"✓";color:var(--ok);margin-left:6px;font-weight:800}
+.sets{display:flex;gap:4px}.sets b{width:30px;height:34px;display:grid;place-items:center;border-radius:8px;background:#f1f4f8;font:700 21px var(--num);position:relative}
+.sets b.g{background:var(--ink);color:#fff}.sets b sup{position:absolute;top:1px;right:3px;font-size:10px;font-weight:600}
+.meta{color:var(--sub);font-size:13.5px;margin-top:10px}
+.com{background:linear-gradient(180deg,#fffbe9,#fff);border-color:#efdca0}
+.com p{margin:0 0 8px;font-size:15.5px;line-height:1.55}.com p:last-child{margin:0}
+.com .lec{border-top:1px dashed #e3cf8e;padding-top:8px;margin-top:10px;font-size:14.5px}
+.mk{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mk div{background:#f6f8fb;border-radius:12px;padding:10px}
+.mk b{display:block;font:700 22px var(--num)}.mk span{font-size:12.5px;color:var(--sub)}
+.bar{margin:10px 0}.bar .lb{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px}
+.bar .lb b{font:700 17px var(--num)}.bar .lb span{color:var(--sub)}
+.bar .tr{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#e9edf2;gap:2px}
+.bar .tr i{display:block;height:100%}.bar .a{background:var(--court)}.bar .b{background:#9aa6b6}
+.bar .lb b.mej{color:var(--court)}
+.lg{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:4px}
+.lg span:first-child{color:var(--court)}.lg span:last-child{color:#6b7787}
+table.ls{width:100%;border-collapse:collapse;font-size:14px}table.ls td{padding:7px 4px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+table.ls td small{color:var(--sub)}table.ls a{color:var(--ink);text-decoration:none;font-weight:600}
+table.ls tr.yo{background:var(--court2)}
+.rs{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px/22px Barlow,sans-serif;text-align:center}.rs.g{background:var(--ok)}.rs.p{background:var(--ko)}
+.ir{display:inline-block;font-size:13px;font-weight:600;color:var(--court);text-decoration:none;white-space:nowrap}
+.nav2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nav2 a{display:block;background:#f6f8fb;border-radius:12px;padding:10px;text-decoration:none;color:var(--ink);font-size:13.5px}
+.nav2 a b{display:block;font-size:14.5px}.nav2 a small{color:var(--sub)}
+.nota{font-size:12.5px;color:var(--sub);margin-top:8px}
+.inf .niv p{margin:6px 0 10px;font-weight:700;font-size:15.5px}.inf .niv small{display:block;font-weight:500;color:var(--sub);font-size:12.5px}
+.nb{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#c2412d,#e5c35a 50%,#138a5a)}.nb i{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;background:var(--ink);border-radius:3px;box-shadow:0 0 0 2px #fff}
+table.cm{width:100%;border-collapse:collapse;font-size:13.5px}table.cm td,table.cm th{padding:6px 5px;border-bottom:1px solid #eef1f5;text-align:left}
+table.cm th{font-size:12px;color:var(--sub);font-weight:600}table.cm td b{font:700 16px var(--num)}table.cm td:nth-child(3){color:var(--sub);font-family:var(--num);font-size:15px}
+table.cm td.up{color:var(--ok);font-weight:700;white-space:nowrap}table.cm td.dn{color:var(--ko);font-weight:700;white-space:nowrap}table.cm td.eq{color:var(--sub);white-space:nowrap}
+.nts{margin:10px 0 0;padding-left:18px}.nts li{margin:6px 0;font-size:14.5px;line-height:1.5}
+.vacio{color:var(--sub)}
+@media(max-width:480px){.nav2{grid-template-columns:1fr}.mc .nm{font-size:16px}}
+
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.kp div{background:#f6f8fb;border-radius:12px;padding:10px}
+.kp span{display:block;font-size:12.5px;color:var(--sub)}.kp b{font:700 26px var(--num)}.kp small{display:block;font-size:12px;color:var(--sub)}
+.pos{color:var(--ok)}.neg{color:var(--ko)}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}table.t td,table.t th{padding:7px 5px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:top}
+table.t th{font-size:12px;color:var(--sub);font-weight:600}table.t td small{color:var(--sub)}
+.vd{font-size:15px;line-height:1.55}.vd b{font-weight:700}
+.bar2{height:12px;background:#eef1f5;border-radius:6px;position:relative;margin:6px 0 2px}.bar2 i{position:absolute;top:0;bottom:0;background:var(--court);border-radius:6px}
+</style></head><body>
+<header class="top"><nav><a href="index.html">← Chuleta</a><a href="apuestas.html">Mis apuestas</a><a href="jugadores.html">Fichas</a></nav></header>
+<main id="m"><p class="vacio">Cargando…</p></main>
+<script>
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=2)=>x==null||isNaN(x)?'–':Number(x).toFixed(d).replace('.',',');
+const pc=(x,d=1)=>x==null||isNaN(x)?'–':(x>0?'+':'')+(x*100).toFixed(d).replace('.',',')+'%';
+const semana=f=>{const d=new Date(f.slice(0,10)+'T12:00');const l=new Date(d);l.setDate(d.getDate()-((d.getDay()+6)%7));return l.toISOString().slice(0,10)};
+(async()=>{const m=document.getElementById('m');let D;
+ try{D=await (await fetch('datos/sistema.json?'+Date.now())).json()}catch(e){m.innerHTML='<div class="card">Aún no hay señales registradas.</div>';return}
+ const S=D.senales,R=S.filter(s=>s.gana!=null),n=R.length;
+ const ben=R.reduce((a,s)=>a+(s.gana?(+s.cuota-1):-1),0),esp=R.reduce((a,s)=>a+(+s.prob_modelo),0),mer=R.reduce((a,s)=>a+(+s.prob_mercado),0),gan=R.reduce((a,s)=>a+s.gana,0);
+ const C=S.filter(s=>s.clv!=null),clv=C.length?C.reduce((a,s)=>a+s.clv,0)/C.length:null,pos=C.filter(s=>s.clv>0).length;
+ let h=`<div class="card"><h1 style="font:700 26px var(--num);margin:0 0 4px">¿Funciona el sistema?</h1>
+  <div class="meta">Cada señal probada que sale en la chuleta se apunta sola, con la cuota y la casa de ese momento, como si se hubiera apostado 1 unidad. Actualizado ${esc(D.generado)}.</div></div>
+  <div class="card"><div class="kp">
+   <div><span>Señales registradas</span><b>${S.length}</b><small>${n} ya jugadas</small></div>
+   <div><span>Beneficio (1 u por señal)</span><b class="${ben>=0?'pos':'neg'}">${(ben>=0?'+':'')+nf(ben,2)} u</b><small>rentabilidad ${n?pc(ben/n):'–'}</small></div>
+   <div><span>Mejor precio que el cierre</span><b class="${clv>0?'pos':clv<0?'neg':''}">${pc(clv)}</b><small>${pos} de ${C.length} señales batieron al cierre</small></div>
+   <div><span>Aciertos</span><b>${gan} de ${n}</b><small>esperados: modelo ${nf(esp,1)} · mercado ${nf(mer,1)}</small></div>
+  </div>`;
+ // veredicto honesto según tamaño de muestra
+ const ver=n<50?`<b>Aún es muy pronto (${n} señales jugadas).</b> Con menos de 50, el resultado es casi todo suerte. Mira sobre todo el <b>precio frente al cierre</b>: si sale positivo de forma constante, vamos bien aunque el beneficio aún no acompañe.`
+  :n<300?`<b>Empieza a haber datos (${n} señales).</b> El precio frente al cierre ya es fiable; el beneficio todavía puede engañar. Hace falta llegar a unas 300 para fiarse del resultado.`
+  :`<b>Ya hay muestra suficiente (${n} señales).</b> ${ben>0&&clv>0?'El sistema gana y bate al cierre: funciona.':clv>0?'Bate al cierre pero aún no gana: probablemente mala racha; vigílalo.':'No bate al cierre: el sistema no está funcionando, hay que revisarlo.'}`;
+ h+=`<p class="vd" style="margin-top:12px">${ver}</p>
+  <div class="nota">En el histórico (julio-diciembre 2026, partidos que el modelo no había visto), las señales en las que el modelo veía 3+ puntos más que el mercado ganaron un 67,6% frente al 61,1% esperado (+4,8% de rentabilidad a cuota media).</div></div>`;
+ // por semanas
+ const W={};for(const s of R){const k=semana(s.partido);(W[k]=W[k]||[]).push(s)}
+ const ws=Object.keys(W).sort().reverse();
+ if(ws.length)h+=`<div class="card"><h2>📅 Por semanas</h2><table class="t"><tr><th>Semana</th><th>Señales</th><th>Aciertos</th><th>Beneficio</th><th>CLV medio</th></tr>${ws.map(k=>{const L=W[k],b=L.reduce((a,s)=>a+(s.gana?(+s.cuota-1):-1),0),c=L.filter(s=>s.clv!=null);
+  return `<tr><td>${k.slice(8,10)}/${k.slice(5,7)}</td><td>${L.length}</td><td>${L.reduce((a,s)=>a+s.gana,0)}</td><td class="${b>=0?'pos':'neg'}">${(b>=0?'+':'')+nf(b)}</td><td>${pc(c.length?c.reduce((a,s)=>a+s.clv,0)/c.length:null)}</td></tr>`}).join('')}</table></div>`;
+ // lista
+ h+=`<div class="card"><h2>🧾 Todas las señales</h2><div class="tw"><table class="t"><tr><th></th><th>Partido</th><th>Cuota</th><th>Modelo · mercado</th><th>Resultado</th></tr>${[...S].reverse().map(s=>{
+  const r=s.gana==null?(s.estado==='walkover'?'<small>no se jugó</small>':'<small>pendiente</small>'):`${s.gana?'✅':'❌'} <small>${esc(s.resultado||'')}</small>${s.clv!=null?`<br><small class="${s.clv>0?'pos':'neg'}">CLV ${pc(s.clv)}</small>`:''}`;
+  return `<tr><td><small>${esc(s.partido.slice(8,10))}/${esc(s.partido.slice(5,7))}<br>${esc(s.partido.slice(11,16))}</small></td><td><b>${esc(s.jugador)}</b> vs ${esc(s.rival)}<br><small>${esc(s.circuito)} ${esc(s.torneo)} · ${esc(s.motivos)}</small></td>
+  <td><b>${nf(+s.cuota)}</b><br><small>${esc(s.casa)} · ${esc(s.foto_cuotas)}</small>${s.cuota_ultima&&s.cuota_ultima!==s.cuota?`<br><small>luego ${nf(+s.cuota_ultima)}</small>`:''}</td>
+  <td>${Math.round(s.prob_modelo*100)}% · ${Math.round(s.prob_mercado*100)}%</td><td>${r}</td></tr>`}).join('')}</table></div>
+  <div class="nota">La cuota es la de la primera vez que salió la señal («luego» = la de la última foto). CLV = tu cuota frente al precio justo de cierre: es la mejor señal de si el sistema va bien con pocas apuestas.</div></div>`;
+ m.innerHTML=h})();
+</script></body></html>

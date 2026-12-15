@@ -882,6 +882,72 @@ def registrar_papel(alertas):
     print(f"Registro en papel: {n} apuestas guardadas o actualizadas.")
 
 
+SENALES = []  # señales del día (se registran en datos/papel/senales.csv)
+RUTA_SENALES = RAIZ / "datos" / "papel" / "senales.csv"
+CAMPOS_SENALES = ["registrado", "foto_cuotas", "partido", "match_id", "jugador_id", "jugador", "rival", "circuito", "torneo",
+                  "casa", "cuota", "prob_mercado", "prob_modelo", "beneficio_esperado", "motivos", "cuota_ultima", "hora_ultima"]
+
+
+def registrar_senales():
+    """Cada señal se guarda la primera vez que aparece (con la cuota de ese momento); en pasadas siguientes solo se actualiza la última cuota."""
+    ahora = datetime.now(MADRID)
+    filas = {}
+    if RUTA_SENALES.exists():
+        for r in csv.DictReader(open(RUTA_SENALES, encoding="utf-8")):
+            filas[(r["match_id"], r["jugador_id"])] = r
+    n = 0
+    for a in SENALES:
+        ini = datetime.fromisoformat(a["inicio"].replace("Z", "+00:00"))
+        if ini <= ahora:
+            continue
+        k = (a["mid"], a["jid"])
+        if k in filas:
+            filas[k]["cuota_ultima"] = f"{a['cuota']:.2f}"; filas[k]["hora_ultima"] = a["foto"]
+            continue
+        filas[k] = {"registrado": ahora.strftime("%Y-%m-%d %H:%M"), "foto_cuotas": a["foto"],
+                    "partido": ini.astimezone(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": a["mid"], "jugador_id": a["jid"],
+                    "jugador": a["jugador"], "rival": a["rival"], "circuito": a["circ"], "torneo": a["torneo"], "casa": a["casa"],
+                    "cuota": f"{a['cuota']:.2f}", "prob_mercado": f"{a['p']:.4f}", "prob_modelo": f"{a['pmod']:.4f}",
+                    "beneficio_esperado": f"{a['ev']:.4f}", "motivos": a["motivos"], "cuota_ultima": f"{a['cuota']:.2f}", "hora_ultima": a["foto"]}
+        n += 1
+    RUTA_SENALES.parent.mkdir(parents=True, exist_ok=True)
+    with open(RUTA_SENALES, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=CAMPOS_SENALES)
+        w.writeheader()
+        w.writerows(sorted(filas.values(), key=lambda r: r["partido"]))
+    print(f"Señales: {n} nuevas registradas ({len(filas)} en total).")
+
+
+def escribir_sistema():
+    """docs/datos/sistema.json: cada señal registrada con su resultado, el precio de cierre y el CLV."""
+    if not RUTA_SENALES.exists():
+        return
+    res = {}
+    for fn in sorted((RAIZ / "datos" / "partidos").glob("*.csv"))[-3:]:
+        for x in csv.DictReader(open(fn, encoding="utf-8")):
+            res[x["match_id"]] = x
+    out = []
+    for r in csv.DictReader(open(RUTA_SENALES, encoding="utf-8")):
+        x = res.get(r["match_id"])
+        fila = dict(r)
+        if x:
+            gana = x["ganador_id"] == r["jugador_id"]
+            fila["estado"] = x["estado"]
+            fila["resultado"] = x["resultado"] if gana else " ".join(re.sub(r"^(\d+)-(\d+)", r"\2-\1", t) for t in x["resultado"].split())
+            c_yo = x["cuota_cierre_ganador" if gana else "cuota_cierre_perdedor"]
+            c_el = x["cuota_cierre_perdedor" if gana else "cuota_cierre_ganador"]
+            if x["estado"] != "walkover":
+                fila["gana"] = 1 if gana else 0
+            if c_yo and c_el:
+                qc = (1 / float(c_yo)) / (1 / float(c_yo) + 1 / float(c_el))
+                fila["prob_cierre"] = round(qc, 4)
+                fila["clv"] = round(float(r["cuota"]) * qc - 1, 4)
+        out.append(fila)
+    (RAIZ / "docs" / "datos").mkdir(parents=True, exist_ok=True)
+    (RAIZ / "docs" / "datos" / "sistema.json").write_text(json.dumps({"generado": datetime.now(MADRID).strftime("%d/%m %H:%M"),
+                                                                       "senales": out}, ensure_ascii=False), encoding="utf-8")
+
+
 def _resultado(r, x):
     """1 ganada, 0 perdida, None si no se puede saber."""
     gana_partido = x["ganador_id"] == r["jugador_id"]
@@ -2131,6 +2197,12 @@ def generar(filas):
             except Exception as ex:
                 print("Aviso cabecera partido:", ex)
                 cabp = ""
+            if sg and f["r"].get("startTime"):
+                SENALES.append({"mid": f["r"].get("matchId"), "jid": id1 if sg["lado"] == 0 else id2, "inicio": f["r"]["startTime"],
+                                "jugador": sg["nombre"], "rival": f["B"]["nombre"] if sg["lado"] == 0 else f["A"]["nombre"],
+                                "circ": f["circ"], "torneo": f["torneo"], "casa": sg["casa"], "cuota": sg["cuota"], "p": sg["p"],
+                                "pmod": sg["pmod"], "ev": sg["ev"], "foto": ((mk.get("hist") or [[mk.get("hora") or ""]])[-1][0] or "")[-5:],
+                                "motivos": " · ".join(re.sub(r"<[^>]+>", "", m) for m in sg["motivos"])})
             try:
                 aviso_seguidos(f, mk, id1, id2, fase)
             except Exception as ex:
@@ -2183,6 +2255,11 @@ def generar(filas):
         print("Perfiles:", IN.escribir_perfiles(datetime.now(MADRID).date()))
     except Exception as ex:
         print("Aviso perfiles:", ex)
+    try:
+        registrar_senales()
+        escribir_sistema()
+    except Exception as ex:
+        print("Aviso registro de señales:", ex)
     try:
         escribir_torneos([x[0] for v in bloques.values() for x in v])
     except Exception as ex:
