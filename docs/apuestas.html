@@ -27,6 +27,8 @@ td,th{padding:6px 7px;border-bottom:1px solid #eee;text-align:left;white-space:n
 .tabs button{background:#fff;color:var(--court);border:1px solid var(--line);margin:0 4px 6px 0;padding:5px 10px;font-size:13px}
 .tabs button.on{background:var(--court);color:#fff}
 .nota{font-size:12.5px;color:var(--mute);margin-top:6px}
+.chk{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:10px;background:#fff}.chk-t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.chk-t span{font-weight:700}.chk-i{font-size:13.5px;margin:3px 0}.chk-i.s{color:#138a5a}.chk-i.m{color:#8a6d12}.chk-i.n{color:#c2412d}
 .sm{border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;border:2px solid}.sm p{margin:6px 0 0}
 .sm.ok{background:#e3f4ec;border-color:#138a5a}.sm.amb{background:#fbf3df;border-color:#d6b25a}.sm.mal{background:#fbe9e5;border-color:#c2412d}
 .sm-n{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sm-n div{background:#fff;border-radius:9px;padding:6px 8px}.sm-n span{display:block;font-size:11.5px;color:var(--mute)}.sm-n b{font-size:19px}
@@ -89,6 +91,19 @@ function mercados(p){const A=p.a[1],B=p.b[1],L=[],J=p.jq||{},inv=x=>x==null?null
   L.push({k:'to',t:'Total juegos',lab:'Más de '+String(l).replace('.',',')+' juegos',sel:'over',lin:l,cu:c=>(tc[c]||[])[0],q:J.tot});
   L.push({k:'tu',t:'Total juegos',lab:'Menos de '+String(l).replace('.',',')+' juegos',sel:'under',lin:l,cu:c=>(tc[c]||[])[1],q:inv(J.tot)});}
  L.push({k:'otra',t:'Otra',lab:'Otra apuesta (resultado a mano)'});return L}
+// lista de comprobación antes de apostar
+function checklist(m,o,casa){if(!(o>1)||m.k==='otra')return '';
+ const it=[],ok=(b,t)=>it.push([b,t]);
+ const SG=P&&P.sg&&((m.k==='g0'&&P.sg.l===0)||(m.k==='g1'&&P.sg.l===1));
+ ok(SG?1:0,SG?'Hay una señal probada a favor de esta apuesta':'No hay señal probada a favor de esta apuesta');
+ if(m.cu){const v=CASAS.map(c=>[c,m.cu(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  if(v.length)ok(o>=v[0][1]-.005?1:0,o>=v[0][1]-.005?'Es la mejor cuota de tus casas':`${v[0][0]} paga más (${n2(v[0][1])})`)}
+ if(m.q!=null){const ev=(m.q+(SG?P.sg.x:0))*o-1;ok(ev>=0?1:(ev>=-.03?.5:0),ev>=0?'El precio da para ganar dinero':`El precio no llega (${pc(ev)})`)}
+ ok(['g0','g1'].includes(m.k)?1:.5,['g0','g1'].includes(m.k)?'Mercado ganador (donde están probadas las señales)':'Mercado derivado: más difícil de acertar que el ganador');
+ if(P.ap&&P.ap[0]&&P.ap[1]&&P.jq&&P.jq.g!=null&&['g0','g1'].includes(m.k)){const pa=(1/P.ap[0])/(1/P.ap[0]+1/P.ap[1]);let mv=(P.jq.g-pa)*100;if(m.k==='g1')mv=-mv;
+  ok(mv>=4?.5:1,mv>=4?`El mercado ya se ha movido ${Math.round(mv)} pts a su favor: queda menos precio`:mv<=-4?`El mercado se ha movido ${Math.round(-mv)} pts en su contra`:'El mercado apenas se ha movido desde la apertura')}
+ const pts=it.reduce((a,x)=>a+x[0],0);
+ return `<div class="chk"><div class="chk-t"><b>Antes de apostar</b><span>${Math.round(pts*10)/10} de ${it.length}</span></div>${it.map(([b,t])=>`<div class="chk-i ${b===1?'s':b===.5?'m':'n'}">${b===1?'✔':b===.5?'◐':'✖'} ${esc(t)}</div>`).join('')}</div>`}
 // semáforo: ¿esta cuota da para ganar dinero?
 function semaforo(m,o){
  if(m.k==='otra')return {cls:'amb',h:`<b>⚠️ No puedo comprobar el precio de esta apuesta.</b> Las apuestas «Otra» (hándicaps con otra línea, resultados exactos…) no tienen precio justo de referencia. Si puedes, elige uno de los mercados de la lista.`};
@@ -125,7 +140,7 @@ function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML=
  const upd=(rellena)=>{const m=M.find(x=>x.k===fm.value);fotra.style.display=m.k==='otra'?'':'none';
   if(rellena){const c=m.cu?m.cu(fc.value):null;fo.value=c||''}
   const S=semaforo(m,parseFloat(String(fo.value).replace(',','.')));
-  fv.innerHTML=S?`<div class="sm ${S.cls}">${S.h}</div>`:'';CONF=false};
+  fv.innerHTML=checklist(m,parseFloat(String(fo.value).replace(',','.')),fc.value)+(S?`<div class="sm ${S.cls}">${S.h}</div>`:'');CONF=false};
  fc.onchange=()=>upd(true);fo.oninput=()=>upd(false);
  // casa con mejor cuota por defecto para el mercado elegido
  const mejor=()=>{const m=M.find(x=>x.k===fm.value);if(!m.cu)return;let b=null,bc=null;for(const c of CASAS){const o=m.cu(c);if(o&&(!b||o>b)){b=o;bc=c}}if(bc)fc.value=bc};
