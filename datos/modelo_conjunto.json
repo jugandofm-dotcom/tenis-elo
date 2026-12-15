@@ -1,0 +1,21 @@
+{
+ "nombres": [
+  "dif_forma",
+  "movimiento_x10",
+  "rivales_comunes_x10",
+  "racha_floja"
+ ],
+ "coef": [
+  0.0366,
+  0.0988,
+  0.0545,
+  -0.1229
+ ],
+ "mejora_prueba": true,
+ "logloss": {
+  "mercado": 0.56535,
+  "modelo": 0.5643,
+  "n_prueba": 10129
+ },
+ "n": 26609
+}

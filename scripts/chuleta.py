@@ -1432,9 +1432,34 @@ def senal_partido(f, mk, rA, rB, extra_info=None):
     for lado_i, clave, txt, x in (extra_info or []):
         puntos[lado_i] += 1; extra[lado_i] += x
         mot[lado_i].append(("🤝 " if clave == "rivales" else "⚠️ ") + txt)
-    lado = 0 if puntos[0] > puntos[1] else 1 if puntos[1] > puntos[0] else None
-    if lado is None or puntos[lado] < 1:
-        return None
+    # modelo conjunto (datos/modelo_conjunto.json): corrige la probabilidad del mercado con todas las señales a la vez
+    pmod = None
+    try:
+        import math
+        import modelo_conjunto as MC
+        cf = json.load(open(RAIZ / "datos" / "modelo_conjunto.json"))
+        ini = f["r"].get("startTime")
+        d = (datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID).date() if ini else datetime.now(MADRID).date()).isoformat()
+        pap = None
+        if mk.get("apertura") and all(mk["apertura"]):
+            a1, a2 = mk["apertura"]; pap = (1 / a1) / (1 / a1 + 1 / a2)
+        fa_ = AN.ficha((f["r"].get("player1") or {}).get("playerId", ""))
+        fb_ = AN.ficha((f["r"].get("player2") or {}).get("playerId", ""))
+        if fa_ and fb_ and 0.03 < q < 0.97:
+            x = MC.rasgos(fa_, fb_, d, pap, q if pap is not None else None)
+            pmod = MC.predecir(cf["coef"], math.log(q / (1 - q)), x)
+    except Exception as ex:
+        print("Aviso modelo conjunto:", ex)
+    if pmod is not None:
+        lado = 0 if pmod > q else 1
+        delta = abs(pmod - q)
+        if delta < 0.02 or not mot[lado]:
+            return None
+        extra[lado] = delta
+    else:
+        lado = 0 if puntos[0] > puntos[1] else 1 if puntos[1] > puntos[0] else None
+        if lado is None or puntos[lado] < 1:
+            return None
     p = q if lado == 0 else 1 - q
     casas = {MIS_CASAS[k]: v[lado] for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[lado]}
     if not casas:
@@ -1444,7 +1469,7 @@ def senal_partido(f, mk, rA, rB, extra_info=None):
     ev = (p + extra[lado]) * cuota - 1  # beneficio esperado con la ventaja que dio la señal en el histórico
     if not (1.40 <= cuota <= 3.20) or ev < 0:
         return None
-    return {"lado": lado, "nombre": (A, B)[lado], "motivos": mot[lado], "fuerza": puntos[lado], "casa": casa, "cuota": cuota,
+    return {"lado": lado, "nombre": (A, B)[lado], "pmod": p + extra[lado], "modelo": pmod is not None, "motivos": mot[lado], "fuerza": puntos[lado], "casa": casa, "cuota": cuota,
             "justa": justa, "p": p, "ev": ev, "extra": extra[lado], "otras": sorted(casas.items(), key=lambda kv: -kv[1])}
 
 
@@ -1456,15 +1481,20 @@ def senal_html(sg):
     ben = f"{sg['ev'] * 100:+.1f}%".replace(".", ",")
     extra = f"{sg['extra'] * 100:.1f}".replace(".", ",")
     otras = " · ".join(f"{e(c)} {nf(o)}" for c, o in sg["otras"][:5])
+    if sg.get("modelo"):
+        cuenta = (f"Cuenta: el mercado le da un {sg['p']:.0%} y el <b>modelo conjunto</b> (todas las señales probadas a la vez, "
+                  f"comprobado con 10.000 partidos que no había visto) un <b>{sg['pmod']:.0%}</b>. ")
+    else:
+        cuenta = f"Cuenta: el mercado le da un {sg['p']:.0%}; en 2025-26 los jugadores con esta señal ganaron {extra} pts más de lo esperado. "
     return (f"<div class='sgn'><h4>🎯 Señal probada: <b>{e(sg['nombre'])}</b> a ganar el partido</h4><ul>"
             + "".join(f"<li>{m}</li>" for m in sg["motivos"])
             + f"</ul><div class='sgp'><div><span>Mejor de tus casas</span><b>{nf(sg['cuota'])}</b><small>{e(sg['casa'])}</small></div>"
             f"<div><span>Precio justo</span><b>{nf(sg['justa'])}</b><small>{sg['p']:.0%} de opciones</small></div>"
-            f"<div><span>Beneficio esperado</span><b>{ben}</b><small>con la ventaja de la señal</small></div></div>"
-            f"<div class='nu'>Tus casas: {otras}. La señal está comprobada para el <b>ganador del partido</b>, no para hándicaps ni sets. "
-            f"Cuenta: el mercado le da un {sg['p']:.0%}; en 2025-26 los jugadores con esta señal ganaron {extra} pts más de lo esperado. "
-            f"Solo sale si con tu mejor cuota el beneficio esperado sigue siendo positivo. Es una ventaja pequeña: sirve si apuestas siempre así, "
-            f"con stake fijo, no para una noche suelta. Comprueba la cuota antes de apostar: puede haber cambiado.</div></div>")
+            f"<div><span>Beneficio esperado</span><b>{ben}</b><small>según el modelo</small></div></div>"
+            f"<div class='nu'>Tus casas: {otras}. La señal está comprobada para el <b>ganador del partido</b>, no para hándicaps ni sets. {cuenta}"
+            "Solo sale si con tu mejor cuota el beneficio esperado sigue siendo positivo. La ventaja es pequeña y es mayor cuanto antes apuestes "
+            "(antes de que el mercado termine de moverse): sirve si apuestas siempre así, con stake fijo, no para una noche suelta. "
+            "Comprueba la cuota antes de apostar: puede haber cambiado.</div></div>")
 
 
 def radar_svg(pa, pb, nA, nB):
