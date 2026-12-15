@@ -1372,6 +1372,76 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
     return out
 
 
+def senal_partido(f, mk, rA, rB):
+    """Señal probada (dinero entrando y/o forma, ambas comprobadas con 2025-26) hacia un jugador,
+    SOLO si alguna de tus casas paga al menos su precio justo y la cuota es razonable (1,40-3,20)."""
+    q = mk.get("justa")
+    if q is None:
+        return None
+    A, B = f["A"]["nombre"], f["B"]["nombre"]
+    puntos = [0.0, 0.0]
+    extra = [0.0, 0.0]  # ventaja medida en el backtest 2025-26 (puntos de probabilidad sobre el mercado)
+    mot = [[], []]
+    if mk.get("apertura") and mk.get("ganador"):
+        d = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
+        if abs(d) >= 4:
+            lado = 0 if d > 0 else 1
+            puntos[lado] += 1; extra[lado] += 0.013
+            mot[lado].append(f"💸 el dinero entra en él ({abs(d):.0f} pts desde la apertura)")
+    h = mk.get("hist") or []
+    if len(h) >= 2:
+        d2 = (1 / h[-1][1] - 1 / h[0][1]) * 100
+        if abs(d2) >= 2:
+            lado = 0 if d2 > 0 else 1
+            mot[lado].append(f"⏱️ y se sigue moviendo hoy ({abs(d2):.0f} pts desde las {h[0][0]})")
+            puntos[lado] += 0.5
+    fa, na = AN.forma_num(rA)
+    fb, nb = AN.forma_num(rB)
+    if na and nb and abs(fa - fb) >= 1.2:
+        lado = 0 if fa > fb else 1
+        puntos[lado] += 1; extra[lado] += 0.015
+        mot[lado].append("🔥 llega en bastante mejor forma que su rival")
+    else:
+        for lado, (sc, n) in enumerate(((fa, na), (fb, nb))):
+            if n and sc >= 0.9:
+                puntos[lado] += 0.7; extra[lado] += 0.015; mot[lado].append("🔥 está en gran momento")
+            elif n and sc <= -0.9:
+                puntos[1 - lado] += 0.7; extra[1 - lado] += 0.014; mot[1 - lado].append("📉 su rival está en mal momento")
+    lado = 0 if puntos[0] > puntos[1] else 1 if puntos[1] > puntos[0] else None
+    if lado is None or puntos[lado] < 1:
+        return None
+    p = q if lado == 0 else 1 - q
+    casas = {MIS_CASAS[k]: v[lado] for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[lado]}
+    if not casas:
+        return None
+    casa, cuota = max(casas.items(), key=lambda kv: kv[1])
+    justa = 1 / p
+    ev = (p + extra[lado]) * cuota - 1  # beneficio esperado con la ventaja que dio la señal en el histórico
+    if not (1.40 <= cuota <= 3.20) or ev < 0:
+        return None
+    return {"lado": lado, "nombre": (A, B)[lado], "motivos": mot[lado], "fuerza": puntos[lado], "casa": casa, "cuota": cuota,
+            "justa": justa, "p": p, "ev": ev, "extra": extra[lado], "otras": sorted(casas.items(), key=lambda kv: -kv[1])}
+
+
+def senal_html(sg):
+    if not sg:
+        return ""
+    e = html.escape
+    nf = lambda x: f"{x:.2f}".replace(".", ",")
+    ben = f"{sg['ev'] * 100:+.1f}%".replace(".", ",")
+    extra = f"{sg['extra'] * 100:.1f}".replace(".", ",")
+    otras = " · ".join(f"{e(c)} {nf(o)}" for c, o in sg["otras"][:5])
+    return (f"<div class='sgn'><h4>🎯 Señal probada: <b>{e(sg['nombre'])}</b> a ganar el partido</h4><ul>"
+            + "".join(f"<li>{m}</li>" for m in sg["motivos"])
+            + f"</ul><div class='sgp'><div><span>Mejor de tus casas</span><b>{nf(sg['cuota'])}</b><small>{e(sg['casa'])}</small></div>"
+            f"<div><span>Precio justo</span><b>{nf(sg['justa'])}</b><small>{sg['p']:.0%} de opciones</small></div>"
+            f"<div><span>Beneficio esperado</span><b>{ben}</b><small>con la ventaja de la señal</small></div></div>"
+            f"<div class='nu'>Tus casas: {otras}. La señal está comprobada para el <b>ganador del partido</b>, no para hándicaps ni sets. "
+            f"Cuenta: el mercado le da un {sg['p']:.0%}; en 2025-26 los jugadores con esta señal ganaron {extra} pts más de lo esperado. "
+            f"Solo sale si con tu mejor cuota el beneficio esperado sigue siendo positivo. Es una ventaja pequeña: sirve si apuestas siempre así, "
+            f"con stake fijo, no para una noche suelta. Comprueba la cuota antes de apostar: puede haber cambiado.</div></div>")
+
+
 def pistas_html(pis):
     if not pis:
         return ""
@@ -1673,6 +1743,11 @@ def generar(filas):
             except Exception as ex:
                 print("Aviso pistas:", ex)
                 pis = []
+            try:
+                sg = senal_partido(f, mk, rA, rB)
+            except Exception as ex:
+                print("Aviso señal:", ex)
+                sg = None
             minq = lambda o1, o2: nf(1.02 / ((1 / o1) / (1 / o1 + 1 / o2)))  # igual que la tabla de mercados: 2% sobre el precio justo
             # ---- Resumen (lo clave) ----
             alerta = any("MTO" in x or "retir" in x or "walkover" in x for x in f["avisos"]) or bool((rA or {}).get("mto")) or bool((rB or {}).get("mto"))
@@ -1788,7 +1863,7 @@ def generar(filas):
                 zu = "<i class='zu' title='zurdo'>zurdo</i>" if PF_.manos().get(id1 if lado == 0 else id2) == "L" else ""
                 return (f"<span class='pl'><span class='nm'><span class='fl'>{bandera(paisj)}</span>{e(nombre)}{zu}</span><span class='fo' title='forma esta semana'>{ic}</span>"
                         f"<span class='pr'>{pr}</span>{od}</span>")
-            marcas = ("<span class='mk3'>" + (f"<i class='ojo' title='Pistas probadas'>👀<sub>{npro}</sub></i>" if (npro := sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")) else "")
+            marcas = ("<span class='mk3'>" + ("<i class='sg' title='Señal probada con buen precio'>🎯</i>" if sg else "") + (f"<i class='ojo' title='Pistas probadas'>👀<sub>{npro}</sub></i>" if (npro := sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")) else "")
                       + ("<i title='Alerta física'>🚩</i>" if alerta else "") + "</span>")
             try:
                 jgh = jugadores_html(f, id1, id2)
@@ -1822,11 +1897,11 @@ def generar(filas):
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
             hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
-                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-ids='{e(id1 or "")},{e(id2 or "")}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
+                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-ids='{e(id1 or "")},{e(id2 or "")}' data-s='{e(sg["nombre"] + "|" + f"{sg['cuota']:.2f}".replace(".", ",") + "|" + sg["casa"] + "|" + " · ".join(re.sub(r"<[^>]+>", "", m) for m in sg["motivos"])) if sg else ""}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
                 f"</summary><div class='det'>"
                 f"<nav class='tb'><button class='on' data-p='r'>Resumen</button><button data-p='a'>Cuotas</button><button data-p='h'>Historial</button><button data-p='f'>Forma</button><button data-p='c'>Contexto</button><button data-p='j'>Jugadores</button><button data-p='m'>Más datos</button><button data-p='*' class='todo'>Todo</button></nav>"
-                f"<div class='pn' data-p='r'><h3 class='ptit'>Resumen</h3>{cabp}"
+                f"<div class='pn' data-p='r'><h3 class='ptit'>Resumen</h3>{senal_html(sg)}{cabp}"
                 + pistas_html(pis)
                 + f"{ver}</div>"
                 f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 19:43.</p>'}{dire}"

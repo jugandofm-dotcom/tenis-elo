@@ -189,6 +189,10 @@ button.st{margin-left:auto;background:none;border:0;font-size:22px;line-height:1
 .dir{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#f7f9fc}.dir h4{margin:0 0 8px;font-size:15px}
 .dir table{border-collapse:collapse;width:100%;font-size:13.5px}.dir td,.dir th{padding:6px 5px;border-bottom:1px solid #e6ebf1;text-align:left;vertical-align:top}
 .dir th{font-size:12px;color:var(--sub);font-weight:600}.dir td b{display:block;font:700 18px var(--num)}.dir td small{color:var(--sub);font-size:12px;white-space:nowrap}
+.sgn{border:2px solid var(--ok);background:var(--ok2);border-radius:14px;padding:10px 12px;margin-bottom:12px}.sgn h4{margin:0 0 4px;font-size:15.5px}
+.sgn ul{margin:4px 0 8px;padding-left:18px}.sgn li{font-size:14px;margin:3px 0}.sgp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sgp div{background:#fff;border-radius:10px;padding:7px 8px}.sgp span{display:block;font-size:11.5px;color:var(--sub)}.sgp b{font:700 21px var(--num)}.sgp small{display:block;font-size:11.5px;color:var(--sub)}
+i.sg{font-style:normal;font-size:15px}
 .pis h4{margin:0 0 6px;font-size:15px}.pis ul{list-style:none;margin:0;padding:0}.pis li{display:flex;gap:8px;font-size:14.5px;line-height:1.45;margin:5px 0}
 .hist h5{margin:14px 0 6px;font-size:14.5px}.hist h5 a{color:var(--court)}
 table.hi{border-collapse:collapse;width:100%;font-size:13.5px}table.hi td,table.hi th{padding:6px 6px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:middle}
@@ -205,7 +209,7 @@ a.vp{text-decoration:none;color:inherit!important;font-weight:inherit!important}
 <div class="bar"><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo">
 <select id="dia" aria-label="Ver la chuleta de otro día">__OPCIONES__</select></div>
 <div class="chips">__CHIPS__<span class="sep"></span><button class="f" data-f="p">👀 Para mirar</button><button class="l" data-f="l">🔴 Empezados</button><button class="s" data-f="s">⭐ Siguiendo <span id="nseg"></span></button></div></div>
-<div class="hoy"><div><b id="kN">0</b><span>partidos</span></div><button class="v" data-l="lv" aria-expanded="false"><b id="kV">0</b><span>👀 partidos con pistas probadas</span><em>Ver cuáles</em></button><button data-l="le" aria-expanded="false"><b id="kE">0</b><span>🔴 en juego ahora</span><em>Ver cuáles</em></button></div>
+<div class="hoy"><div><b id="kN">0</b><span>partidos</span></div><button class="v" data-l="lv" aria-expanded="false"><b id="kV">0</b><span>🎯 señales probadas con buen precio</span><em>Ver cuáles</em></button><button data-l="le" aria-expanded="false"><b id="kE">0</b><span>🔴 en juego ahora</span><em>Ver cuáles</em></button></div>
 <div class="lst" id="lv" hidden></div><div class="lst" id="le" hidden></div>
 <div class="tools">__HERR__</div>
 <div class="cnt" id="cnt"></div>
@@ -266,11 +270,12 @@ function construye(){
  document.getElementById('kN').textContent=vis.length;
  const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
  const info=d=>{const nm=[...d.querySelectorAll('.pl .nm')].map(x=>x.textContent).join(' vs ');const h=d.querySelector('summary .h')?.firstChild?.textContent||'';
-  const tor=d.closest('section')?.querySelector('h2')?.textContent||'';return nm+' · '+h+' · '+tor};
- const lp=vis.filter(d=>+d.dataset.p>0).sort((a,b)=>b.dataset.p-a.dataset.p),lj=vis.filter(d=>d.classList.contains('vivo'));
+  const tor=(d.closest('section')?.querySelector('h2')?.textContent||'').replace(/\s*cuadro ›\s*$/,'');return nm+' · '+h+' · '+tor};
+ const lp=vis.filter(d=>d.dataset.s),lj=vis.filter(d=>d.classList.contains('vivo'));
  document.getElementById('kV').textContent=lp.length;document.getElementById('kE').textContent=lj.length;
- document.getElementById('lv').innerHTML=lp.length?lp.map(d=>`<a href="#${d.id}" onclick="abrir('${d.id}','r');return false"><span class="ap">${esc(info(d))}</span><span class="cu">👀 ${d.dataset.p}</span><span class="mt" style="grid-column:1/-1">${[...d.querySelectorAll('.pis li.pr .tx')].slice(0,3).map(x=>esc(x.textContent)).join(' · ')}</span></a>`).join('')
-  :'<p class="vacio">Ningún partido tiene ahora mismo pistas destacadas con este filtro.</p>';
+ document.getElementById('lv').innerHTML=lp.length?lp.map(d=>{const [n,c,k,m]=d.dataset.s.split('|');return `<a href="#${d.id}" onclick="abrir('${d.id}','r');return false"><span class="ap"><b>${esc(n)}</b> · ${esc(info(d))}</span><span class="cu">${esc(c)}<small style="display:block;font-size:11px;font-weight:600">${esc(k)}</small></span><span class="mt" style="grid-column:1/-1">${esc(m)}</span></a>`}).join('')
+  +'<p class="vacio" style="margin-top:6px">Solo salen si hay una señal comprobada con datos (dinero entrando y/o forma) y, con la mejor cuota de tus casas, el beneficio esperado sigue siendo positivo (cuota entre 1,40 y 3,20). Es normal que algunos días no salga ninguna.</p>'
+  :'<p class="vacio">Hoy ningún partido junta una señal probada con un precio suficiente en tus casas (cuota 1,40-3,20). Mejor no forzar: es normal que algunos días no haya nada.</p>';
  document.getElementById('le').innerHTML=lj.length?lj.map(d=>`<a href="#${d.id}" onclick="abrir('${d.id}','r');return false"><span class="ap">${esc(info(d))}</span><span class="cu" style="color:#c62828">EN JUEGO</span></a>`).join('')
   :'<p class="vacio">Ahora mismo no hay partidos en juego con este filtro.</p>'}
 document.querySelectorAll('.hoy button').forEach(b=>b.onclick=()=>{const l=document.getElementById(b.dataset.l),abre=l.hidden;
