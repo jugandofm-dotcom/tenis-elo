@@ -233,8 +233,13 @@ async function pinta(){
  const [pid,fec,rid]=decodeURIComponent(location.hash.slice(1)).split('|');
  if(!pid){m.innerHTML='<div class="card"><p>Abre un partido desde el Historial de la chuleta o desde una ficha de jugador.</p></div>';return}
  const A=await ficha(pid);if(!A){m.innerHTML='<div class="card"><p>No encuentro la ficha de este jugador.</p></div>';return}
- const pa=A.partidos.find(p=>p[P.fecha]===fec&&p[P.rid]===rid)||A.partidos.find(p=>p[P.rid]===rid);
- if(!pa){m.innerHTML='<div class="card"><p>No encuentro este partido en la ficha.</p></div>';return}
+ // el mismo rival y la misma fecha (±1 día por el cambio de hora); nunca otro partido entre ellos
+ const cerca=(x)=>!fec||Math.abs(dias(x,fec))<=1;
+ const pa=A.partidos.find(p=>p[P.fecha]===fec&&p[P.rid]===rid)||A.partidos.find(p=>p[P.rid]===rid&&cerca(p[P.fecha]));
+ if(!pa){const ant=A.partidos.filter(p=>p[P.rid]===rid);
+  m.innerHTML=`<div class="card"><h2>⏳ Este partido aún no está cargado</h2><p>Los resultados y las estadísticas de cada partido entran en la base de datos <b>a primera hora de la mañana siguiente</b> (hacia las 6:30). Vuelve mañana y aquí tendrás cómo fue, con el informe de cada jugador.</p>
+   <p><a href="jugadores.html#${esc(pid)}">Ver la ficha de ${esc(A.nombre)} ›</a></p>
+   ${ant.length?`<p class="nota">Partidos anteriores entre ellos: ${ant.map(p=>`<a href="${enlace(pid,p)}">${fecha(p[P.fecha])} · ${esc(p[P.torneo])} (${esc(p[P.res])})</a>`).join(' · ')}</p>`:''}</div>`;return}
  const B=await ficha(rid);
  const pb=B?B.partidos.find(p=>p[P.fecha]===pa[P.fecha]&&p[P.rid]===pid):null;
  const Bx=B||{id:rid,nombre:pa[P.rival],pais:'',ranking:pa[P.rrank]};
