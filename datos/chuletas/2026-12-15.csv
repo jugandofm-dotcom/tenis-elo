@@ -1,32 +1,32 @@
 hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
 15/12 04:00,Challenger,Nonthaburi 4,dura,Demin Y.,Honda N.,0.655,"1,60","3,04",-3.5,"2,15","2,05",21.5,"2,08","2,12",
 15/12 04:00,Challenger,Nonthaburi 4,dura,Hong S. C.,Johnson S.,0.581,"1,81","2,51",-2.5,"2,19","2,02",22.5,"2,23","1,99",
-15/12 04:00,Challenger,Nonthaburi 4,dura,Rifqi Fitriadi M.,Van Herzeele J.,0.811,"1,29","5,56",-5.5,"2,24","1,98",19.5,"2,09","2,11",Rifqi Fitriadi M.: valoración provisional (3 partidos) | Van Herzeele J.: valoración provisional (2 partidos)
+15/12 04:00,Challenger,Nonthaburi 4,dura,Rifqi Fitriadi M.,Van Herzeele J.,0.811,"1,29","5,56",-5.5,"2,23","1,98",19.5,"2,10","2,10",Rifqi Fitriadi M.: valoración provisional (3 partidos) | Van Herzeele J.: valoración provisional (2 partidos)
 15/12 05:30,Challenger,Nonthaburi 4,dura,Moriya H.,Jones M.,0.443,"2,41","1,92",+1.5,"2,17","2,11",22.5,"2,27","2,02",
 15/12 05:30,Challenger,Nonthaburi 4,dura,Delage P.,Castelnuovo L.,0.338,"3,11","1,59",+3.5,"1,93","2,31",22.5,"2,20","2,01",
-15/12 05:30,Challenger,Nonthaburi 4,dura,Dev S D P.,Delaney Ja.,0.281,"3,73","1,46",+3.5,"2,23","1,98",21.5,"2,04","2,17",
-15/12 07:00,Challenger,Nonthaburi 4,dura,Purcell M.,Prihodko O.,0.830,"1,27","6,16",-4.5,"2,00","2,21",20.5,"2,14","2,06",Purcell M.: retirada/walkover hace 2 días (2026-12-13) | Prihodko O.: retirada/walkover hace 14 días (2026-12-01)
+15/12 05:30,Challenger,Nonthaburi 4,dura,Dev S D P.,Delaney Ja.,0.281,"3,73","1,46",+3.5,"2,23","1,98",21.5,"2,04","2,16",
+15/12 07:00,Challenger,Nonthaburi 4,dura,Purcell M.,Prihodko O.,0.830,"1,27","6,16",-4.5,"1,99","2,22",20.5,"2,14","2,06",Purcell M.: retirada/walkover hace 2 días (2026-12-13) | Prihodko O.: retirada/walkover hace 14 días (2026-12-01)
 15/12 08:30,Challenger,Nonthaburi 4,dura,Matsuoka H.,Delaney Je.,0.876,"1,20","8,46",-6.5,"2,36","1,89",18.5,"2,12","2,08",
-15/12 08:30,Challenger,Nonthaburi 4,dura,Leong M. W. K.,Sornlaksup P.,0.613,"1,71","2,72",-3.5,"2,24","1,98",21.5,"2,20","2,01",Sornlaksup P.: valoración provisional (9 partidos)
-15/12 10:00,Challenger,Guanzate,dura,Martin Manzano J. C.,Cazaux A.,0.052,"20,11","1,11",+7.5,"1,87","2,40",17.5,"2,31","1,93",
+15/12 08:30,Challenger,Nonthaburi 4,dura,Leong M. W. K.,Sornlaksup P.,0.611,"1,75","2,75",-2.5,"2,02","2,27",20.5,"2,05","2,24",Sornlaksup P.: valoración provisional (10 partidos)
+15/12 10:00,Challenger,Guanzate,dura,Martin Manzano J. C.,Cazaux A.,0.052,"20,11","1,11",+7.5,"1,86","2,40",17.5,"2,31","1,93",
 15/12 10:00,Challenger,Guanzate,dura,Forti F.,Debru G.,0.316,"3,39","1,56",+3.5,"2,09","2,20",21.5,"1,98","2,33",
 15/12 10:00,Challenger,Guanzate,dura,Marrero Curbelo I.,Gadamauri B.,0.176,"5,96","1,27",+5.5,"1,95","2,27",19.5,"2,06","2,14",
-15/12 10:00,Challenger,Guanzate,dura,Kravchenko G.,Massard L.,0.630,"1,70","2,89",-2.5,"2,02","2,27",21.5,"2,00","2,31",
-15/12 10:00,Challenger,Nonthaburi 4,dura,Milic O.,Bouzige M.,0.742,"1,41","4,08",-3.5,"1,88","2,38",21.5,"2,11","2,09",
+15/12 10:00,Challenger,Guanzate,dura,Kravchenko G.,Massard L.,0.630,"1,70","2,89",-2.5,"2,02","2,27",21.5,"1,99","2,31",
+15/12 10:00,Challenger,Nonthaburi 4,dura,Milic O.,Bouzige M.,0.742,"1,41","4,08",-3.5,"1,88","2,39",21.5,"2,12","2,08",
 15/12 10:00,WTA 125,Limoges,dura,Ristic M.,Iatcenko P.,0.404,"2,60","1,76",+2.5,"2,15","2,06",21.5,"2,15","2,05",
 15/12 11:45,Challenger,Guanzate,dura,Makk P.,Perego G.,0.570,"1,84","2,44",-1.5,"2,06","2,14",23.5,"2,27","1,95",Perego G.: valoración provisional (10 partidos)
 15/12 11:55,Challenger,Guanzate,dura,Milev Y.,Debru G.,0.248,"4,24","1,40",+4.5,"2,02","2,19",20.5,"2,06","2,14",
 15/12 12:00,WTA 125,Limoges,dura,De Stefano S.,Gorgodze E.,0.753,"1,42","4,33",-5.5,"2,36","1,96",19.5,"2,13","2,15",De Stefano S.: valoración provisional (14 partidos)
-15/12 12:45,Challenger,Nonthaburi 4,dura,Cui J.,Samrej K.,0.581,"1,81","2,50",-2.5,"2,22","2,00",22.5,"2,17","2,03",Samrej K.: retirada/walkover hace 20 días (2026-11-25)
-15/12 13:00,Challenger,Nonthaburi 4,dura,Harris B.,Simundza J.,0.713,"1,47","3,66",-3.5,"1,94","2,29",21.5,"2,14","2,06",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+15/12 12:45,Challenger,Nonthaburi 4,dura,Cui J.,Samrej K.,0.581,"1,81","2,50",-2.5,"2,21","2,00",22.5,"2,18","2,03",Samrej K.: retirada/walkover hace 20 días (2026-11-25)
 15/12 13:15,Challenger,Guanzate,dura,Krutykh O.,Rincon D.,0.278,"3,77","1,45",+3.5,"2,28","1,95",21.5,"2,08","2,12",
+15/12 13:15,Challenger,Nonthaburi 4,dura,Harris B.,Simundza J.,0.713,"1,47","3,66",-3.5,"1,94","2,30",21.5,"2,14","2,06",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 15/12 13:30,Challenger,Guanzate,dura,Almazan Valiente I.,Sanchez Quilez A.,0.323,"3,25","1,55",+3.5,"2,20","2,01",21.5,"2,20","2,01",
 15/12 13:30,WTA 125,Limoges,dura,Tubello A.,Teichmann J.,0.373,"2,82","1,67",+3.5,"2,08","2,12",20.5,"2,09","2,11",
 15/12 14:00,Challenger,Blumenau,tierra,Orlov V.,Tenti F.,0.798,"1,32","5,21",-5.5,"2,15","2,05",19.5,"2,17","2,04",
 15/12 14:00,Challenger,Blumenau,tierra,Aguilar Cardozo J.,Rodriguez L. J.,0.738,"1,42","4,01",-4.5,"2,03","2,18",19.5,"1,97","2,24",
 15/12 14:00,Challenger,Blumenau,tierra,Lino C. E.,Guillen Meza A.,0.104,"10,12","1,17",+6.5,"1,85","2,43",18.5,"2,10","2,10",Lino C. E.: valoración provisional (3 partidos)
 15/12 14:45,Challenger,Guanzate,dura,Bonding O.,Wehnelt K.,0.572,"1,87","2,50",-1.5,"2,12","2,16",23.5,"2,19","2,09",
-15/12 15:00,Challenger,Guanzate,dura,Grenier H.,Iannaccone F.,0.627,"1,67","2,82",-3.5,"2,23","1,98",21.5,"2,12","2,08",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+15/12 15:00,Challenger,Guanzate,dura,Grenier H.,Iannaccone F.,0.627,"1,67","2,82",-3.5,"2,23","1,98",21.5,"2,12","2,09",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 15/12 15:30,Challenger,Blumenau,tierra,Remondy Pagotto V. H.,Kicker N.,0.138,"7,58","1,22",+5.5,"2,34","1,90",18.5,"2,04","2,16",
 15/12 15:30,Challenger,Blumenau,tierra,Aguilar Cardozo F.,Estevez J.,0.315,"3,40","1,56",+3.5,"2,35","1,96",20.5,"2,13","2,15",Aguilar Cardozo F.: retirada/walkover hace 14 días (2026-12-01) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 15/12 15:30,Challenger,Blumenau,tierra,Dutra Da Silva D.,Rodriguez Taverna S.,0.269,"3,91","1,44",+4.5,"2,05","2,15",20.5,"2,14","2,07",
@@ -58,11 +58,11 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 15/12 22:00,Challenger,Blumenau,tierra,Malacarne B.,Ribeiro E.,0.079,"13,29","1,14",+6.5,"2,13","2,07",17.5,"1,98","2,24",Malacarne B.: valoración provisional (4 partidos)
 16/12 04:30,Challenger,Nonthaburi 4,dura,Boogaard T.,Castelnuovo L.,0.568,"1,88","2,48",-1.5,"2,10","2,18",22.5,"2,00","2,30",
 16/12 04:30,Challenger,Nonthaburi 4,dura,Hong S. C.,Sharipov M.,0.421,"2,49","1,81",+2.5,"2,02","2,19",22.5,"2,25","1,97",
-16/12 04:30,Challenger,Nonthaburi 4,dura,Trotter J. K.,Demin Y.,0.507,"2,07","2,13",-0.5,"2,14","2,06",22.5,"2,14","2,06",
+16/12 04:30,Challenger,Nonthaburi 4,dura,Trotter J. K.,Demin Y.,0.507,"2,07","2,13",-0.5,"2,14","2,06",22.5,"2,15","2,06",
 16/12 06:00,Challenger,Nonthaburi 4,dura,Strombachs R.,Rifqi Fitriadi M.,0.664,"1,58","3,13",-3.5,"2,14","2,06",21.5,"2,05","2,15",Rifqi Fitriadi M.: valoración provisional (3 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 16/12 10:00,Challenger,Guanzate,dura,Travaglia S.,Miyoshi K.,0.506,"2,07","2,13",-0.5,"2,14","2,06",22.5,"2,20","2,01",
 16/12 10:00,Challenger,Guanzate,dura,Ursu V.,Ghibaudo A.,0.290,"3,69","1,51",+4.5,"1,98","2,33",20.5,"2,10","2,18",Ursu V.: retirada/walkover hace 12 días (2026-12-03)
-16/12 10:00,Challenger,Guanzate,dura,Martin Manzano J. C.,Colombo A.,0.599,"1,75","2,62",-2.5,"2,10","2,10",21.5,"1,96","2,27",Colombo A.: valoración provisional (11 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+16/12 10:00,Challenger,Guanzate,dura,Martin Manzano J. C.,Colombo A.,0.599,"1,75","2,62",-2.5,"2,10","2,10",21.5,"1,95","2,27",Colombo A.: valoración provisional (11 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 16/12 10:00,Challenger,Guanzate,dura,Willwerth B.,Gadamauri B.,0.271,"3,88","1,44",+3.5,"2,26","1,96",21.5,"2,03","2,18",
 16/12 10:00,Challenger,Guanzate,dura,Massard L.,Tabacco G.,0.424,"2,48","1,82",+2.5,"2,03","2,17",21.5,"2,03","2,18",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 16/12 10:00,WTA 125,Limoges,dura,Sorribes Tormo S.,Jacquemot E.,0.373,"2,87","1,71",+3.5,"2,14","2,14",20.5,"2,17","2,11",
