@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 40
     env:
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+      ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,6 +54,7 @@ jobs:
       - name: 4. Chuleta de hoy y mañana
         env:
           LINEAS: ${{ (github.event.schedule == '17 13 * * *' || github.event.schedule == '37 20 * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.lineas == '1')) && '1' || '0' }}
+          ODDSPAPI: ${{ github.event.schedule == '37 20 * * *' && '1' || '0' }}
         run: |
           for intento in 1 2 3; do
             python scripts/chuleta.py && break

@@ -119,7 +119,7 @@ function semaforo(m,o){
  else h=`<p>No tengo precio justo de este mercado para comparar.</p>`;
  // mejor de tus casas en este mercado
  if(m.cu){const v=CASAS.map(c=>[c,m.cu(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
-  if(v.length){const mej=v[0];h+=`<p class="sm-c">Tus casas aquí: ${v.map(([c,x],i)=>`<span class="${i===0?'top':''}">${esc(c)} ${n2(x)}</span>`).join(' ')}`+(o<mej[1]-.005?` · <b>${esc(mej[0])} paga más (${n2(mej[1])})</b>`:'')+`. bet365, Betfair y Solcasino: compáralas tú.</p>`}}
+  if(v.length){const mej=v[0];h+=`<p class="sm-c">Tus casas aquí: ${v.map(([c,x],i)=>`<span class="${i===0?'top':''}">${esc(c)} ${n2(x)}</span>`).join(' ')}`+(o<mej[1]-.005?` · <b>${esc(mej[0])} paga más (${n2(mej[1])})</b>`:'')+`. Solcasino: compárala tú.</p>`}}
  // mercados derivados: aviso si la lectura es de ganador
  if(['h0','h1','s0','s1'].includes(m.k)&&m.q!=null&&m.qg!=null&&m.q<m.qg-.03)h+=`<p class="sm-d">📌 Este jugador gana el partido el ${Math.round(m.qg*100)}% de las veces según el mercado, pero este mercado solo se cumple el ${Math.round(m.q*100)}%. Las señales probadas (forma, dinero que entra) lo son para el <b>ganador</b>: si tu lectura es «este gana», apuesta al ganador.</p>`;
  return {cls,h,ev:m.q!=null?m.q*o-1:null}}

@@ -230,6 +230,15 @@ def lineas_mercado():
                 print(f"Winamax (Flashscore Francia): {nw} partidos")
             except Exception as ex:
                 print("Aviso: no se pudo leer Winamax:", ex)
+            # bet365 ES, Betfair ES y Pinnacle (OddsPapi, 250 consultas gratis al mes: solo en la foto de la noche)
+            if os.environ.get("ODDSPAPI") == "1":
+                try:
+                    import oddspapi
+                    nombres = {x["matchId"]: (x.get("player1Name") or (x.get("player1") or {}).get("name") or "",
+                                              x.get("player2Name") or (x.get("player2") or {}).get("name") or "") for x in datos if x.get("matchId")}
+                    oddspapi.enriquecer(lin, nombres, manana)
+                except Exception as ex:
+                    print("Aviso OddsPapi:", ex)
             # historia de la cuota: se añade la foto anterior (19:43, 21:07...) y cuántas casas se han movido desde entonces
             try:
                 ant = json.loads(ruta_m.read_text(encoding="utf-8")) if ruta_m.exists() else None
@@ -361,7 +370,8 @@ FICHAS = {}
 LINEAS = {}
 PESO_FORMA = 0.25
 # Casas del usuario que aparecen en los datos de Flashscore España (bet365, Winamax y Solcasino no salen)
-MIS_CASAS = {"Sportium.es": "Sportium", "Versus.es": "Versus", "Betway": "Betway", "Codere": "Codere", "Winamax": "Winamax"}
+MIS_CASAS = {"Sportium.es": "Sportium", "Versus.es": "Versus", "Betway": "Betway", "Codere": "Codere", "Winamax": "Winamax",
+             "bet365": "bet365", "Betfair": "Betfair"}  # bet365 y Betfair: de OddsPapi (bet365.es, betfair.es)
 
 
 def ficha(pid):
@@ -1095,7 +1105,7 @@ def tabla_mercados(A, B, mk):
         return ""
     return ("<div class='tm'><h4>Mercados: precio justo y tus casas</h4><div class='tw'><table><tr><th>Apuesta</th><th>Justo · mínima</th><th>Tus casas</th><th>Valor</th></tr>" + "".join(filas) + "</table></div>"
             "<div class='nu'>Precio justo = media de todas las casas españolas sin su margen. Cuota mínima = la que da un 2% sobre el precio justo: "
-            "por debajo, la apuesta nace perdiendo. Verde: alguna de tus casas la supera. «sola»: esa casa paga un 4% más que todas las demás (descuadre o retraso: puede corregirse pronto). bet365, Solcasino y Betfair: compáralas tú con la cuota mínima.</div></div>")
+            "por debajo, la apuesta nace perdiendo. Verde: alguna de tus casas la supera. «sola»: esa casa paga un 4% más que todas las demás (descuadre o retraso: puede corregirse pronto). bet365 y Betfair entran con la foto de la noche (21:37); Solcasino: compárala tú con la cuota mínima.</div></div>")
 
 
 def contexto_html(f, id1, id2):
@@ -1179,6 +1189,20 @@ def contexto_html(f, id1, id2):
         return ""
     return ("<div class='ctx'><h4>Contexto del partido</h4>" + "".join(f"<div>{x}</div>" for x in lineas)
             + "".join(f"<div class='ctn'>{x}</div>" for x in notas) + (f"<div class='tw'>{tabla}</div>" if tabla else "") + "</div>")
+
+
+def pinnacle_html(f, mk):
+    """Pinnacle es la casa de referencia del mercado (márgenes bajos, acepta a ganadores): su precio sin margen."""
+    p = mk.get("pinnacle")
+    if not p or not p[0] or not p[1]:
+        return ""
+    qa = (1 / p[0]) / (1 / p[0] + 1 / p[1])
+    q = mk.get("justa")
+    nf = lambda x: f"{x:.2f}".replace(".", ",")
+    dif = "" if q is None else (f" Las casas españolas le dan un {q:.0%} a {html.escape(f['A']['nombre'].rstrip('.'))}"
+                                + (": coinciden." if abs(qa - q) < 0.02 else f"; Pinnacle {'más' if qa > q else 'menos'} ({(qa - q) * 100:+.0f} pts). Cuando discrepan, suele acertar más Pinnacle."))
+    return (f"<div class='pin'>📌 <b>Pinnacle</b> (la casa de referencia del mercado): {html.escape(f['A']['nombre'])} <b>{nf(p[0])}</b> · "
+            f"{html.escape(f['B']['nombre'])} <b>{nf(p[1])}</b> → sin margen, <b>{qa:.0%}</b> para {html.escape(f['A']['nombre'].rstrip('.'))}.{dif}</div>")
 
 
 def directo_html(f, mk, pA):
@@ -2279,7 +2303,7 @@ def generar(filas):
                 f"<div class='pn' data-p='r'><h3 class='ptit'>Resumen</h3>{senal_html(sg)}{cabp}"
                 + pistas_html(pis)
                 + f"{ver}</div>"
-                f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la actualización de las 19:43.</p>'}{dire}"
+                f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la foto de las 14:17.</p>'}{pinnacle_html(f, mk)}{dire}"
                 f"<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='an' hidden><h3 class='ptit'>Análisis</h3>{anal or '<p class=vacio>No hay datos suficientes de estos jugadores.</p>'}</div>"
                 f"<div class='pn' data-p='h' hidden><h3 class='ptit'>Historial</h3>{hist}</div>"
