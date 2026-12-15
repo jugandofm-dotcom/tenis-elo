@@ -236,6 +236,7 @@ a.vp{text-decoration:none;color:inherit!important;font-weight:inherit!important}
 __CUERPO__
 <div class="vacio-filtro" id="nada">Ningún partido cumple el filtro. Quita la búsqueda o elige «Todos».</div>
 </div>
+<script src="sync.js?v=1"></script>
 <script>
 (function(){const VER='__VER__';if(location.pathname.includes('chuleta-'))return;
  fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);
@@ -275,7 +276,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button.st');if
  const S=leeSeg();if(S[b.dataset.id])delete S[b.dataset.id];else S[b.dataset.id]=b.dataset.n;try{localStorage.setItem('seguidos',JSON.stringify(S))}catch(e){}
  pintaSeg();filtra();const t=document.getElementById('toast')||Object.assign(document.body.appendChild(document.createElement('div')),{id:'toast'});
  t.className='toast';t.textContent=S[b.dataset.id]?'⭐ Sigues a '+b.dataset.n.replace(/\.$/,'')+'. En la app te avisaré cuando juegue o se mueva su mercado.':'Has dejado de seguir a '+b.dataset.n;t.style.display='';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)});
-pintaSeg();
+pintaSeg();window.trasSync=()=>{try{pintaSeg();filtra()}catch(e){}};
 if(/^#m[A-Za-z0-9]+$/.test(location.hash))setTimeout(()=>ir(location.hash.slice(1)),300);
 // partidos que ya han empezado: se marcan "en juego" (primeras 4 horas) o "acabado" y siguen visibles para el directo
 function estados(){const ahora=Date.now();P.forEach(d=>{const i=Date.parse(d.dataset.ini||'');if(isNaN(i))return;

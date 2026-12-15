@@ -49,7 +49,7 @@ a.vpa{display:inline-block;margin-top:5px;font-size:13px;font-weight:600;color:v
 <h1>📒 Mis apuestas</h1>
 <div class="mute" style="font-size:13.5px">Apunta lo que juegas. Al día siguiente verás si ganaste y tu <b>CLV</b>: cuánto mejor fue tu cuota que el precio justo al cierre. El CLV dice en pocas semanas si tus decisiones son buenas; el beneficio necesita meses.</div>
 
-<div id="form"></div><div id="boleto"></div><div id="sem"></div>
+<div id="form"></div><div id="boleto"></div><div id="sem"></div><div id="sync"></div>
 <div class="card"><h2>Resumen</h2><div class="kpis" id="kpis"></div>
  <div class="nota">Unidad = <input id="ueur" type="number" step="0.5" min="0.5" style="width:70px;display:inline-block;padding:3px 6px"> €. Datos guardados solo en este dispositivo.</div></div>
 <div class="card"><h2>¿Dónde aciertas?</h2><div class="nota" style="margin:-4px 0 8px">Empieza por <b>Motivo</b>: te dice qué razones para apostar te funcionan de verdad.</div><div class="tabs" id="tabs"></div><div class="tw" id="desg"></div>
@@ -60,6 +60,7 @@ a.vpa{display:inline-block;margin-top:5px;font-size:13px;font-weight:600;color:v
  <div style="margin-top:8px"><button class="sec" onclick="exportar()">Copiar mis apuestas</button> <button class="sec" onclick="importar()">Pegar copia…</button></div>
  <textarea id="bk" rows="3" style="margin-top:8px;display:none"></textarea><button id="bkok" style="display:none;margin-top:6px" onclick="anadir()">Añadir esta copia</button></div>
 </div>
+<script src="sync.js?v=1"></script>
 <script>
 const K='misApuestas',KU='unidadEur';
 const MOTIVOS=[['forma','🔥 Forma'],['mercado','💸 El dinero entra'],['precio','💶 Buen precio'],['fisico','🔋 Físico / cansancio'],['motiv','🎯 Motivación / puntos'],
@@ -67,7 +68,9 @@ const MOTIVOS=[['forma','🔥 Forma'],['mercado','💸 El dinero entra'],['preci
 const MOTN=Object.fromEntries(MOTIVOS);
 const CASAS=['bet365','Betfair','Betway','Codere','Sportium','Versus','Winamax','Solcasino'];
 const load=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}};
-const save=l=>{try{localStorage.setItem(K,JSON.stringify(l))}catch(e){aviso('No se pudo guardar en este dispositivo')}};
+const save=l=>{try{const prev=Object.fromEntries(load().map(x=>[x.id,JSON.stringify(x)]));
+ for(const b of l)if(prev[b.id]!==JSON.stringify(b))b.mod=Date.now(); // para saber qué versión es la última al sincronizar
+ localStorage.setItem(K,JSON.stringify(l))}catch(e){aviso('No se pudo guardar en este dispositivo')}};
 const U=()=>{let v=2;try{v=parseFloat(localStorage.getItem(KU))||2}catch(e){}return v};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n2=x=>x==null||isNaN(x)?'–':x.toFixed(2).replace('.',',');
@@ -227,7 +230,7 @@ function ben(b,res,E){return res==='W'?(cuotaEf(b,E)-1)*b.stake:res==='L'?-b.sta
 let AGR='mot';
 const GRUPOS={mot:['Motivo',b=>(b.mot&&b.mot.length?b.mot:['sin']).map(k=>MOTN[k]||'Sin motivo')],rev:['¿Se cumplió?',b=>b.rev==='si'?'✔ tu motivo se cumplió':b.rev==='no'?'✖ no se cumplió':b.rev==='parte'?'◐ en parte':'sin revisar'],tipo:['Mercado',b=>b.tipo],c:['Circuito',b=>b.c],cuota:['Cuota',b=>b.cuota<1.5?'menos de 1,50':b.cuota<2?'1,50-2,00':b.cuota<3?'2,00-3,00':'3,00 o más'],
  conf:['Confianza',b=>'★'.repeat(b.conf)],s:['Superficie',b=>b.s],casa:['Casa',b=>b.casa]};
-function pinta(){const l=load(),u=U();ueur.value=u;
+function pinta(){const l=load(),u=U();ueur.value=u;pintaSync();
  const ev=l.map(b=>({b,...evalua(b)}));document.getElementById('sem').innerHTML=semana(ev,u);const res=ev.filter(e=>e.res);const sumS=res.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0);
  const bn=res.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0);const cl=ev.filter(e=>e.clv!=null);const clv=cl.length?cl.reduce((a,e)=>a+e.clv,0)/cl.length:null;
  const ac=res.filter(e=>e.res==='W').length,fa=res.filter(e=>e.res==='L').length;
@@ -253,6 +256,25 @@ function pinta(){const l=load(),u=U();ueur.value=u;
    <td><button class="mini sec" onclick="borrar('${b.id}')">🗑</button></td></tr>`}).join('')+'</table>'
   :'<div class="mute">Aún no has apuntado ninguna. Usa el botón «Apuntar esta apuesta» en un partido de la chuleta.</div>'}
 function revisa(id,v){const l=load();const b=l.find(x=>x.id===id);if(b){b.rev=b.rev===v?null:v;save(l);pinta()}}
+// ---------- sincronización entre dispositivos ----------
+function pintaSync(){const el=document.getElementById('sync');if(!el||!window.Sync)return;
+ if(Sync.activo()){el.innerHTML=`<div class="card"><h2>🔄 Sincronización</h2><p style="font-size:14px;margin:0 0 6px">Activa en este dispositivo: tus apuestas, jugadores seguidos y unidad se comparten solos entre la app, el móvil y el ordenador. <span id="syncEstado" class="mute">${esc(window.__syncEstado||'')}</span></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" onclick="Sync.sync()">Sincronizar ahora</button><button class="sec" onclick="verCodigo()">Ver código para otro dispositivo</button><button class="sec" onclick="if(CONFQ){Sync.quitar();pintaSync()}else{CONFQ=true;aviso('Pulsa otra vez para desactivarla en este dispositivo')}">Desactivar aquí</button></div><div id="syncCod"></div></div>`;return}
+ el.innerHTML=`<div class="card"><h2>🔄 Sincronizar entre dispositivos</h2><p style="font-size:14px;margin:0 0 8px">Para ver las mismas apuestas y jugadores seguidos en la app y en el ordenador.</p>
+  <details><summary style="cursor:pointer;font-weight:600">Es la primera vez (activar)</summary><ol style="font-size:14px;padding-left:18px;margin:8px 0">
+   <li>Abre <a href="https://github.com/settings/tokens/new?scopes=gist&description=Modelo%20tenis%20sync" target="_blank" rel="noopener">este enlace de GitHub</a> (con tu cuenta iniciada).</li>
+   <li>En <b>Expiration</b> elige <b>No expiration</b>. Deja marcada solo la casilla <b>gist</b>.</li>
+   <li>Pulsa <b>Generate token</b> abajo del todo y copia la clave que empieza por <b>ghp_</b>.</li>
+   <li>Pégala aquí:</li></ol>
+   <input id="syncTok" placeholder="ghp_…" autocomplete="off"><button style="margin-top:8px" onclick="activaSync()">Activar</button></details>
+  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Ya lo activé en otro dispositivo (tengo un código)</summary>
+   <input id="syncCodIn" placeholder="Pega aquí el código" autocomplete="off" style="margin-top:8px"><button style="margin-top:8px" onclick="uneSync()">Conectar</button></details>
+  <div class="nota">La clave solo da permiso para crear notas privadas («gists») en tu GitHub: no puede tocar nada más de tu cuenta.</div></div>`}
+let CONFQ=false;
+async function activaSync(){try{const c=await Sync.activar(syncTok.value);pintaSync();verCodigo();aviso('Sincronización activada');pinta()}catch(e){aviso(e.message)}}
+async function uneSync(){try{await Sync.unir(syncCodIn.value);aviso('Conectado: ya compartes tus apuestas');pintaSync();pinta()}catch(e){aviso(e.message)}}
+function verCodigo(){const c=Sync.codigo();document.getElementById('syncCod').innerHTML=`<p style="font-size:13.5px;margin:8px 0 4px">Copia este código y pégalo en «Tengo un código» en el otro dispositivo (app, móvil u ordenador):</p><textarea readonly style="width:100%;height:70px;font-size:12px" onclick="this.select()">${esc(c)}</textarea><div class="nota">Trátalo como una contraseña: con él se ven tus apuestas.</div>`}
+window.trasSync=()=>{try{pinta()}catch(e){}};
 function semana(ev,u){const hace=Date.now()-7*864e5,S=ev.filter(e=>new Date(e.b.ini||e.b.creado).getTime()>=hace);
  if(!ev.length)return '';
  const R=S.filter(e=>e.res),st=R.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0),C=S.filter(e=>e.clv!=null),c=C.length?C.reduce((a,e)=>a+e.clv,0)/C.length:null;
