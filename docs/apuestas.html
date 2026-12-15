@@ -27,6 +27,11 @@ td,th{padding:6px 7px;border-bottom:1px solid #eee;text-align:left;white-space:n
 .tabs button{background:#fff;color:var(--court);border:1px solid var(--line);margin:0 4px 6px 0;padding:5px 10px;font-size:13px}
 .tabs button.on{background:var(--court);color:#fff}
 .nota{font-size:12.5px;color:var(--mute);margin-top:6px}
+.sm{border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;border:2px solid}.sm p{margin:6px 0 0}
+.sm.ok{background:#e3f4ec;border-color:#138a5a}.sm.amb{background:#fbf3df;border-color:#d6b25a}.sm.mal{background:#fbe9e5;border-color:#c2412d}
+.sm-n{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sm-n div{background:#fff;border-radius:9px;padding:6px 8px}.sm-n span{display:block;font-size:11.5px;color:var(--mute)}.sm-n b{font-size:19px}
+.sm-c span{display:inline-block;background:#fff;border-radius:6px;padding:0 6px;margin:2px 2px 0 0;font-size:13px}.sm-c span.top{background:#138a5a;color:#fff;font-weight:700}
+.sm-d{font-size:13.5px}
 .mot{display:flex;flex-wrap:wrap;gap:6px}.mot button{background:#fff;color:var(--ink);border:1px solid var(--line);padding:6px 10px;font-size:13.5px;border-radius:18px}
 .mot button.on{background:var(--court);color:#fff;border-color:var(--court)}
 .motl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.motl span{font-size:11.5px;background:#e7eefb;color:var(--court);border-radius:8px;padding:1px 7px}
@@ -69,20 +74,40 @@ let CIERRES={};
 /* ---------- formulario ---------- */
 function deco(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);const u=new Uint8Array([...b].map(c=>c.charCodeAt(0)));return JSON.parse(new TextDecoder().decode(u))}
 let P=null;
-function mercados(p){const A=p.a[1],B=p.b[1],L=[];
- L.push({k:'g0',t:'Ganador',lab:'Gana '+A,jid:p.a[0],cu:c=>(p.gan[c]||[])[0],pj:p.pj});
- L.push({k:'g1',t:'Ganador',lab:'Gana '+B,jid:p.b[0],cu:c=>(p.gan[c]||[])[1],pj:p.pj==null?null:1-p.pj});
- L.push({k:'s0',t:'1er set',lab:A+' gana el 1er set',jid:p.a[0],cu:c=>(p.s1[c]||[])[0]});
- L.push({k:'s1',t:'1er set',lab:B+' gana el 1er set',jid:p.b[0],cu:c=>(p.s1[c]||[])[1]});
- L.push({k:'u25',t:'Sets',lab:'Menos de 2,5 sets (acaba 2-0)',sel:'under',cu:c=>(p.s25[c]||[])[1]});
- L.push({k:'o25',t:'Sets',lab:'Más de 2,5 sets (va a 3)',sel:'over',cu:c=>(p.s25[c]||[])[0]});
- if(p.hcp){const l=p.hcp[0],f=x=>(x>0?'+':'')+String(x).replace('.',',');
-  L.push({k:'h0',t:'Hándicap juegos',lab:A+' '+f(l),jid:p.a[0],lin:l,cu:()=>p.hcp[1]});
-  L.push({k:'h1',t:'Hándicap juegos',lab:B+' '+f(-l),jid:p.b[0],lin:-l,cu:()=>p.hcp[2]});}
- if(p.tot){const l=p.tot[0];
-  L.push({k:'to',t:'Total juegos',lab:'Más de '+String(l).replace('.',',')+' juegos',sel:'over',lin:l,cu:()=>p.tot[1]});
-  L.push({k:'tu',t:'Total juegos',lab:'Menos de '+String(l).replace('.',',')+' juegos',sel:'under',lin:l,cu:()=>p.tot[2]});}
+function mercados(p){const A=p.a[1],B=p.b[1],L=[],J=p.jq||{},inv=x=>x==null?null:1-x;
+ const gq=J.g!=null?J.g:null;
+ L.push({k:'g0',t:'Ganador',lab:'Gana '+A,jid:p.a[0],cu:c=>(p.gan[c]||[])[0],pj:p.pj,q:gq});
+ L.push({k:'g1',t:'Ganador',lab:'Gana '+B,jid:p.b[0],cu:c=>(p.gan[c]||[])[1],pj:p.pj==null?null:1-p.pj,q:inv(gq)});
+ L.push({k:'s0',t:'1er set',lab:A+' gana el 1er set',jid:p.a[0],cu:c=>(p.s1[c]||[])[0],q:J.s1,qg:gq});
+ L.push({k:'s1',t:'1er set',lab:B+' gana el 1er set',jid:p.b[0],cu:c=>(p.s1[c]||[])[1],q:inv(J.s1),qg:inv(gq)});
+ L.push({k:'u25',t:'Sets',lab:'Menos de 2,5 sets (acaba 2-0)',sel:'under',cu:c=>(p.s25[c]||[])[1],q:inv(J.s25)});
+ L.push({k:'o25',t:'Sets',lab:'Más de 2,5 sets (va a 3)',sel:'over',cu:c=>(p.s25[c]||[])[0],q:J.s25});
+ if(p.hcp){const l=p.hcp[0],f=x=>(x>0?'+':'')+String(x).replace('.',','),hc=p.hcpc||{};
+  L.push({k:'h0',t:'Hándicap juegos',lab:A+' '+f(l),jid:p.a[0],lin:l,cu:c=>(hc[c]||[])[0],q:J.hcp,qg:gq});
+  L.push({k:'h1',t:'Hándicap juegos',lab:B+' '+f(-l),jid:p.b[0],lin:-l,cu:c=>(hc[c]||[])[1],q:inv(J.hcp),qg:inv(gq)});}
+ if(p.tot){const l=p.tot[0],tc=p.totc||{};
+  L.push({k:'to',t:'Total juegos',lab:'Más de '+String(l).replace('.',',')+' juegos',sel:'over',lin:l,cu:c=>(tc[c]||[])[0],q:J.tot});
+  L.push({k:'tu',t:'Total juegos',lab:'Menos de '+String(l).replace('.',',')+' juegos',sel:'under',lin:l,cu:c=>(tc[c]||[])[1],q:inv(J.tot)});}
  L.push({k:'otra',t:'Otra',lab:'Otra apuesta (resultado a mano)'});return L}
+// semáforo: ¿esta cuota da para ganar dinero?
+function semaforo(m,o){
+ if(m.k==='otra')return {cls:'amb',h:`<b>⚠️ No puedo comprobar el precio de esta apuesta.</b> Las apuestas «Otra» (hándicaps con otra línea, resultados exactos…) no tienen precio justo de referencia. Si puedes, elige uno de los mercados de la lista.`};
+ if(!(o>1))return null;
+ const nec=1/o;let h='',cls='amb';
+ const SG=P&&P.sg&&((m.k==='g0'&&P.sg.l===0)||(m.k==='g1'&&P.sg.l===1))?P.sg:null;
+ if(m.q!=null){const ev=m.q*o-1,min=1.02/m.q,ev2=SG?(m.q+SG.x)*o-1:null;cls=SG?(ev2>=0?'ok':ev2>=-.03?'amb':'mal'):(ev>=.02?'ok':ev>=-.03?'amb':'mal');
+  h=`<div class="sm-n"><div><span>Necesitas acertar</span><b>${Math.round(nec*100)}%</b></div><div><span>El mercado le da</span><b>${Math.round(m.q*100)}%</b></div><div><span>Cuota justa · mínima</span><b>${n2(1/m.q)} · ${n2(min)}</b></div></div>`;
+  h+=cls==='mal'?`<p><b>🔴 Precio malo:</b> con ${n2(o)} pierdes de media un ${Math.round(-ev*100)}% de lo que apuestes. Necesitarías que acertara un ${Math.round(nec*100)}% de las veces y el mercado solo le da un ${Math.round(m.q*100)}%.</p>`
+   :cls==='amb'?`<p><b>🟡 Precio justo o algo por debajo</b> (${pc(ev)}): solo compensa si tienes una razón clara que el mercado no está viendo.</p>`
+   :`<p><b>🟢 ${ev>=0?'Buen precio':'Sale a cuenta por la señal'}:</b> ${ev>=0?`pagan un ${pc(ev)} sobre el precio justo.`:`la cuota está un ${pc(-ev).replace('+','')} por debajo del precio justo del mercado, pero la señal probada compensa esa diferencia.`}</p>`;
+  if(SG)h+=`<p><b>🎯 Coincide con una señal probada</b> (${esc(SG.m)}). Con la ventaja que dio en 2025-26 (+${(SG.x*100).toFixed(1).replace('.',',')} pts), el beneficio esperado con esta cuota es <b>${pc(ev2)}</b>.</p>`}
+ else h=`<p>No tengo precio justo de este mercado para comparar.</p>`;
+ // mejor de tus casas en este mercado
+ if(m.cu){const v=CASAS.map(c=>[c,m.cu(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  if(v.length){const mej=v[0];h+=`<p class="sm-c">Tus casas aquí: ${v.map(([c,x],i)=>`<span class="${i===0?'top':''}">${esc(c)} ${n2(x)}</span>`).join(' ')}`+(o<mej[1]-.005?` · <b>${esc(mej[0])} paga más (${n2(mej[1])})</b>`:'')+`. bet365, Betfair y Solcasino: compáralas tú.</p>`}}
+ // mercados derivados: aviso si la lectura es de ganador
+ if(['h0','h1','s0','s1'].includes(m.k)&&m.q!=null&&m.qg!=null&&m.q<m.qg-.03)h+=`<p class="sm-d">📌 Este jugador gana el partido el ${Math.round(m.qg*100)}% de las veces según el mercado, pero este mercado solo se cumple el ${Math.round(m.q*100)}%. Las señales probadas (forma, dinero que entra) lo son para el <b>ganador</b>: si tu lectura es «este gana», apuesta al ganador.</p>`;
+ return {cls,h,ev:m.q!=null?m.q*o-1:null}}
 function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML='';return}
  const M=mercados(P);
  f.innerHTML=`<div class="card"><h2>${MODO_COMBI?'➕ Nueva selección para la combinada':'🎯 Nueva apuesta'}</h2><div><b>${esc(P.a[1])}</b> vs <b>${esc(P.b[1])}</b> <span class="mute">· ${esc(P.hora)} · ${esc(P.c)} ${esc(P.t)} · ${esc(P.s)}</span></div>
@@ -99,8 +124,8 @@ function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML=
  <div class="nota">La cuota se rellena con la de tu casa en la chuleta (si la tenemos). Pon la cuota con la que apuestas de verdad. Para una combinada, añade cada selección (desde su partido en la chuleta) y guárdala al final en el boleto.</div></div>`;
  const upd=(rellena)=>{const m=M.find(x=>x.k===fm.value);fotra.style.display=m.k==='otra'?'':'none';
   if(rellena){const c=m.cu?m.cu(fc.value):null;fo.value=c||''}
-  let h='';if(m.pj!=null&&fo.value){const v=m.pj*parseFloat(fo.value)-1;h=`<span class="val" style="background:${v>=.02?'#dcefdc':v>-.03?'#f6efd6':'#f6dcd6'}">Frente al precio justo (${n2(1/m.pj)}): ${pc(v)}</span>`}
-  fv.innerHTML=h};
+  const S=semaforo(m,parseFloat(String(fo.value).replace(',','.')));
+  fv.innerHTML=S?`<div class="sm ${S.cls}">${S.h}</div>`:'';CONF=false};
  fc.onchange=()=>upd(true);fo.oninput=()=>upd(false);
  // casa con mejor cuota por defecto para el mercado elegido
  const mejor=()=>{const m=M.find(x=>x.k===fm.value);if(!m.cu)return;let b=null,bc=null;for(const c of CASAS){const o=m.cu(c);if(o&&(!b||o>b)){b=o;bc=c}}if(bc)fc.value=bc};
@@ -110,8 +135,11 @@ function seleccion(){const M=mercados(P),m=M.find(x=>x.k===fm.value),o=parseFloa
  if(!(o>1)){aviso('Pon la cuota');return null}
  const lab=m.k==='otra'?(fdesc.value.trim()||'Otra apuesta'):m.lab;
  return {id:Date.now()+'-'+Math.random().toString(36).slice(2,6),creado:new Date().toISOString(),mid:P.mid,ini:P.ini,hora:P.hora,t:P.t,c:P.c,s:P.s,a:P.a,b:P.b,
-  tipo:m.t,k:m.k,jid:m.jid||null,sel:m.sel||null,lin:m.lin??null,lab,casa:fc.value,cuota:o,stake:parseFloat(fs.value)||1,conf:+fk.value,nota:fn.value.trim(),pj:m.pj??null,manual:null,mot:[...document.querySelectorAll('#fmot button.on')].map(x=>x.dataset.k)}}
-function guardar(){const b=seleccion();if(!b)return;if(!b.mot.length){aviso('Marca al menos un motivo: así luego sabrás qué razones te funcionan');return}
+  tipo:m.t,k:m.k,jid:m.jid||null,sel:m.sel||null,lin:m.lin??null,lab,casa:fc.value,cuota:o,stake:parseFloat(fs.value)||1,conf:+fk.value,nota:fn.value.trim(),pj:m.pj??null,pq:m.q??null,manual:null,mot:[...document.querySelectorAll('#fmot button.on')].map(x=>x.dataset.k)}}
+let CONF=false;
+function precioMalo(b){const M=mercados(P),m=M.find(x=>x.k===b.k),S=semaforo(m,b.cuota);
+ if(S&&S.cls==='mal'&&!CONF){CONF=true;aviso('🔴 Cuota por debajo del precio justo. Si aun así quieres guardarla, pulsa otra vez.');return true}return false}
+function guardar(){const b=seleccion();if(!b)return;if(precioMalo(b))return;if(!b.mot.length){aviso('Marca al menos un motivo: así luego sabrás qué razones te funcionan');return}
  const l=load();l.push(b);save(l);P=null;history.replaceState(null,'',location.pathname);pintaForm();pinta();aviso('Apuesta guardada');scrollTo(0,0)}
 /* ---------- combinadas ---------- */
 const KB='boletoCombi';
@@ -121,6 +149,12 @@ function aCombi(){const b=seleccion();if(!b)return;const B=loadB();
  if(B.some(x=>x.mid===b.mid&&x.mid))aviso('Ojo: ya hay una selección de este partido en el boleto (muchas casas no lo permiten)');
  delete b.stake;delete b.conf;delete b.nota;B.push(b);saveB(B);P=null;history.replaceState(null,'',location.pathname);pintaForm();pintaBoleto();
  aviso('Añadida a la combinada ('+B.length+' selecciones). Vuelve a la chuleta para añadir más.');scrollTo(0,0)}
+function semCombi(B,o){const qs=B.map(x=>x.pq);if(!(o>1))return '';
+ const nec=1/o;
+ if(qs.some(q=>q==null))return `<div class="sm amb"><p><b>⚠️ No puedo comprobar el precio</b> de alguna selección (tipo «Otra» o sin precio justo). Recuerda: cada selección añade el margen de la casa.</p></div>`;
+ const q=qs.reduce((a,x)=>a*x,1),ev=q*o-1,cls=ev>=.02?'ok':ev>=-.03?'amb':'mal';
+ return `<div class="sm ${cls}"><div class="sm-n"><div><span>Necesitas acertar</span><b>${Math.round(nec*100)}%</b></div><div><span>Probabilidad real de todas</span><b>${Math.round(q*100)}%</b></div><div><span>Beneficio esperado</span><b>${pc(ev)}</b></div></div>
+  <p>${cls==='mal'?'<b>🔴 Esta combinada nace perdiendo.</b> ':''}En una combinada se multiplican también los márgenes de las casas: ${B.length} selecciones con un ${Math.round((1-B.reduce((a,x)=>a*x.pq*x.cuota,1)**(1/B.length))*100)}% de margen medio cada una. Solo compensa si todas tienen buen precio por separado.</p></div>`}
 function quitaLeg(i){const B=loadB();B.splice(i,1);saveB(B);pintaBoleto()}
 function pintaBoleto(){const B=loadB(),el=document.getElementById('boleto');if(!B.length){el.innerHTML=P?'':`<div class="card"><h2>🧾 Combinadas</h2><div class="mute" style="font-size:14px">Para hacer una combinada, abre cada partido en la <a href="index.html">chuleta</a> y pulsa <b>«➕ Añadir a combinada»</b>. Las selecciones se van juntando aquí y al final la guardas con la cuota total.</div></div>`;return}
  const prod=B.reduce((a,x)=>a*x.cuota,1);
@@ -129,10 +163,12 @@ function pintaBoleto(){const B=loadB(),el=document.getElementById('boleto');if(!
  <div class="g3"><div><label>Casa</label><select id="bc">${CASAS.map(c=>`<option ${c===B[0].casa?'selected':''}>${c}</option>`).join('')}</select></div>
  <div><label>Cuota total</label><input id="bo" type="number" step="0.01" min="1.01" inputmode="decimal" value="${prod.toFixed(2)}"></div>
  <div><label>Unidades</label><input id="bs" type="number" step="0.5" min="0.5" value="1" inputmode="decimal"></div></div>
+ <div id="bsem"></div>
  <div class="g2"><div><label>Confianza</label><select id="bk2"><option value="1">★ Baja</option><option value="2" selected>★★ Media</option><option value="3">★★★ Alta</option></select></div>
  <div><label>Nota (opcional)</label><input id="bn" placeholder="Por qué la juegas"></div></div>
  <div class="nota">Cuota total calculada multiplicando las selecciones: ${n2(prod)}. Si tu casa te da otra (por cuota mejorada o redondeo), cámbiala.</div>
- <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${B.length>=2?'<button onclick="guardarCombi()">Guardar combinada</button>':'<span class="mute">Añade al menos otra selección para guardar la combinada.</span>'} <button class="sec" onclick="vaciaBoleto()">Descartar boleto</button></div></div>`}
+ <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${B.length>=2?'<button onclick="guardarCombi()">Guardar combinada</button>':'<span class="mute">Añade al menos otra selección para guardar la combinada.</span>'} <button class="sec" onclick="vaciaBoleto()">Descartar boleto</button></div></div>`;
+ if(B.length>=2){const up=()=>{bsem.innerHTML=semCombi(B,parseFloat(String(bo.value).replace(',','.')))};bo.oninput=up;up()}}
 function vaciaBoleto(){saveB([]);pintaBoleto()}
 function guardarCombi(){const B=loadB();if(B.length<2)return;const o=parseFloat(String(bo.value).replace(',','.'));if(!(o>1)){aviso('Pon la cuota total');return}
  const ini=B.map(x=>x.ini||'').sort().pop();const circs=[...new Set(B.map(x=>x.c))],sups=[...new Set(B.map(x=>x.s))];

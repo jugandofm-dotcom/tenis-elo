@@ -1523,7 +1523,16 @@ def historial_html(f, id1, id2):
             + "<div class='nu'>Toca un resultado para ver cómo fue el partido, o un rival para abrir su ficha.</div></div>")
 
 
-def boton_juego(f, mk, an, id1, id2):
+def justas(mk):
+    """Probabilidad justa (media sin margen de todas las casas) de cada mercado, desde el lado del jugador A / del 'más'."""
+    def nv(casas):
+        v = [(1 / x[0]) / (1 / x[0] + 1 / x[1]) for x in (casas or {}).values() if x and x[0] and x[1]]
+        return round(sum(v) / len(v), 4) if v else None
+    return {"g": mk.get("justa"), "s1": nv(mk.get("set1")), "s25": nv(mk.get("sets25")),
+            "hcp": nv(mk.get("hcp_c")), "tot": nv(mk.get("total_c"))}
+
+
+def boton_juego(f, mk, an, id1, id2, sg=None):
     """Enlace a Mis apuestas con los datos del partido ya rellenos (cuotas de tus casas en cada mercado)."""
     import base64
     mis = lambda d: {MIS_CASAS[k]: v for k, v in (d or {}).items() if k in MIS_CASAS}
@@ -1531,7 +1540,9 @@ def boton_juego(f, mk, an, id1, id2):
     datos = {"mid": f["r"].get("matchId"), "ini": ini, "hora": f["hora"], "t": f["torneo"], "c": f["circ"],
              "s": f.get("sup_txt") or f["sup"], "a": [id1, f["A"]["nombre"]], "b": [id2, f["B"]["nombre"]],
              "pj": round(an["final"], 4) if an else None, "gan": mis(mk.get("casas")), "s1": mis(mk.get("set1")),
-             "s25": mis(mk.get("sets25")), "hcp": mk.get("hcp"), "tot": mk.get("total"), "ap": mk.get("apertura")}
+             "s25": mis(mk.get("sets25")), "hcp": mk.get("hcp"), "tot": mk.get("total"), "ap": mk.get("apertura"),
+             "hcpc": mis(mk.get("hcp_c")), "totc": mis(mk.get("total_c")), "jq": justas(mk),
+             "sg": {"l": sg["lado"], "x": round(sg["extra"], 4), "m": " · ".join(re.sub(r"<[^>]+>", "", m) for m in sg["motivos"])} if sg else None}
     cod = base64.urlsafe_b64encode(json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
     v = datetime.now(MADRID).strftime("%Y%m%d%H%M")  # evita que el móvil enseñe una versión vieja de Mis apuestas
     return (f"<a class='bt jg' href='apuestas.html?v={v}#add={cod}'>Apuntar esta apuesta</a>"
@@ -1804,7 +1815,7 @@ def generar(filas):
             enlace = (f"<a class='bt sec' href='jugadores.html#{e(id1)},{e(id2)}|{quote(f.get('sup_txt') or f['sup'])}|{quote(f['torneo'])}|"
                       f"{'' if f['vel'] is None else f['vel']}|{quote(f['circ'])}'>Ver fichas y comparar</a>")
             try:
-                bj = boton_juego(f, mk, an, id1, id2)
+                bj = boton_juego(f, mk, an, id1, id2, sg)
             except Exception as ex:
                 print("Aviso botón juego:", ex)
                 bj = ""
