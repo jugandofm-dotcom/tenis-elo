@@ -1432,7 +1432,10 @@ def historial_html(f, id1, id2):
             return ""
         filas = []
         for x in fi["partidos"][:12]:
-            sets = " ".join(f"<b class='{'sw' if int(a) > int(b) else 'sl'}'>{a}-{b}</b>" for a, b in re.findall(r"(\d+)-(\d+)", x[11] or ""))
+            sets = " ".join(f"<b class='{'sw' if int(a) > int(b) else 'sl'}'>{a}-{b}{f'<sup>{t}</sup>' if t else ''}</b>"
+                            for a, b, t in re.findall(r"(\d+)-(\d+)(?:\((\d+)\))?", x[11] or ""))
+            if x[12] == "retirada":
+                sets += f" <small class='ret'>{'se retiró' if not x[10] else 'se retiró el rival'}</small>"
             rd = RONDA.get(x[5] or "", x[5] or "")
             filas.append(f"<tr><td><span class='rs {'g' if x[10] else 'p'}'>{'G' if x[10] else 'P'}</span></td>"
                          f"<td><a href='jugadores.html#{e(x[6] or '')}'>{e(x[7] or '')}</a><br><small>{e(x[0][8:10])}/{e(x[0][5:7])} · {e(x[1])}{(' · ' + e(rd)) if rd else ''}</small></td>"
