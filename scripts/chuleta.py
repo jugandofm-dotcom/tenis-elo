@@ -785,6 +785,7 @@ def estrategias_partido(f, mk, pts, id1, id2):
     return out
 
 
+DINERO = []  # movimientos fuertes del mercado (aviso en la app 1.8)
 AVISOS = []  # avisos para jugadores seguidos (la app filtra por los ⭐ del usuario)
 
 
@@ -801,6 +802,12 @@ def aviso_seguidos(f, mk, id1, id2, fase):
     txt = f"{A} vs {B} · {f['circ']} {f['torneo']}{' (previa)' if fase == 'previa' else ''}"
     if q is not None:
         txt += f" · cuotas justas {cj(q)} / {cj(1 - q)}"
+    if mk.get("apertura") and mk.get("ganador"):
+        d0 = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
+        if abs(d0) >= 7:
+            haci = A if d0 > 0 else B
+            DINERO.append({"id": f"d-{mid}-{int(abs(d0) // 4)}", "inicio": ini, "titulo": f"💸 Entra dinero fuerte en {haci}",
+                           "texto": f"{abs(d0):.0f} pts desde la apertura · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
     AVISOS.append({"id": f"j-{mid}", "ids": [id1, id2], "inicio": ini,
                    "titulo": f"⭐ Juega {dia} a las {hora:%H:%M}: {A} vs {B}", "texto": txt})
     if mk.get("apertura") and mk.get("ganador"):
@@ -823,10 +830,21 @@ def escribir_alertas(alertas):
         lista.append({"id": f"{a['mid']}-{a['e']}-{a['jid']}", "titulo": f"🎾 {a['apuesta']} @ {cu} ({a['casa']})",
                       "texto": f"{a['partido']} · {a['hora']} · {a['circ']} {a['torneo']} · Estrategia: {NOMBRE_ESTR[a['e']]} · valor {a['valor']:+.0%}",
                       "inicio": a["inicio"]})
-    seg = [a for a in AVISOS if datetime.fromisoformat(a["inicio"].replace("Z", "+00:00")) > ahora]
-    # "alertas" (lo que leen las versiones viejas de la app) va vacío; la 1.7 lee "seguidos" y filtra por tus ⭐
-    (RAIZ / "docs" / "alertas.json").write_text(json.dumps({"generado": ahora.isoformat(), "alertas": lista, "seguidos": seg}, ensure_ascii=False),
-                                               encoding="utf-8")
+    futuro = lambda x: datetime.fromisoformat(x["inicio"].replace("Z", "+00:00")) > ahora
+    seg = [a for a in AVISOS if futuro(a)]
+    cu = lambda x: f"{x:.2f}".replace(".", ",")
+    sen = []
+    for a in SENALES:
+        if not futuro(a):
+            continue
+        h = datetime.fromisoformat(a["inicio"].replace("Z", "+00:00")).astimezone(MADRID)
+        sen.append({"id": f"s-{a['mid']}-{a['jid']}", "inicio": a["inicio"],
+                    "titulo": f"🎯 Señal: {a['jugador']} a ganar · {cu(a['cuota'])} en {a['casa']}",
+                    "texto": f"vs {a['rival']} · {h:%d/%m %H:%M} · {a['circ']} {a['torneo']} · modelo {a['pmod']:.0%} (mercado {a['p']:.0%}) · {a['motivos']}"})
+    din = [a for a in DINERO if futuro(a)]
+    # "alertas" (versiones viejas) va vacío; la 1.7 lee "seguidos"; la 1.8 además "senales" y "dinero"
+    (RAIZ / "docs" / "alertas.json").write_text(json.dumps({"generado": ahora.isoformat(), "alertas": lista, "seguidos": seg,
+                                                            "senales": sen, "dinero": din}, ensure_ascii=False), encoding="utf-8")
     print(f"Alertas para la app: {len(lista)}")
 
 
