@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora en directo · Modelo tenis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--card:#fff;--court:#1e4fa8;--court2:#e7eefb;
+ --ok:#138a5a;--ok2:#e3f4ec;--ko:#c2412d;--ko2:#fbe9e5;--mid:#b7841a;--mid2:#fbf3df;--ball:#d4e43c;
+ --dur:#2f6fd6;--tie:#c8653a;--hie:#3e9a4a;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--court)}
+header.top{background:var(--ink);color:#fff;padding:14px 16px 12px}
+header.top nav{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
+header.top nav a{color:#fff;text-decoration:none;opacity:.9}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font:700 19px var(--num);letter-spacing:.2px}
+.fl{display:inline-flex;vertical-align:middle;margin-right:6px}.fl img{height:.85em;aspect-ratio:4/3;border-radius:2px;box-shadow:0 0 0 1px rgba(18,32,51,.15);display:block}
+.tor{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:12px}
+.tor h1{margin:0;font:700 24px/1.1 var(--num);flex-basis:100%}
+.tag{font-size:12.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--court2);color:var(--court)}
+.tag.sup-hard{background:#e3ecfb;color:var(--dur)}.tag.sup-clay{background:#f8e6dc;color:var(--tie)}.tag.sup-grass{background:#e2f2e3;color:var(--hie)}
+.tag.sor{background:var(--ball);color:var(--ink)}.tag.rem{background:#fdeedc;color:#b45309}
+.mc{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+.mc .nm{display:flex;align-items:center;font-size:18px;font-weight:600;min-width:0}
+.mc .nm a{color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .nm small{color:var(--sub);font-weight:500;margin-left:6px;font-size:13px}
+.mc .nm.w{font-weight:700}.mc .nm.w::after{content:"✓";color:var(--ok);margin-left:6px;font-weight:800}
+.sets{display:flex;gap:4px}.sets b{width:30px;height:34px;display:grid;place-items:center;border-radius:8px;background:#f1f4f8;font:700 21px var(--num);position:relative}
+.sets b.g{background:var(--ink);color:#fff}.sets b sup{position:absolute;top:1px;right:3px;font-size:10px;font-weight:600}
+.meta{color:var(--sub);font-size:13.5px;margin-top:10px}
+.com{background:linear-gradient(180deg,#fffbe9,#fff);border-color:#efdca0}
+.com p{margin:0 0 8px;font-size:15.5px;line-height:1.55}.com p:last-child{margin:0}
+.com .lec{border-top:1px dashed #e3cf8e;padding-top:8px;margin-top:10px;font-size:14.5px}
+.mk{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mk div{background:#f6f8fb;border-radius:12px;padding:10px}
+.mk b{display:block;font:700 22px var(--num)}.mk span{font-size:12.5px;color:var(--sub)}
+.bar{margin:10px 0}.bar .lb{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px}
+.bar .lb b{font:700 17px var(--num)}.bar .lb span{color:var(--sub)}
+.bar .tr{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#e9edf2;gap:2px}
+.bar .tr i{display:block;height:100%}.bar .a{background:var(--court)}.bar .b{background:#9aa6b6}
+.bar .lb b.mej{color:var(--court)}
+.lg{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:4px}
+.lg span:first-child{color:var(--court)}.lg span:last-child{color:#6b7787}
+table.ls{width:100%;border-collapse:collapse;font-size:14px}table.ls td{padding:7px 4px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+table.ls td small{color:var(--sub)}table.ls a{color:var(--ink);text-decoration:none;font-weight:600}
+table.ls tr.yo{background:var(--court2)}
+.rs{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px/22px Barlow,sans-serif;text-align:center}.rs.g{background:var(--ok)}.rs.p{background:var(--ko)}
+.ir{display:inline-block;font-size:13px;font-weight:600;color:var(--court);text-decoration:none;white-space:nowrap}
+.nav2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nav2 a{display:block;background:#f6f8fb;border-radius:12px;padding:10px;text-decoration:none;color:var(--ink);font-size:13.5px}
+.nav2 a b{display:block;font-size:14.5px}.nav2 a small{color:var(--sub)}
+.nota{font-size:12.5px;color:var(--sub);margin-top:8px}
+.inf .niv p{margin:6px 0 10px;font-weight:700;font-size:15.5px}.inf .niv small{display:block;font-weight:500;color:var(--sub);font-size:12.5px}
+.nb{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#c2412d,#e5c35a 50%,#138a5a)}.nb i{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;background:var(--ink);border-radius:3px;box-shadow:0 0 0 2px #fff}
+table.cm{width:100%;border-collapse:collapse;font-size:13.5px}table.cm td,table.cm th{padding:6px 5px;border-bottom:1px solid #eef1f5;text-align:left}
+table.cm th{font-size:12px;color:var(--sub);font-weight:600}table.cm td b{font:700 16px var(--num)}table.cm td:nth-child(3){color:var(--sub);font-family:var(--num);font-size:15px}
+table.cm td.up{color:var(--ok);font-weight:700;white-space:nowrap}table.cm td.dn{color:var(--ko);font-weight:700;white-space:nowrap}table.cm td.eq{color:var(--sub);white-space:nowrap}
+.nts{margin:10px 0 0;padding-left:18px}.nts li{margin:6px 0;font-size:14.5px;line-height:1.5}
+.vacio{color:var(--sub)}
+@media(max-width:480px){.nav2{grid-template-columns:1fr}.mc .nm{font-size:16px}}
+
+select,input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+.sc{display:grid;grid-template-columns:1fr auto auto auto;gap:8px 10px;align-items:center;margin-top:10px}
+.sc .h{font-size:12px;color:var(--sub);font-weight:600;text-align:center}.sc .n{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{display:flex;align-items:center;gap:4px}.st button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;font:700 18px Barlow;color:var(--court);cursor:pointer}
+.st b{min-width:22px;text-align:center;font:700 22px var(--num)}
+.pt select{width:72px;padding:6px}
+.sv{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.sv label{display:flex;align-items:center;gap:6px;font-size:14.5px;background:#f6f8fb;border-radius:10px;padding:6px 10px}
+.sv input{width:auto}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px}.res div{background:#f6f8fb;border-radius:14px;padding:12px}
+.res span{display:block;font-size:13px;color:var(--sub)}.res b{display:block;font:700 40px/1 var(--num);color:var(--court)}.res small{font-size:13.5px}
+.res .b b{color:#c2412d}
+.esc{margin-top:10px;font-size:14.5px}.esc li{margin:5px 0}
+.val{margin-top:10px;border-radius:12px;padding:10px;font-size:14.5px}.val.ok{background:#e3f4ec}.val.mal{background:#fbe9e5}.val.amb{background:#fbf3df}
+</style></head><body>
+<header class="top"><nav><a href="index.html">← Chuleta</a><a href="apuestas.html">Mis apuestas</a><a href="sistema.html">¿Funciona?</a></nav></header>
+<main>
+<div class="card"><h1 style="font:700 26px var(--num);margin:0 0 6px">📺 Calculadora en directo</h1>
+ <p class="meta" style="margin:0 0 10px">Elige el partido, pon el marcador y te digo la probabilidad real de cada uno y su cuota justa en este momento.</p>
+ <select id="sel"></select>
+ <div class="sc" id="sc"></div>
+ <div class="sv" id="sv"></div>
+</div>
+<div class="card" id="out"></div>
+<div class="card"><h2>¿Cómo se calcula?</h2><p style="font-size:14.5px;margin:0">Parte de lo que daba el mercado antes de empezar y de cómo saca y resta cada uno (corregido por el nivel de sus rivales). Con eso calcula, punto a punto, todas las formas en que puede terminar el partido desde el marcador actual.
+ Tras cada set, ajusta un poco la estimación a favor de quien lo ganó (en 20.000 partidos reales, ganar un set dice algo de cómo está cada uno ese día). Por lo demás, supone que cada punto se juega igual que los demás: <b>no ve lesiones, cansancio ni cambios de juego</b> que sí ves tú en la pista. Úsalo como referencia: si la casa paga bastante más que la cuota justa, el mercado puede estar exagerando la reacción.</p></div>
+</main>
+<script>
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=2)=>x==null||isNaN(x)||!isFinite(x)?'–':Number(x).toFixed(d).replace('.',',');
+// ---------- modelo punto a punto ----------
+const hold=p=>{const q=1-p;return p**4*(1+4*q+10*q*q)+20*p**3*q**3*p*p/(1-2*p*q)};
+function juegoDesde(p,i,j){if(i>=4&&i-j>=2)return 1;if(j>=4&&j-i>=2)return 0;
+ if(i>=3&&j>=3){const d=p*p/(p*p+(1-p)*(1-p));return i===j?d:i>j?p+(1-p)*d:p*d}
+ return p*juegoDesde(p,i+1,j)+(1-p)*juegoDesde(p,i,j+1)}
+function tb(pa,pb,a,b,F,m={}){const k=a+','+b;if(k in m)return m[k];
+ if(a>=7&&a-b>=2)return 1;if(b>=7&&b-a>=2)return 0;
+ if(a>=6&&b>=6&&a===b){const w=pa*(1-pb),l=(1-pa)*pb;return m[k]=w/(w+l)}
+ const n=a+b,sA=n===0?F:(Math.floor((n-1)/2)%2===0?!F:F),pw=sA?pa:1-pb;
+ return m[k]=pw*tb(pa,pb,a+1,b,F,m)+(1-pw)*tb(pa,pb,a,b+1,F,m)}
+function set(pa,pb,ga,gb,sA,m={}){const k=ga+','+gb+','+sA;if(k in m)return m[k];
+ if((ga>=6&&ga-gb>=2)||ga===7)return 1;if((gb>=6&&gb-ga>=2)||gb===7)return 0;
+ if(ga===6&&gb===6)return m[k]=tb(pa,pb,0,0,sA);
+ const g=sA?hold(pa):1-hold(pb);return m[k]=g*set(pa,pb,ga+1,gb,!sA,m)+(1-g)*set(pa,pb,ga,gb+1,!sA,m)}
+function partido(pa,pb,sa,sb,m={}){const k=sa+','+sb;if(k in m)return m[k];if(sa===2)return 1;if(sb===2)return 0;
+ const s=(set(pa,pb,0,0,true)+set(pa,pb,0,0,false))/2;return m[k]=s*partido(pa,pb,sa+1,sb,m)+(1-s)*partido(pa,pb,sa,sb+1,m)}
+function setActual(pa,pb,E){ // probabilidad de que A gane el set en juego, con el marcador de puntos
+ const {ga,gb,sA,pA,pB}=E;
+ if(ga===6&&gb===6){const n=pA+pB;let F=true;const srv=(F_)=>n===0?F_:(Math.floor((n-1)/2)%2===0?!F_:F_);if(srv(true)!==sA)F=false;return tb(pa,pb,pA,pB,F)}
+ const gS=sA?juegoDesde(pa,pA,pB):juegoDesde(pb,pB,pA),gA=sA?gS:1-gS;
+ return gA*set(pa,pb,ga+1,gb,!sA)+(1-gA)*set(pa,pb,ga,gb+1,!sA)}
+function vivo(pa,pb,E){const s=setActual(pa,pb,E);return s*partido(pa,pb,E.sa+1,E.sb)+(1-s)*partido(pa,pb,E.sa,E.sb+1)}
+const cl=x=>Math.min(.9,Math.max(.3,x));
+function anclar(x){ // ajusta saque/resto para que, a 0-0, el modelo dé lo mismo que el mercado
+ let pa=x.pa??(x.sx==='mujeres'?.56:.63),pb=x.pb??(x.sx==='mujeres'?.56:.63);if(x.q==null)return [pa,pb];
+ let lo=-.25,hi=.25;for(let i=0;i<40;i++){const d=(lo+hi)/2,v=partido(cl(pa+d),cl(pb-d),0,0);if(v<x.q)lo=d;else hi=d}
+ const d=(lo+hi)/2;return [cl(pa+d),cl(pb-d)]}
+// ---------- interfaz ----------
+let D=[],X=null,AB=null,E={sa:0,sb:0,ga:0,gb:0,sA:true,pA:0,pB:0};
+const PTS=['0','15','30','40','AD'];
+function pinta(){if(!X)return;
+ const pts=(ga,gb)=>ga===6&&gb===6;
+ sc.innerHTML=`<span></span><span class="h">Sets</span><span class="h">Juegos</span><span class="h">${pts(E.ga,E.gb)?'Tie-break':'Puntos'}</span>
+  ${[['a','sa','ga','pA'],['b','sb','gb','pB']].map(([l,s,g,p])=>`<span class="n">${esc(X[l])}</span>
+  <span class="st"><button onclick="mv('${s}',-1)">−</button><b>${E[s]}</b><button onclick="mv('${s}',1)">+</button></span>
+  <span class="st"><button onclick="mv('${g}',-1)">−</button><b>${E[g]}</b><button onclick="mv('${g}',1)">+</button></span>
+  <span class="pt">${pts(E.ga,E.gb)?`<span class="st"><button onclick="mv('${p}',-1)">−</button><b>${E[p]}</b><button onclick="mv('${p}',1)">+</button></span>`
+   :`<select onchange="E.${p}=+this.value;calc()">${PTS.map((t,i)=>`<option value="${i}" ${E[p]===i?'selected':''}>${t}</option>`).join('')}</select>`}</span>`).join('')}`;
+ sv.innerHTML=`<span style="font-size:14px;color:var(--sub);align-self:center">Saca:</span><label><input type="radio" name="s" ${E.sA?'checked':''} onchange="E.sA=true;calc()"> ${esc(X.a)}</label><label><input type="radio" name="s" ${!E.sA?'checked':''} onchange="E.sA=false;calc()"> ${esc(X.b)}</label>`;
+ calc()}
+function mv(k,d){E[k]=Math.max(0,E[k]+d);if(k==='sa'||k==='sb')E[k]=Math.min(1,E[k]);if(k==='ga'||k==='gb')E[k]=Math.min(6,E[k]);
+ if((k==='ga'||k==='gb')&&!(E.ga===6&&E.gb===6)){E.pA=Math.min(E.pA,4);E.pB=Math.min(E.pB,4)}pinta()}
+// ganar un set dice algo de cómo está cada uno ese día: se ajusta la estimación previa a favor de quien lo ganó
+// (k = 0,15 en escala logit por set de diferencia, ajustado con 20.000 partidos reales de 2025-26)
+const KSET=0.15,ANC={};
+function abPara(dif){if(X.q==null)return AB;const k=X.mid+'|'+dif;if(!(k in ANC)){const lq=Math.log(X.q/(1-X.q))+KSET*dif;ANC[k]=anclar({...X,q:1/(1+Math.exp(-lq))})}return ANC[k]}
+function calc(){const [pa,pb]=abPara(E.sa-E.sb);
+ // puntos: ajustar AD/40 coherentes
+ let e={...E};if(!(e.ga===6&&e.gb===6)){if(e.pA===4&&e.pB<3)e.pA=3;if(e.pB===4&&e.pA<3)e.pB=3}
+ const sS=e.sA?e.pA:e.pB,sR=e.sA?e.pB:e.pA,P=vivo(pa,pb,{...e,pA:sS,pB:sR,ga:e.ga,gb:e.gb,sA:e.sA,sa:e.sa,sb:e.sb});
+ // escenarios: quién gana este juego
+ const tras=(ganaA)=>{const ng={...e,ga:e.ga+(ganaA?1:0),gb:e.gb+(ganaA?0:1),sA:!e.sA,pA:0,pB:0};
+  let sa=e.sa,sb=e.sb;const fin=(x,y)=>(x>=6&&x-y>=2)||x===7;
+  if(fin(ng.ga,ng.gb)){sa++;ng.ga=0;ng.gb=0}else if(fin(ng.gb,ng.ga)){sb++;ng.ga=0;ng.gb=0}
+  if(sa===2)return 1;if(sb===2)return 0;const [qa,qb]=abPara(sa-sb);return vivo(qa,qb,{...ng,sa,sb})};
+ const enTB=e.ga===6&&e.gb===6,srv=e.sA?X.a:X.b,rest=e.sA?X.b:X.a;
+ const pm=X.q!=null?X.q:partido(pa,pb,0,0);
+ out.innerHTML=`<h2>Ahora mismo</h2><div class="res"><div><span>${esc(X.a)}</span><b>${Math.round(P*100)}%</b><small>cuota justa <b style="display:inline;font-size:18px">${nf(1/P)}</b></small></div>
+  <div class="b"><span>${esc(X.b)}</span><b>${Math.round((1-P)*100)}%</b><small>cuota justa <b style="display:inline;font-size:18px">${nf(1/(1-P))}</b></small></div></div>
+  ${enTB?'':`<ul class="esc"><li>Si <b>${esc(srv)}</b> mantiene este saque: ${esc(X.a)} ${Math.round(tras(e.sA)*100)}%</li><li>Si <b>${esc(rest)}</b> rompe: ${esc(X.a)} ${Math.round(tras(!e.sA)*100)}%</li></ul>`}
+  <p class="meta">Antes de empezar: ${esc(X.a)} ${Math.round(pm*100)}% (${X.q!=null?'precio justo del mercado':'sin cuotas: solo con saque y resto'}). Mantiene su saque: ${esc(X.a)} ${Math.round(hold(pa)*100)}% · ${esc(X.b)} ${Math.round(hold(pb)*100)}%.</p>
+  <label style="font-size:14px;color:var(--sub)">¿Qué cuota te dan ahora por <b>${esc(X.a)}</b>?</label><input id="cv" type="number" step="0.01" inputmode="decimal" placeholder="ej. 2,40" oninput="valor(${P})">
+  <label style="font-size:14px;color:var(--sub);margin-top:6px;display:block">¿Y por <b>${esc(X.b)}</b>?</label><input id="cv2" type="number" step="0.01" inputmode="decimal" placeholder="ej. 1,60" oninput="valor(${P})">
+  <div id="vv"></div>`}
+function valor(P){const a=parseFloat(String(cv.value).replace(',','.')),b=parseFloat(String(cv2.value).replace(',','.'));let h='';
+ for(const [o,p,n] of [[a,P,X.a],[b,1-P,X.b]]){if(!(o>1))continue;const ev=p*o-1;
+  h+=`<div class="val ${ev>=.05?'ok':ev>=-.02?'amb':'mal'}"><b>${esc(n)} a ${nf(o)}</b>: ${ev>=.05?'🟢 pagan bastante más que la cuota justa':'' }${ev<.05&&ev>=-.02?'🟡 más o menos lo justo':''}${ev<-.02?'🔴 pagan menos de lo justo':''} (${ev>0?'+':''}${nf(ev*100,1)}%). ${ev>=.05?'Antes de entrar, mira si hay algo en pista (lesión, bajón físico) que el cálculo no ve.':''}</div>`}
+ vv.innerHTML=h}
+(async()=>{try{D=(await (await fetch('datos/directo.json?'+Math.floor(Date.now()/300000))).json()).partidos}catch(e){out.innerHTML='No se pudieron cargar los partidos.';return}
+ const ahora=Date.now();D=D.filter(x=>!x.ini||new Date(x.ini).getTime()>ahora-5*3600e3);
+ sel.innerHTML=D.map((x,i)=>`<option value="${i}">${x.ini?new Date(x.ini).toLocaleString('es-ES',{weekday:'short',hour:'2-digit',minute:'2-digit'}):''} · ${esc(x.a)} vs ${esc(x.b)} · ${esc(x.t)}</option>`).join('');
+ const k=location.hash.slice(1);const i0=Math.max(0,D.findIndex(x=>x.mid===k));sel.value=i0;
+ const elegir=()=>{X=D[+sel.value];AB=anclar(X);E={sa:0,sb:0,ga:0,gb:0,sA:true,pA:0,pB:0};pinta()};
+ sel.onchange=elegir;if(D.length)elegir();else out.innerHTML='No hay partidos hoy ni mañana.'})();
+</script></body></html>

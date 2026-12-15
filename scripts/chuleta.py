@@ -882,6 +882,16 @@ def registrar_papel(alertas):
     print(f"Registro en papel: {n} apuestas guardadas o actualizadas.")
 
 
+VIVO = []  # partidos para la calculadora en directo (docs/datos/directo.json)
+
+
+def escribir_vivo():
+    (RAIZ / "docs" / "datos").mkdir(parents=True, exist_ok=True)
+    (RAIZ / "docs" / "datos" / "directo.json").write_text(json.dumps({"generado": datetime.now(MADRID).strftime("%d/%m %H:%M"),
+                                                                      "partidos": sorted(VIVO, key=lambda x: x["ini"])},
+                                                                     ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 SENALES = []  # señales del día (se registran en datos/papel/senales.csv)
 RUTA_SENALES = RAIZ / "datos" / "papel" / "senales.csv"
 CAMPOS_SENALES = ["registrado", "foto_cuotas", "partido", "match_id", "jugador_id", "jugador", "rival", "circuito", "torneo",
@@ -1171,7 +1181,8 @@ def directo_html(f, mk, pA):
             "<tr><th></th><th>Antes de empezar</th><th>Si gana el 1.er set</th><th>Si pierde el 1.er set</th><th>Si llegan al set decisivo</th></tr>"
             + "".join(filas) + "</table></div><div class='nu'>Calculado con casi 20.000 partidos reales de 2025-26: lo que acabó pasando cuando un jugador "
             "con esa probabilidad previa ganaba o perdía el primer set. Si en directo te pagan <b>bastante más</b> que esta cuota, el mercado está exagerando "
-            "la reacción. Es una referencia media: lesiones, físico o un cambio claro de juego en pista pesan más.</div></div>")
+            "la reacción. Es una referencia media: lesiones, físico o un cambio claro de juego en pista pesan más.</div>"
+            f"<a class='bt sec' style='margin-top:8px;display:inline-block' href='directo.html#{html.escape(f['r'].get('matchId') or '')}'>📺 Calculadora con el marcador exacto</a></div>")
 
 
 def veredicto(f, mk, pts, rA, rB, id1, id2):
@@ -2197,6 +2208,17 @@ def generar(filas):
             except Exception as ex:
                 print("Aviso cabecera partido:", ex)
                 cabp = ""
+            try:
+                import info as IN
+                fx = AN.ficha(id1) or AN.ficha(id2) or {}
+                sexo_ = fx.get("sexo") or ("mujeres" if f["r"].get("tour") in ("wta", "challenger-women", "wta-125") else "hombres")
+                sup_ = {"dura": "hard", "dura (cubierta)": "hard", "tierra": "clay", "hierba": "grass"}.get(f["sup"], f["sup"])
+                pr_ = IN.proyeccion(IN.sr_jugador(id1, sexo_, sup_), IN.sr_jugador(id2, sexo_, sup_), sup_, f.get("vel"))
+                VIVO.append({"mid": f["r"].get("matchId"), "ini": f["r"].get("startTime") or "", "a": f["A"]["nombre"], "b": f["B"]["nombre"],
+                             "t": f["torneo"], "c": f["circ"], "q": round(mk["justa"], 4) if mk.get("justa") is not None else (round(pA, 4) if pA else None),
+                             "pa": round(pr_["pa"], 4) if pr_ else None, "pb": round(pr_["pb"], 4) if pr_ else None, "sx": sexo_})
+            except Exception as ex:
+                print("Aviso directo:", ex)
             if sg and f["r"].get("startTime"):
                 SENALES.append({"mid": f["r"].get("matchId"), "jid": id1 if sg["lado"] == 0 else id2, "inicio": f["r"]["startTime"],
                                 "jugador": sg["nombre"], "rival": f["B"]["nombre"] if sg["lado"] == 0 else f["A"]["nombre"],
@@ -2255,6 +2277,10 @@ def generar(filas):
         print("Perfiles:", IN.escribir_perfiles(datetime.now(MADRID).date()))
     except Exception as ex:
         print("Aviso perfiles:", ex)
+    try:
+        escribir_vivo()
+    except Exception as ex:
+        print("Aviso directo:", ex)
     try:
         registrar_senales()
         escribir_sistema()
