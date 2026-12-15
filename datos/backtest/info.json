@@ -1,0 +1,67 @@
+{
+ "n": 16970,
+ "ganador_corr_discrepancia": 0.003,
+ "ganador_modelo_10pts_mas": {
+  "n": 4820,
+  "real": 0.471,
+  "mercado": 0.466,
+  "roi": -8.7
+ },
+ "total_corr": 0.015,
+ "total_mas_0.05": {
+  "n": 7288,
+  "roi": -6.6,
+  "acierto": 0.503,
+  "esperado": 0.5
+ },
+ "total_menos_0.05": {
+  "n": 2094,
+  "roi": -2.5,
+  "acierto": 0.52,
+  "esperado": 0.496
+ },
+ "total_mas_0.1": {
+  "n": 2558,
+  "roi": -8.6,
+  "acierto": 0.494,
+  "esperado": 0.501
+ },
+ "total_menos_0.1": {
+  "n": 1150,
+  "roi": -2.3,
+  "acierto": 0.519,
+  "esperado": 0.495
+ },
+ "total_mas_0.15": {
+  "n": 919,
+  "roi": -6.0,
+  "acierto": 0.506,
+  "esperado": 0.498
+ },
+ "total_menos_0.15": {
+  "n": 770,
+  "roi": -2.2,
+  "acierto": 0.518,
+  "esperado": 0.495
+ },
+ "cansancio_25_mas_que_rival": {
+  "n": 3339,
+  "dif_pts": 0.8,
+  "z": 0.99
+ },
+ "cansancio_indice_50_o_mas": {
+  "n": 1862,
+  "dif_pts": 0.5,
+  "z": 0.46
+ },
+ "rivales_comunes_6pts_juegos": {
+  "n": 6338,
+  "dif_pts": 2.0,
+  "z": 3.56
+ },
+ "racha_contra_rivales_flojos": {
+  "n": 2321,
+  "dif_pts": -2.9,
+  "z": -3.06
+ }
+}
