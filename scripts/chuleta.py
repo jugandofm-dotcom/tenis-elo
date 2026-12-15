@@ -501,6 +501,7 @@ def linea_partido(a):
     val = f" ({a['val_rival']})" if a["val_rival"] else ""
     cuando = "hoy" if a["dias"] == 0 else "ayer" if a["dias"] == 1 else f"hace {a['dias']} d"
     ronda = f" {e(a['ronda'])}" if a.get("ronda") else ""
+    st = re.sub(r"(\d)\.(\d)", r"\1,\2", st)  # decimales con coma
     return f"<b>{a['fecha'][8:10]}/{a['fecha'][5:7]}</b> ({cuando}){ronda}: <b class='{'pos' if a['gana'] else 'neg'}'>{gp}</b> vs {e(a['rival'])}{val} {e(a['res'])}{mins}{ret}{mto}{rend}{st}"
 
 
@@ -527,6 +528,31 @@ def texto_rend(nombre, r):
     fmt = lambda v: "–" if v is None else f"<span class='{'neg' if v < 1 else 'pos' if v > 1.5 else ''}'>{v:.2f}</span>"
     partes.append(f"DR medio: semana {fmt(m.get('semana'))}, temporada {fmt(m.get('temporada'))}, histórico {fmt(m.get('historico'))}")
     return f"<div class='rd'><b>{e(nombre)}</b>: " + " · ".join(partes) + "</div>"
+
+
+def forma_detalle(nombre, r):
+    """Tarjeta visual con el DR medio (semana, temporada, histórico) y el detalle de cada partido de la semana."""
+    e = html.escape
+    if not r:
+        return f"<div class='fd'><h5>{e(nombre)}</h5><p class='vacio'>Sin historial en nuestros datos.</p></div>"
+    m = r.get("dr") or {}
+    def chip(t, v):
+        if v is None:
+            return f"<div class='drc'><span>{t}</span><b>–</b></div>"
+        cls = "neg" if v < 1 else "pos" if v > 1.3 else ""
+        return f"<div class='drc {cls}'><span>{t}</span><b>{v:.2f}</b></div>".replace(".", ",")
+    s_ = r.get("sem")
+    cab = (f"semana {s_['g']}-{s_['p']} · {round(s_['min'] / 60, 1)} h en pista".replace(".", ",")
+           + ("" if s_.get("vs") is None else f" · <span class='{'pos' if s_['vs'] > 0 else 'neg' if s_['vs'] < 0 else ''}'>{s_['vs']:+.1f} victorias frente a lo que esperaban las casas</span>".replace(".", ",", 1))
+           if s_ else "sin partidos en los últimos 7 días")
+    mto = "".join(f"<div class='aviso'>🚩 Atención médica el {e(x[0][8:10] + '/' + x[0][5:7])} en {e(x[1])}"
+                  + (f" ({e(x[2])}, {x[3]} min)" if x[2] else "") + (f" · {x[4]} esta temporada" if x[4] else "") + "</div>"
+                  for x in (r.get("mto") or []))
+    lista = r.get("sem_det") or ([r["ant"]] if r.get("ant") else [])
+    tit = "Partidos de esta semana" if r.get("sem_det") else "Su último partido"
+    filas = "".join(f"<li>{linea_partido(a)}</li>" for a in lista)
+    return (f"<div class='fd'><h5>{e(nombre)}</h5><div class='drs'>{chip('DR semana', m.get('semana'))}{chip('DR temporada', m.get('temporada'))}{chip('DR histórico', m.get('historico'))}</div>"
+            f"<p class='fdc'>{cab}</p>{mto}" + (f"<h6>{tit}</h6><ul class='ps'>{filas}</ul>" if filas else "") + "</div>")
 
 
 def bloque_yield(an, mk, hj, tj):
@@ -1843,6 +1869,9 @@ def cabecera_partido(f, id1, id2, rA, rB, mk, pA):
             datos.append(f"Valoración <b>{fi['val']}</b>")
         if mano:
             datos.append("<b>zurdo</b>" if mano == "L" else "diestro")
+        drt = ((r_ or {}).get("dr") or {}).get("temporada")
+        if drt:
+            datos.append(f"DR <b>{drt:.2f}</b>".replace(".", ","))
         out.append(f"<div class='jc'><div class='jt'><span class='fl'>{bandera(pj.get('country') or fi.get('pais'))}</span>"
                    f"<a href='jugadores.html#{e(jid)}'>{e(nombre)}</a><button type='button' class='st' data-id='{e(jid or '')}' data-n='{e(nombre)}' title='Seguir a este jugador'>☆</button></div>"
                    f"<div class='jd'>{' · '.join(datos)}</div><div class='jf'>{e(fo)}</div>"
@@ -1855,6 +1884,13 @@ def historial_html(f, id1, id2):
     """Últimos partidos de cada jugador y el cara a cara, con enlaces a las fichas para ir navegando."""
     e = html.escape
     nf = lambda x: f"{x:.2f}".replace(".", ",")
+    def drh(x):
+        st = x[16] if len(x) > 16 else None
+        if not st or st[0] is None or st[1] is None or st[0] >= 100:
+            return "–"
+        d = st[1] / (100 - st[0])
+        return f"<b class='{'neg' if d < 1 else 'pos' if d > 1.3 else ''}'>{d:.2f}</b>".replace(".", ",")
+
     def bloque(nombre, jid):
         fi = AN.ficha(jid)
         if not fi:
@@ -1868,9 +1904,9 @@ def historial_html(f, id1, id2):
             rd = RONDA.get(x[5] or "", x[5] or "")
             filas.append(f"<tr><td><span class='rs {'g' if x[10] else 'p'}'>{'G' if x[10] else 'P'}</span></td>"
                          f"<td><a href='jugadores.html#{e(x[6] or '')}'>{e(x[7] or '')}</a><br><small>{e(x[0][8:10])}/{e(x[0][5:7])} · {e(x[1])}{(' · ' + e(rd)) if rd else ''}</small></td>"
-                         f"<td><a class='vp' href='partido.html#{e(jid)}|{e(x[0])}|{e(x[6] or '')}'>{sets or e(x[12] or '')}<i>ver partido ›</i></a></td><td>{nf(x[18]) if len(x) > 18 and x[18] else '–'}</td></tr>")
+                         f"<td><a class='vp' href='partido.html#{e(jid)}|{e(x[0])}|{e(x[6] or '')}'>{sets or e(x[12] or '')}<i>ver partido ›</i></a></td><td>{drh(x)}</td><td>{nf(x[18]) if len(x) > 18 and x[18] else '–'}</td></tr>")
         return (f"<h5><a href='jugadores.html#{e(jid)}'>{e(nombre)}</a> · últimos partidos</h5><div class='tw'><table class='hi'>"
-                f"<tr><th></th><th>Rival</th><th>Resultado</th><th>Cuota</th></tr>{''.join(filas)}</table></div>")
+                f"<tr><th></th><th>Rival</th><th>Resultado</th><th>DR</th><th>Cuota</th></tr>{''.join(filas)}</table></div>")
     fa = AN.ficha(id1)
     h2 = [x for x in (fa or {}).get("partidos", []) if x[6] == id2]
     cara = ""
@@ -2318,7 +2354,10 @@ def generar(filas):
                 f"<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='an' hidden><h3 class='ptit'>Análisis</h3>{anal or '<p class=vacio>No hay datos suficientes de estos jugadores.</p>'}</div>"
                 f"<div class='pn' data-p='h' hidden><h3 class='ptit'>Historial</h3>{hist}</div>"
-                f"<div class='pn' data-p='f' hidden><h3 class='ptit'>Forma</h3>{visual}{avisos}{semana}</div>"
+                f"<div class='pn' data-p='f' hidden><h3 class='ptit'>Forma</h3>{visual}{avisos}"
+                f"<div class='fds'>{forma_detalle(f['A']['nombre'], rA)}{forma_detalle(f['B']['nombre'], rB)}</div>"
+                f"<div class='nu'>DR (dominio) = puntos ganados al resto ÷ puntos perdidos al saque. Más de 1 = ganó más puntos de los que cedió; "
+                f"por encima de 1,3, dominio claro. En cada partido: saque y resto frente a su nivel habitual (entre paréntesis, la diferencia), y lo que hizo mejor 🟢 y peor 🔴.</div></div>"
                 f"<div class='pn' data-p='c' hidden><h3 class='ptit'>Contexto</h3>{ctx or '<p class=vacio>Sin datos de contexto para este partido.</p>'}</div>"
                 f"<div class='pn' data-p='j' hidden><h3 class='ptit'>Jugadores</h3>{jgh or '<p class=vacio>Sin datos suficientes de estos jugadores.</p>'}</div>"
                 f"<div class='pn' data-p='m' hidden><h3 class='ptit'>Más datos</h3>{lectura_html(an, rA, rB, f.get('rfin'), mk, f['vel'], f.get('sup_txt') or f['sup'], yfrase)}{ytabla}"
