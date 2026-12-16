@@ -9,15 +9,15 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 16/12 10:05,WTA 125,Limoges,dura,Smith T. N.,Valdmannova V.,0.272,"3,86","1,44",+4.5,"2,10","2,10",20.5,"2,19","2,02",
 16/12 11:30,Challenger,Guanzate,dura,Travaglia S.,Miyoshi K.,0.522,"2,01","2,20",-0.5,"2,08","2,12",22.5,"2,17","2,04",
 16/12 11:30,Challenger,Guanzate,dura,Debru G.,Bobichon M.,0.686,"1,53","3,34",-3.5,"2,16","2,04",22.5,"2,27","1,95",
-16/12 11:30,WTA 125,Limoges,dura,Zhang S.,Avdeeva J.,0.792,"1,35","5,15",-4.5,"1,97","2,35",20.5,"2,30","2,00",Avdeeva J.: valoración provisional (10 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+16/12 11:30,WTA 125,Limoges,dura,Zhang S.,Avdeeva J.,0.792,"1,35","5,15",-4.5,"1,96","2,36",19.5,"2,00","2,30",Avdeeva J.: valoración provisional (10 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 16/12 13:00,Challenger,Guanzate,dura,Willwerth B.,Gadamauri B.,0.285,"3,68","1,47",+3.5,"2,24","1,97",21.5,"2,07","2,13",
 16/12 13:00,Challenger,Guanzate,dura,Gulin S.,Makk P.,0.667,"1,57","3,16",-2.5,"1,92","2,32",22.5,"2,13","2,07",
-16/12 13:00,WTA 125,Limoges,dura,Sorribes Tormo S.,Jacquemot E.,0.378,"2,78","1,69",+3.5,"2,07","2,14",20.5,"2,10","2,10",
+16/12 13:00,WTA 125,Limoges,dura,Sorribes Tormo S.,Jacquemot E.,0.378,"2,78","1,69",+3.5,"2,07","2,13",20.5,"2,10","2,10",
 16/12 15:00,Challenger,Blumenau,tierra,Ortenblad Nogueira H.,Fontes Damorim F.,0.233,"4,60","1,39",+4.5,"2,19","2,09",20.5,"2,20","2,08",Ortenblad Nogueira H.: valoración provisional (4 partidos) | Ortenblad Nogueira H.: retirada/walkover hace 0 días (2026-12-16) | Fontes Damorim F.: valoración provisional (2 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 16/12 15:10,Challenger,Blumenau,tierra,Villanueva G.,Zanellato N.,0.815,"1,31","5,77",-5.5,"2,16","2,12",19.5,"2,23","2,06",Zanellato N.: retirada/walkover hace 23 días (2026-11-23)
 16/12 15:10,Challenger,Blumenau,tierra,Cigarran T.,Wong T. F.,0.891,"1,20","9,84",-6.5,"2,30","2,00",18.5,"2,25","2,04",Wong T. F.: valoración provisional (7 partidos)
 16/12 15:45,Challenger,Guanzate,dura,Massard L.,Tabacco G.,0.387,"2,71","1,71",+2.5,"2,18","2,02",21.5,"2,03","2,17",
-16/12 15:45,WTA 125,Limoges,dura,Monnot A.,Ponchet J.,0.219,"4,80","1,34",+4.5,"2,30","1,93",19.5,"1,98","2,24",Monnot A.: valoración provisional (14 partidos)
+16/12 15:45,WTA 125,Limoges,dura,Monnot A.,Ponchet J.,0.219,"4,80","1,34",+4.5,"2,31","1,93",19.5,"1,98","2,23",Monnot A.: valoración provisional (14 partidos)
 16/12 16:30,Challenger,Blumenau,tierra,Goncalves dos Santos M.,Chabalgoity P. H.,0.150,"7,02","1,23",+6.5,"1,94","2,29",18.5,"2,16","2,05",Goncalves dos Santos M.: valoración provisional (4 partidos) | Chabalgoity P. H.: valoración provisional (1 partidos)
 16/12 16:30,Challenger,Blumenau,tierra,Goncalves V.,De La Fuente S.,0.351,"3,00","1,62",+3.5,"2,10","2,10",21.5,"2,19","2,01",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 16/12 16:30,Challenger,Blumenau,tierra,Martinez T.,Ribero F.,0.557,"1,89","2,37",-1.5,"2,05","2,16",21.5,"2,16","2,05",
@@ -26,8 +26,8 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 16/12 17:10,Challenger,La Paz 2,tierra,Ficovich J. P.,Claverie L.,0.578,"1,82","2,49",-1.5,"2,00","2,21",22.5,"2,14","2,06",
 16/12 18:00,Challenger,Blumenau,tierra,Roca Batalla O.,Oliveira N.,0.819,"1,28","5,79",-4.5,"1,91","2,33",20.5,"2,25","1,97",Oliveira N.: valoración provisional (5 partidos)
 16/12 18:30,Challenger,La Paz 2,tierra,Brown P.,Alvarez Valdes L. C.,0.081,"12,98","1,14",+6.5,"2,09","2,11",17.5,"1,95","2,27",
-16/12 18:45,WTA 125,Limoges,dura,Pigato L.,Boulard L.,0.874,"1,20","8,33",-5.5,"1,87","2,39",18.5,"2,07","2,13",Boulard L.: valoración provisional (5 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-16/12 20:50,WTA 125,Limoges,dura,Minnen G.,Timofeeva M.,0.417,"2,52","1,80",+2.5,"2,10","2,10",21.5,"2,19","2,01",
+16/12 18:45,WTA 125,Limoges,dura,Pigato L.,Boulard L.,0.874,"1,20","8,33",-5.5,"1,87","2,40",18.5,"2,07","2,13",Boulard L.: valoración provisional (5 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+16/12 20:50,WTA 125,Limoges,dura,Minnen G.,Timofeeva M.,0.561,"1,87","2,39",-1.5,"2,02","2,18",21.5,"2,20","2,01",
 16/12 22:40,Challenger,Blumenau,tierra,Malacarne B.,Ribeiro E.,0.074,"14,12","1,13",+6.5,"2,16","2,04",17.5,"2,01","2,20",Malacarne B.: valoración provisional (4 partidos)
 17/12 05:00,Challenger,Nonthaburi 4,dura,Matsuoka H.,Purcell M.,0.280,"3,82","1,49",+3.5,"2,32","1,99",21.5,"2,13","2,15",Purcell M.: retirada/walkover hace 3 días (2026-12-13)
 17/12 05:00,Challenger,Nonthaburi 4,dura,Moriya H.,Dev S D P.,0.765,"1,37","4,47",-4.5,"1,96","2,26",19.5,"1,98","2,24",
@@ -35,9 +35,9 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 17/12 06:30,Challenger,Nonthaburi 4,dura,Sornlaksup P.,Cui J.,0.227,"4,72","1,38",+4.5,"2,34","1,97",19.5,"2,03","2,26",Sornlaksup P.: valoración provisional (10 partidos)
 17/12 10:00,Challenger,Guanzate,dura,Iannaccone F.,Sanchez Quilez A.,0.426,"2,47","1,83",+2.5,"2,04","2,16",21.5,"2,09","2,11",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 17/12 10:00,Challenger,Guanzate,dura,Rossi L.,Rincon D.,0.181,"5,81","1,28",+4.5,"2,32","1,92",20.5,"2,24","1,98",
-17/12 10:00,WTA 125,Limoges,dura,Garland J.,Gorgodze E.,0.866,"1,21","7,83",-5.5,"1,87","2,40",18.5,"2,08","2,12",
+17/12 10:00,WTA 125,Limoges,dura,Garland J.,Gorgodze E.,0.866,"1,21","7,83",-6.5,"2,40","1,87",18.5,"2,09","2,11",
 17/12 11:30,Challenger,Guanzate,dura,Martin Manzano J. C.,Deckers A.,0.320,"3,28","1,54",+3.5,"2,11","2,09",21.5,"2,04","2,16",
-17/12 11:30,WTA 125,Limoges,dura,Zhang S.,Valdmannova V.,0.748,"1,40","4,17",-4.5,"1,96","2,26",19.5,"2,03","2,18",
+17/12 11:30,WTA 125,Limoges,dura,Zhang S.,Valdmannova V.,0.748,"1,40","4,17",-4.5,"1,96","2,27",19.5,"2,03","2,17",
 17/12 13:00,Challenger,Guanzate,dura,Travaglia S.,Bonding O.,0.684,"1,54","3,32",-3.5,"2,17","2,03",22.5,"2,27","1,95",
 17/12 13:00,WTA 125,Limoges,dura,Kucmova A.,Lim J.,0.356,"2,95","1,63",+3.5,"2,15","2,05",20.5,"2,10","2,10",Kucmova A.: valoración provisional (14 partidos) | Lim J.: valoración provisional (5 partidos)
 17/12 14:00,Challenger,Blumenau,tierra,Boscardin Dias P.,Schenekenberg G.,0.905,"1,16","11,10",-5.5,"1,88","2,37",18.5,"2,05","2,16",
@@ -47,10 +47,10 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 17/12 14:00,Challenger,Blumenau,tierra,Fontes Damorim F.,Cigarran T.,0.256,"4,18","1,44",+4.5,"2,17","2,11",20.5,"2,23","2,06",Fontes Damorim F.: valoración provisional (2 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 17/12 14:00,Challenger,Blumenau,tierra,Villanueva G.,De La Fuente S.,0.794,"1,32","5,10",-5.5,"2,25","1,97",19.5,"2,09","2,11",
 17/12 14:00,Challenger,Blumenau,tierra,Roca Batalla O.,Chabalgoity P. H.,0.933,"1,12","15,78",-6.5,"1,98","2,23",17.5,"2,07","2,13",Chabalgoity P. H.: valoración provisional (1 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-17/12 14:30,WTA 125,Limoges,dura,Ponchet J.,Friedsam A-L.,0.590,"1,78","2,56",-2.5,"2,09","2,11",21.5,"2,12","2,08",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-17/12 16:00,WTA 125,Limoges,dura,Alexandrova E.,Ristic M.,0.900,"1,17","10,48",-6.5,"2,34","1,91",18.5,"2,16","2,04",
+17/12 14:30,WTA 125,Limoges,dura,Ponchet J.,Friedsam A-L.,0.590,"1,78","2,56",-2.5,"2,09","2,11",21.5,"2,13","2,07",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+17/12 16:00,WTA 125,Limoges,dura,Alexandrova E.,Ristic M.,0.900,"1,17","10,48",-6.5,"2,32","1,92",18.5,"2,18","2,03",
 17/12 17:00,Challenger,La Paz 2,tierra,Perez B.,Alves M.,0.127,"8,30","1,20",+5.5,"1,96","2,25",19.5,"2,08","2,12",Alves M.: retirada/walkover hace 15 días (2026-12-01)
 17/12 17:00,Challenger,La Paz 2,tierra,Aboian V.,Hernandez R. S. L.,0.827,"1,27","6,07",-5.5,"2,01","2,19",18.5,"1,96","2,26",Hernandez R. S. L.: valoración provisional (11 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-17/12 17:30,WTA 125,Limoges,dura,Tubello A.,Sorribes Tormo S.,0.494,"2,13","2,07",+0.5,"2,07","2,13",20.5,"2,02","2,18",
+17/12 17:30,WTA 125,Limoges,dura,Tubello A.,Sorribes Tormo S.,0.494,"2,13","2,07",+0.5,"2,07","2,13",20.5,"2,03","2,18",
 17/12 18:30,Challenger,La Paz 2,tierra,Hernandez A.,Osorio J. S.,0.631,"1,66","2,85",-2.5,"1,97","2,24",21.5,"1,97","2,24",
 17/12 18:30,Challenger,La Paz 2,tierra,Ganesan A.,Magadan A.,0.318,"3,30","1,54",+3.5,"2,19","2,01",21.5,"2,16","2,04",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
