@@ -124,7 +124,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button.st');if
 const $=id=>document.getElementById(id);
 const IDX={lista:[],por:{}}, FICHAS={}, EST={a:null,b:null,sup:'todas',ctx:null};
 const SUPN={hard:'dura',clay:'tierra',grass:'hierba',carpet:'dura'};
-const TOURN={atp:'ATP','challenger-men':'Challenger',wta:'WTA','challenger-women':'WTA 125'};
+const TOURN={atp:'ATP','challenger-men':'Challenger',wta:'WTA','challenger-women':'WTA 125','itf-men':'ITF','itf-women':'ITF'};
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=(x,d=1)=>x==null||!isFinite(x)?'–':(x*100).toFixed(d).replace('.',',')+'%';
@@ -361,7 +361,7 @@ function ficha(f,lado){
   ${fila('Esta semana (7 días)',sem7)}${fila('Últimos 10',ult10)}${fila('Últimos 25',ult25)}${fila('Últimos 3 meses',tres)}${fila('Temporada '+new Date().getFullYear(),temp)}${fila('Últimos 12 meses',año)}${fila('Histórico (desde 2025)',hist)}</table></div>
   <div class="nota">"Victorias vs. lo esperado": victorias reales menos las que esperaban las casas por sus cuotas de cierre. Positivo = está rindiendo por encima de lo que cree el mercado.<br>DR (Dominance Ratio) = % puntos ganados al resto ÷ % puntos perdidos al saque: menos de 1 suele perder, 1-1,5 victoria ajustada, más de 1,5 contundente.</div>`;
  // por circuito
- const porT={};ps.filter(p=>p[P.fecha]>=corte).forEach(p=>{(porT[p[P.tour]]=porT[p[P.tour]]||[]).push(p)});
+ const porT={};ps.filter(p=>p[P.fecha]>=corte).forEach(p=>{(porT[p[P.tour]]=porT[p[P.tour]]||[]).push(p)});(f.itf||[]).filter(p=>p[P.fecha]>=corte).forEach(p=>{(porT['itf-women']=porT['itf-women']||[]).push(p)});
  h+=`<h3>Últimos 12 meses por circuito</h3><div class="tw"><table><tr><th></th><th class="num">G-P</th><th class="num">% victorias</th><th class="num">Valoración media rivales</th></tr>${Object.entries(porT).map(([t,l])=>{const r=resumen(l);return r?`<tr><td>${TOURN[t]}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pct(r.w/r.n,0)}</td><td class="num">${r.eloR?Math.round(r.eloR):'–'}</td></tr>`:''}).join('')}</table></div></div>`;
  // saque y resto
  const col=(r)=>r?[n1(r.dr,2),pct(r.spw/100),pct(r.rpw/100),pct(r.hold,0),pct(r.brk,0),pct(r.p1/100,0),pct(r.w1/100,0),pct(r.w2/100,0),n1(r.aceSG,2),n1(r.dfSG,2),pct(r.bpSalv,0),pct(r.bpConv,0),r.stN]:Array(13).fill('–');
@@ -375,12 +375,12 @@ function ficha(f,lado){
   <div class="nota">Los valores corregidos indican cómo sacaría y restaría ante un rival medio. Con pocos partidos en una superficie se acercan al valor general.</div>`}
  h+=`</div>`;
  // partidos
- h+=`<div class="card"><h2>Partidos${EST.sup!=='todas'?' en '+EST.sup:''} <span class="chip">${ps.length}</span></h2><div class="tw"><table><tr><th>Fecha</th><th>Torneo</th><th>Ronda</th><th>Rival</th><th class="num">Val. rival</th><th></th><th>Resultado</th><th class="num">Min</th><th class="num">Prob. casas</th><th class="num">Saque</th><th class="num">Resto</th><th class="num">DR</th><th class="num">Aces/DF</th></tr>
-  ${ps.slice(0,60).map(p=>{const st=p[P.st];return `<tr><td>${fmtF(p[P.fecha])}</td><td>${esc(p[P.torneo])} <span class="chip">${TOURN[p[P.tour]]}</span> <span class="chip">${SUPN[p[P.sup]]||''}${p[P.indoor]==='True'?' cub.':''}</span>${p[P.vel]!=null?` <span class="chip" title="velocidad medida del torneo">${p[P.vel]>0?'+':''}${n1(p[P.vel])}</span>`:''}</td><td>${esc(p[P.ronda]||'')}</td>
+ h+=`<div class="card"><h2>Partidos${EST.sup!=='todas'?' en '+EST.sup:''} <span class="chip">${ps.length}</span>${(f.itf||[]).length?` <span class="chip itf">+${f.itf.length} ITF</span>`:''}</h2><div class="tw"><table><tr><th>Fecha</th><th>Torneo</th><th>Ronda</th><th>Rival</th><th class="num">Val. rival</th><th></th><th>Resultado</th><th class="num">Min</th><th class="num">Prob. casas</th><th class="num">Saque</th><th class="num">Resto</th><th class="num">DR</th><th class="num">Aces/DF</th></tr>
+  ${[...ps,...(f.itf||[]).filter(p=>EST.sup==='todas'||SUPN[p[P.sup]]===EST.sup)].sort((a,b)=>b[P.fecha].localeCompare(a[P.fecha])).slice(0,60).map(p=>{const st=p[P.st],itf=String(p[P.tour]).startsWith('itf');return `<tr><td>${fmtF(p[P.fecha])}</td><td>${esc(p[P.torneo])} <span class="chip">${TOURN[p[P.tour]]}</span> <span class="chip">${SUPN[p[P.sup]]||''}${p[P.indoor]==='True'?' cub.':''}</span>${p[P.vel]!=null?` <span class="chip" title="velocidad medida del torneo">${p[P.vel]>0?'+':''}${n1(p[P.vel])}</span>`:''}</td><td>${esc(p[P.ronda]||'')}</td>
    <td>${IDX.por[p[P.rid]]?`<a class="j" href="#${f.id},${p[P.rid]}">${esc(p[P.rival])}</a>`:esc(p[P.rival])}${p[P.rrank]?` <small class="sub">(${esc(p[P.rrank])})</small>`:''}</td><td class="num">${p[P.relo]??'–'}</td>
-   <td class="${p[P.gana]?'W':'L'}">${p[P.gana]?'G':'P'}</td><td><a class="res" href="partido.html#${f.id}|${p[P.fecha]}|${p[P.rid]}" title="Ver cómo fue">${esc(p[P.res])} ›</a>${p[P.estado]==='retirada'?' <span class="chip">ret.</span>':''}</td><td class="num">${p[P.min]?Math.round(p[P.min]):''}</td>
+   <td class="${p[P.gana]?'W':'L'}">${p[P.gana]?'G':'P'}</td><td>${itf?esc(p[P.res]):`<a class="res" href="partido.html#${f.id}|${p[P.fecha]}|${p[P.rid]}" title="Ver cómo fue">${esc(p[P.res])} ›</a>`}${p[P.estado]==='retirada'?' <span class="chip">ret.</span>':''}</td><td class="num">${p[P.min]?Math.round(p[P.min]):''}</td>
    <td class="num">${p[P.pm]!=null?p[P.pm]+'%':''}</td><td class="num">${st?n1(st[S.spw]):''}</td><td class="num">${st?n1(st[S.rpw]):''}</td><td class="num ${drCls(DR(st))}">${st?n1(DR(st),2):''}</td><td class="num">${st?st[S.ace]+'/'+st[S.df]:''}</td></tr>`}).join('')}</table></div>
-  <div class="nota">Val. rival = su valoración de mercado justo antes del partido. Prob. casas = lo que daban las cuotas de cierre a este jugador. Saque/Resto = % de puntos ganados en ese partido. El número junto al torneo es su velocidad medida (puntos de saque por encima o por debajo de la media).</div></div>`;
+  <div class="nota">Val. rival = su valoración de mercado justo antes del partido. Prob. casas = lo que daban las cuotas de cierre a este jugador. Saque/Resto = % de puntos ganados en ese partido. El número junto al torneo es su velocidad medida (puntos de saque por encima o por debajo de la media). Los partidos <b>ITF</b> aparecen en la lista, pero no cuentan en la valoración, la forma ni las señales.</div></div>`;
  return h;
 }
 function comparar(A,B){

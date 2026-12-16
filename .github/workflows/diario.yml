@@ -43,6 +43,10 @@ jobs:
         if: github.event.schedule == '23 5 * * *'
         continue-on-error: true
         run: python scripts/cuotas.py diario
+      - name: 1c. Partidos ITF (aparte, solo para ver la actividad real de cada jugador)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python scripts/itf.py
       - name: 2. Recalcular Elo
         run: python scripts/elo.py
       - name: 3. Recalcular saque/resto y velocidad de torneos

@@ -163,6 +163,25 @@ def main():
                     mtos[x["jugador_id"]].append([x["fecha"], x["torneo"] or x["evento"], x["marcador"],
                                                   int(x["minutos"]) if x["minutos"] else None,
                                                   int(x["mtos_temporada"]) if x["mtos_temporada"].isdigit() else None])
+    # Partidos ITF (datos/itf/): solo para ver la actividad real; no entran en Elo, valoración ni modelos.
+    itf = defaultdict(list)
+    for ruta in sorted((RAIZ / "datos" / "itf").glob("*.csv")):
+        with open(ruta, newline="", encoding="utf-8") as fh:
+            for f in csv.DictReader(fh):
+                if f["fecha"] < limite:
+                    continue
+                for lado, gana in (("ganador", True), ("perdedor", False)):
+                    pid = f[f"{lado}_id"]; rival = "perdedor" if gana else "ganador"
+                    res = f["resultado"] if gana else girar(f["resultado"])
+                    itf[pid].append([f["fecha"], f["torneo"], f["tour"], f.get("superficie", ""), f.get("indoor", ""),
+                                     f.get("ronda", ""), f[f"{rival}_id"], f[rival], None, f[f"{rival}_rank"],
+                                     1 if gana else 0, res, f.get("estado", ""), minutos(f.get("minutos")),
+                                     prob_mercado(f, gana), None, None, None,
+                                     num(f.get("cuota_cierre_ganador" if gana else "cuota_cierre_perdedor")), None,
+                                     [int(f["juegos_ganador"] or 0), int(f["juegos_perdedor"] or 0)] if gana else
+                                     [int(f["juegos_perdedor"] or 0), int(f["juegos_ganador"] or 0)],
+                                     num(f.get("cuota_apertura_ganador" if gana else "cuota_apertura_perdedor")),
+                                     f["match_id"], f.get("pais_torneo", "")])
     SALIDA.mkdir(parents=True, exist_ok=True)
     indice, escritos = [], 0
     for pid, (sx, j) in actual.items():
@@ -183,6 +202,7 @@ def main():
             "elo_hist": hist.get(pid, []),
             "mto": sorted(mtos.get(pid, []), reverse=True),
             "partidos": ps[::-1],
+            "itf": sorted(itf.get(pid, []), key=lambda x: x[0], reverse=True),
         }
         ruta = SALIDA / f"{pid}.json"
         txt = json.dumps(ficha, ensure_ascii=False, separators=(",", ":"))

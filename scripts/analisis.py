@@ -260,6 +260,8 @@ def forma_num(rend):
     Cada partido de la semana se compara con su DR habitual en partidos con el mismo resultado (victorias con victorias,
     derrotas con derrotas). Así no sale "en forma" solo por haber ganado: quien sigue vivo en el cuadro siempre ha ganado.
     Una atención médica (MTO) en los últimos 14 días resta 0,7."""
+    if (rend or {}).get("itf_n"):  # viene de ITF: la semana de la app está incompleta
+        return 0.0, 0
     sem = (rend or {}).get("sem")
     if not sem:
         return 0.0, 0

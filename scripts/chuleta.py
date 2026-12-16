@@ -1411,6 +1411,8 @@ EVIDENCIA = {
     "defiende_futuro": ("sin efecto", "En 2025-26 no se vio que estos jugadores rindan menos de lo esperado"),
     "defiende_ahora": ("sin efecto", "En 2025-26 no se vio que estos jugadores rindan más de lo esperado"),
     "viaje": ("sin efecto", "Con pocos casos (258), no se vio que rindan peor de lo esperado"),
+    "itf": ("aviso", "Sus partidos ITF no entran en la forma, el Elo ni las señales de la app: mira su ficha para verlos"),
+    "paron": ("aviso", "Tras un parón largo, su valoración y su forma en la app son de antes de parar: tómalas con pinzas. Aún no está comprobado si el mercado lo tiene en cuenta"),
 }
 
 
@@ -1464,6 +1466,54 @@ def mto_txt(jid, mtos):
     return t
 
 
+def actividad_itf(jid, hoy):
+    """Partidos ITF recientes (datos/itf, fuera del Elo y de los modelos) y parones largos de un jugador."""
+    fi = AN.ficha(jid)
+    if not fi:
+        return None
+    h = hoy.isoformat()
+    itf = [x for x in fi.get("itf", []) if x[0] < h]
+    rec = [x for x in itf if (hoy - date.fromisoformat(x[0])).days <= 60]
+    # solo cuenta como "viene de ITF" si en el último mes ha jugado al menos tantos ITF como del resto
+    i30 = sum(1 for x in itf if (hoy - date.fromisoformat(x[0])).days <= 30)
+    o30 = sum(1 for x in fi.get("partidos", []) if x[0] < h and (hoy - date.fromisoformat(x[0])).days <= 30)
+    if not (i30 and i30 >= o30):
+        rec = []
+    fechas = sorted({x[0] for x in fi.get("partidos", []) + itf if x[0] < h}, reverse=True)
+    paron = None
+    for a, b in zip(fechas, fechas[1:]):
+        if (hoy - date.fromisoformat(a)).days > 120:
+            break
+        dias = (date.fromisoformat(a) - date.fromisoformat(b)).days
+        if dias >= 75:
+            paron = {"vuelta": a, "dias": dias, "antes": b}
+            break
+    inactivo = (hoy - date.fromisoformat(fechas[0])).days if fechas else None
+    if inactivo is not None and inactivo < 60:
+        inactivo = None
+    if not rec and not paron and not inactivo:
+        return None
+    torneos = list(dict.fromkeys(x[1] for x in rec))
+    return {"n": len(rec), "g": sum(1 for x in rec if x[10]), "desde": min((x[0] for x in rec), default=None),
+            "torneos": torneos, "paron": paron, "inactivo": inactivo, "ultimo": fechas[0] if fechas else None}
+
+
+ITF_CACHE = {}
+
+
+def itf_de(jid, f):
+    ini = f["r"].get("startTime")
+    hoy = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID).date() if ini else datetime.now(MADRID).date()
+    k = (jid, hoy)
+    if k not in ITF_CACHE:
+        try:
+            ITF_CACHE[k] = actividad_itf(jid, hoy)
+        except Exception as ex:
+            print("Aviso ITF:", ex)
+            ITF_CACHE[k] = None
+    return ITF_CACHE[k]
+
+
 def pistas_partido(f, mk, rA, rB, id1, id2):
     """Lo que el mercado puede estar infravalorando: (icono, texto). Pistas para mirar, no apuestas hechas."""
     import contexto as CX
@@ -1506,6 +1556,26 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
     if max(nA, nB) >= 4 and abs(nA - nB) >= 2:
         mas, men = (A, B) if nA > nB else (B, A)
         out.append(("🔋", f"<b>{e(mas)}</b> lleva {max(nA, nB)} partidos esta semana; <b>{e(men)}</b>, {min(nA, nB)}", "carga"))
+    # ITF y parones: la app no cuenta los ITF en la forma, así que avisa y no da pistas de forma de ese jugador
+    iA, iB = itf_de(id1, f), itf_de(id2, f)
+    for nombre, it in ((A, iA), (B, iB)):
+        if not it:
+            continue
+        if it["n"]:
+            dd = it["desde"]
+            out.append(("🎾", f"<b>{e(nombre)}</b> viene de jugar ITF: {it['n']} partidos ({it['g']}-{it['n'] - it['g']}) desde el {dd[8:10]}/{dd[5:7]}"
+                        f" ({e(', '.join(it['torneos'][:3]))}). Ojo: la forma de la app no cuenta los ITF", "itf"))
+        if it["paron"]:
+            pr = it["paron"]; meses = pr["dias"] / 30.4
+            cuanto = f"{meses:.0f} meses" if meses >= 2 else f"{pr['dias']} días"
+            out.append(("⏸️", f"<b>{e(nombre)}</b> volvió a jugar el {pr['vuelta'][8:10]}/{pr['vuelta'][5:7]} tras {cuanto} sin competir", "paron"))
+        if it.get("inactivo"):
+            u = it["ultimo"]
+            out.append(("⏸️", f"<b>{e(nombre)}</b> lleva {it['inactivo']} días sin competir (último partido el {u[8:10]}/{u[5:7]})", "paron"))
+    if iA and iA["n"]:
+        rA = None
+    if iB and iB["n"]:
+        rB = None
     # forma muy distinta
     fa, na = AN.forma_num(rA)
     fb, nb = AN.forma_num(rB)
@@ -1572,6 +1642,12 @@ def senal_partido(f, mk, rA, rB, extra_info=None):
             lado = 0 if d2 > 0 else 1
             mot[lado].append(f"⏱️ y se sigue moviendo hoy ({abs(d2):.0f} pts desde las {h[0][0]})")
             puntos[lado] += 0.5
+    id1_ = (f["r"].get("player1") or {}).get("playerId", "")
+    id2_ = (f["r"].get("player2") or {}).get("playerId", "")
+    con_itf = any((itf_de(j, f) or {}).get("n") for j in (id1_, id2_))
+    if con_itf:  # la forma de la app está incompleta: solo cuenta el dinero
+        rA = rB = None
+        extra_info = []
     fa, na = AN.forma_num(rA)
     fb, nb = AN.forma_num(rB)
     if na and nb and abs(fa - fb) >= 1.2:
@@ -1602,6 +1678,8 @@ def senal_partido(f, mk, rA, rB, extra_info=None):
         fb_ = AN.ficha((f["r"].get("player2") or {}).get("playerId", ""))
         if fa_ and fb_ and 0.03 < q < 0.97:
             x = MC.rasgos(fa_, fb_, d, pap, q if pap is not None else None)
+            if con_itf:
+                x = [0.0, x[1], 0.0, 0.0]
             pmod = MC.predecir(cf["coef"], math.log(q / (1 - q)), x)
     except Exception as ex:
         print("Aviso modelo conjunto:", ex)
@@ -1831,13 +1909,15 @@ def pistas_html(pis):
     if not pis:
         return ""
     e = html.escape
-    orden = {"probada": 0, None: 1, "sin efecto": 2}
+    orden = {"aviso": 0, "probada": 1, None: 2, "sin efecto": 3}
     pis = sorted(pis, key=lambda x: orden[EVIDENCIA.get(x[2], (None,))[0]])
     li = []
     for ic, tx, k in pis:
         ev = EVIDENCIA.get(k)
         if ev and ev[0] == "probada":
             b = f"<em class='evp' title='{e(ev[1])}'>✅ probada</em><small>{e(ev[1])}</small>"
+        elif ev and ev[0] == "aviso":
+            b = f"<em class='eva'>⚠️ datos incompletos</em><small>{e(ev[1])}</small>"
         elif ev:
             b = f"<em class='evn' title='{e(ev[1])}'>sin efecto probado</em><small>{e(ev[1])}</small>"
         else:
@@ -1858,8 +1938,8 @@ def cabecera_partido(f, id1, id2, rA, rB, mk, pA):
         fi = AN.ficha(jid) or {}
         p = (q if lado == 0 else 1 - q) if q is not None else ((pA if lado == 0 else 1 - pA) if pA is not None else None)
         sc, n = AN.forma_num(r_)
-        fo = AN.etiqueta_forma(sc, n)
-        ult = [x for x in fi.get("partidos", []) if x[12] != "walkover"][:6]
+        fo = "🎾 viene de jugar ITF" if (r_ or {}).get("itf_n") else AN.etiqueta_forma(sc, n)
+        ult = sorted([x for x in fi.get("partidos", []) + fi.get("itf", []) if x[12] != "walkover"], key=lambda x: x[0], reverse=True)[:6]
         bolas = "".join(f"<i class='{'g' if x[10] else 'p'}' title='{e(x[0])} {e(x[7] or '')} {e(x[11] or '')}'></i>" for x in reversed(ult))
         mano = PF.manos().get(jid)
         datos = []
@@ -1896,15 +1976,17 @@ def historial_html(f, id1, id2):
         if not fi:
             return ""
         filas = []
-        for x in fi["partidos"][:12]:
+        todos = sorted(fi["partidos"] + fi.get("itf", []), key=lambda x: x[0], reverse=True)
+        for x in todos[:12]:
+            es_itf = str(x[2]).startswith("itf")
             sets = " ".join(f"<b class='{'sw' if int(a) > int(b) else 'sl'}'>{a}-{b}{f'<sup>{t}</sup>' if t else ''}</b>"
                             for a, b, t in re.findall(r"(\d+)-(\d+)(?:\((\d+)\))?", x[11] or ""))
             if x[12] == "retirada":
                 sets += f" <small class='ret'>{'se retiró' if not x[10] else 'se retiró el rival'}</small>"
             rd = RONDA.get(x[5] or "", x[5] or "")
             filas.append(f"<tr><td><span class='rs {'g' if x[10] else 'p'}'>{'G' if x[10] else 'P'}</span></td>"
-                         f"<td><a href='jugadores.html#{e(x[6] or '')}'>{e(x[7] or '')}</a><br><small>{e(x[0][8:10])}/{e(x[0][5:7])} · {e(x[1])}{(' · ' + e(rd)) if rd else ''}</small></td>"
-                         f"<td><a class='vp' href='partido.html#{e(jid)}|{e(x[0])}|{e(x[6] or '')}'>{sets or e(x[12] or '')}<i>ver partido ›</i></a></td><td>{drh(x)}</td><td>{nf(x[18]) if len(x) > 18 and x[18] else '–'}</td></tr>")
+                         f"<td>{e(x[7] or '') if es_itf else f'<a href={chr(39)}jugadores.html#{e(x[6] or chr(32))}{chr(39)}>{e(x[7] or chr(32))}</a>'}<br><small>{e(x[0][8:10])}/{e(x[0][5:7])} · {e(x[1])}{(' · ' + e(rd)) if rd else ''}{' · <b class=itf>ITF</b>' if es_itf else ''}</small></td>"
+                         + (f"<td>{sets or e(x[12] or '')}</td>" if es_itf else f"<td><a class='vp' href='partido.html#{e(jid)}|{e(x[0])}|{e(x[6] or '')}'>{sets or e(x[12] or '')}<i>ver partido ›</i></a></td>") + f"<td>{drh(x)}</td><td>{nf(x[18]) if len(x) > 18 and x[18] else '–'}</td></tr>")
         return (f"<h5><a href='jugadores.html#{e(jid)}'>{e(nombre)}</a> · últimos partidos</h5><div class='tw'><table class='hi'>"
                 f"<tr><th></th><th>Rival</th><th>Resultado</th><th>DR</th><th>Cuota</th></tr>{''.join(filas)}</table></div>")
     fa = AN.ficha(id1)
@@ -2153,6 +2235,10 @@ def generar(filas):
             an = f.get("an")
             id1, id2 = (f["r"].get("player1") or {}).get("playerId", ""), (f["r"].get("player2") or {}).get("playerId", "")
             rA, rB = rendimiento(id1), rendimiento(id2)
+            for r_, j_ in ((rA, id1), (rB, id2)):
+                it_ = itf_de(j_, f)
+                if r_ is not None and it_ and it_["n"]:
+                    r_["itf_n"] = it_["n"]
             try:
                 pis = pistas_partido(f, mk, rA, rB, id1, id2)
             except Exception as ex:
@@ -2273,7 +2359,7 @@ def generar(filas):
                 vchip += " 🔔"
             def fila_j(nombre, lado, r_):
                 sc, n_ = AN.forma_num(r_)
-                ic = AN.etiqueta_forma(sc, n_).split()[0] if n_ else ""
+                ic = "🎾" if (r_ or {}).get("itf_n") else AN.etiqueta_forma(sc, n_).split()[0] if n_ else ""
                 pr = "" if pA is None else f"{(pA if lado == 0 else 1 - pA) * 100:.0f}%"
                 qj = mk.get("justa")
                 pj_ = (qj if lado == 0 else 1 - qj) if qj is not None else ((pA if lado == 0 else 1 - pA) if pA is not None else None)
