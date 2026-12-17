@@ -6,6 +6,9 @@ on:
     - cron: "43 18 * * *"   # 19:43: chuleta de mañana (orden de juego ya publicado casi siempre)
     - cron: "17 13 * * *"   # 14:17: primera foto de cuotas de mañana (para ver pronto hacia dónde entra el dinero)
     - cron: "37 20 * * *"   # 21:37: foto de cuotas de la noche
+    - cron: "47 8 * * *"    # 09:47: foto de cuotas de HOY (ver el dinero mientras entra)
+    - cron: "17 11 * * *"   # 12:17: foto de cuotas de HOY con Pinnacle
+    - cron: "47 16 * * *"   # 17:47: foto de cuotas de HOY
     - cron: "13 21 * * *"   # 22:13: repaso con el orden de juego completo (reutiliza las líneas de las 21:37)
   workflow_dispatch:
     inputs:
@@ -58,7 +61,8 @@ jobs:
       - name: 4. Chuleta de hoy y mañana
         env:
           LINEAS: ${{ (github.event.schedule == '17 13 * * *' || github.event.schedule == '37 20 * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.lineas == '1')) && '1' || '0' }}
-          ODDSPAPI: ${{ github.event.schedule == '37 20 * * *' && '1' || '0' }}
+          ODDSPAPI: ${{ (github.event.schedule == '37 20 * * *' || github.event.schedule == '17 11 * * *') && '1' || '0' }}
+          LINEAS_HOY: ${{ (github.event.schedule == '47 8 * * *' || github.event.schedule == '17 11 * * *' || github.event.schedule == '17 13 * * *' || github.event.schedule == '47 16 * * *') && '1' || '0' }}
         run: |
           for intento in 1 2 3; do
             python scripts/chuleta.py && break

@@ -10,7 +10,7 @@ USO = RAIZ / "datos" / "oddspapi_uso.json"
 MERC = json.load(open(RAIZ / "datos" / "oddspapi_mercados.json"))
 BASE = "https://api.oddspapi.io/v4"
 LIMITE = 240           # de 250 al mes, con margen
-CASAS = {"pinnacle": "Pinnacle", "betfair.es": "Betfair"}  # bet365 ya llega por Flashscore España
+CASAS = {"pinnacle": "Pinnacle"}  # bet365 llega por Flashscore España; Betfair daba siempre 404 y gastaba consultas
 
 
 def _uso():

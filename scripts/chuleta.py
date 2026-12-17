@@ -182,12 +182,8 @@ def _pc(om, mercado):
     return d
 
 
-def lineas_mercado():
-    """Con LINEAS=1 descarga las líneas de mañana (casas españolas) y las guarda; si no, usa las guardadas."""
-    carpeta = RAIZ / "datos" / "lineas"
-    carpeta.mkdir(parents=True, exist_ok=True)
-    manana = (datetime.now(MADRID) + timedelta(days=1)).strftime("%Y-%m-%d")
-    ruta_m = carpeta / f"{manana}.json"
+def _foto(carpeta, dia, desde, con_pinnacle):
+    ruta_m = carpeta / f"{dia}.json"
     reciente = ruta_m.exists() and (datetime.now().timestamp() - ruta_m.stat().st_mtime) < 20 * 60 \
         and os.environ.get("GITHUB_ACTIONS") != "true"
     if ruta_m.exists() and os.environ.get("GITHUB_ACTIONS") == "true":
@@ -197,13 +193,13 @@ def lineas_mercado():
             reciente = (datetime.now(MADRID) - t).total_seconds() < 20 * 60
         except Exception:
             reciente = False
-    if os.environ.get("LINEAS") == "1" and reciente:
-        print("Líneas de mañana descargadas hace menos de 20 minutos: se reutilizan.")
-    elif os.environ.get("LINEAS") == "1":
+    if reciente:
+        print(f"Líneas del {dia} descargadas hace menos de 20 minutos: se reutilizan.")
+    else:
         if gasto_mes() > float(os.environ.get("TOPE_MES", "4")):
             print("Gasto de Apify del mes por encima del tope: no se descargan líneas.")
         else:
-            entrada = {"mode": "matches", "dateFrom": "+1", "dateTo": "+1", "tours": TOURS, "matchType": "singles",
+            entrada = {"mode": "matches", "dateFrom": desde, "dateTo": desde, "tours": TOURS, "matchType": "singles",
                        "status": "scheduled", "includeStatistics": False, "includeH2H": False, "includeRankings": False,
                        "includeOdds": True, "oddsCountry": "ES", "oddsMarkets": "all", "maxItems": 1500}
             url = (f"https://api.apify.com/v2/acts/crawlplant~flashscore-tennis/run-sync-get-dataset-items"
@@ -231,12 +227,12 @@ def lineas_mercado():
             except Exception as ex:
                 print("Aviso: no se pudo leer Winamax:", ex)
             # bet365 ES, Betfair ES y Pinnacle (OddsPapi, 250 consultas gratis al mes: solo en la foto de la noche)
-            if os.environ.get("ODDSPAPI") == "1":
+            if con_pinnacle:
                 try:
                     import oddspapi
                     nombres = {x["matchId"]: (x.get("player1Name") or (x.get("player1") or {}).get("name") or "",
                                               x.get("player2Name") or (x.get("player2") or {}).get("name") or "") for x in datos if x.get("matchId")}
-                    oddspapi.enriquecer(lin, nombres, manana)
+                    oddspapi.enriquecer(lin, nombres, dia)
                     for v in lin.values():
                         p = v.get("pinnacle")
                         if p and p[0] and p[1]:
@@ -261,9 +257,29 @@ def lineas_mercado():
                         baja = sum(1 for k in comunes if nc[k][0] < pc[k][0] - 0.005)
                         sube = sum(1 for k in comunes if nc[k][0] > pc[k][0] + 0.005)
                         v["mov_casas"] = [baja, sube, len(comunes), ant["hora"][-5:]]
-            (carpeta / f"{manana}.json").write_text(json.dumps({"hora": datetime.now(MADRID).strftime("%d/%m %H:%M"), "lineas": lin},
+            if ant:  # los partidos que ya han empezado no vuelven en la foto: se conservan sus líneas
+                for mid, pv in ant["lineas"].items():
+                    lin.setdefault(mid, pv)
+            (carpeta / f"{dia}.json").write_text(json.dumps({"hora": datetime.now(MADRID).strftime("%d/%m %H:%M"), "lineas": lin},
                                                                separators=(",", ":")), encoding="utf-8")
-            print(f"Líneas del mercado de mañana: {len(lin)} partidos")
+            print(f"Líneas del mercado del {dia}: {len(lin)} partidos")
+
+
+def lineas_mercado():
+    """Fotos de cuotas (casas españolas). LINEAS=1: las de mañana; LINEAS_HOY=1: las de hoy (los partidos que aún no
+    han empezado, para ver el dinero mientras entra). ODDSPAPI=1 añade Pinnacle a la foto que se haga. Si no, usa las guardadas."""
+    carpeta = RAIZ / "datos" / "lineas"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    hoy = datetime.now(MADRID).strftime("%Y-%m-%d")
+    manana = (datetime.now(MADRID) + timedelta(days=1)).strftime("%Y-%m-%d")
+    pin = os.environ.get("ODDSPAPI") == "1"
+    if os.environ.get("LINEAS_HOY") == "1":
+        try:
+            _foto(carpeta, hoy, "today", pin)
+        except Exception as ex:
+            print("Aviso: foto de cuotas de hoy:", ex)
+    if os.environ.get("LINEAS") == "1":
+        _foto(carpeta, manana, "+1", pin and os.environ.get("LINEAS_HOY") != "1")
     todas = {}
     for p in sorted(carpeta.glob("*.json"))[-3:]:
         d = json.loads(p.read_text(encoding="utf-8"))
@@ -830,6 +846,79 @@ DINERO = []  # movimientos fuertes del mercado (aviso en la app 1.8)
 AVISOS = []  # avisos para jugadores seguidos (la app filtra por los ⭐ del usuario)
 
 
+ANTICIPO = RAIZ / "datos" / "papel" / "anticipo.csv"
+ANT_COLS = ["visto", "match_id", "inicio", "tipo", "jugador", "lado", "casa", "cuota", "justa_pin", "apertura", "pts"]
+
+
+def _apunta_anticipo(fila):
+    """Registro en papel de los avisos de anticipación (uno por partido, tipo y jugador), para comprobarlos en enero."""
+    if os.environ.get("GITHUB_ACTIONS") != "true" and not os.environ.get("ANTICIPO_LOCAL"):
+        return
+    ANTICIPO.parent.mkdir(parents=True, exist_ok=True)
+    previos = set()
+    if ANTICIPO.exists():
+        with open(ANTICIPO, newline="", encoding="utf-8") as fh:
+            previos = {(r["match_id"], r["tipo"], r["lado"]) for r in csv.DictReader(fh)}
+    if (fila["match_id"], fila["tipo"], str(fila["lado"])) in previos:
+        return
+    nuevo = not ANTICIPO.exists()
+    with open(ANTICIPO, "a", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=ANT_COLS)
+        if nuevo:
+            w.writeheader()
+        w.writerow(fila)
+
+
+def anticipo(f, mk, mid, ini, A, B, dia, hora):
+    """Avisos para llegar ANTES que el mercado:
+    ⏱️ el dinero empieza a entrar (2,5 pts o más desde la foto anterior, en la misma dirección que desde la apertura,
+       y todavía menos de 7 pts en total);
+    💡 una de tus casas paga al menos un 4% más que el precio justo de Pinnacle (las casas españolas suelen seguirle)."""
+    if datetime.fromisoformat(ini.replace("Z", "+00:00")) <= datetime.now(timezone.utc):
+        return
+    g = mk.get("ganador")
+    if not g or not g[0] or not g[1]:
+        return
+    nom = (A, B)
+    cj = lambda x: f"{x:.2f}".replace(".", ",")
+    casas = {MIS_CASAS[k]: v for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[0] and v[1]}
+    ahora = datetime.now(MADRID).strftime("%Y-%m-%d %H:%M")
+    ap = mk.get("apertura")
+    h = mk.get("hist") or []
+    if h and h[-1][1] and h[-1][2]:
+        paso = (1 / g[0] - 1 / h[-1][1]) * 100
+        total = (1 / g[0] - 1 / ap[0]) * 100 if ap and ap[0] else paso
+        if abs(paso) >= 2.5 and paso * total > 0 and abs(total) < 7:
+            lado = 0 if paso > 0 else 1
+            pin = mk.get("pinnacle")
+            conf = ""
+            if pin and pin[0] and pin[1]:
+                ppin = (1 / pin[lado]) / (1 / pin[0] + 1 / pin[1])
+                pes = (1 / g[lado]) / (1 / g[0] + 1 / g[1])
+                if ppin > pes + 0.015:
+                    conf = " · Pinnacle ya va por ahí"
+            mejor = max(casas.items(), key=lambda kv: kv[1][lado]) if casas else None
+            DINERO.append({"id": f"t-{mid}-{lado}", "inicio": ini, "titulo": f"⏱️ Empieza a entrar dinero en {nom[lado]}",
+                           "texto": f"{abs(paso):.1f}".replace(".", ",") + f" pts desde las {h[-1][0]} ({abs(total):.0f} desde la apertura){conf}"
+                                    f"{f' · mejor cuota {cj(mejor[1][lado])} en {mejor[0]}' if mejor else ''} · {A} vs {B} · {dia} {hora:%H:%M}"})
+            _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "temprano", "jugador": nom[lado], "lado": lado,
+                              "casa": mejor[0] if mejor else "", "cuota": mejor[1][lado] if mejor else g[lado], "justa_pin": "",
+                              "apertura": ap[lado] if ap else "", "pts": round(paso, 1)})
+    pin = mk.get("pinnacle")
+    if pin and pin[0] and pin[1] and casas:
+        for lado in (0, 1):
+            ppin = (1 / pin[lado]) / (1 / pin[0] + 1 / pin[1])
+            casa, cs = max(casas.items(), key=lambda kv: kv[1][lado])
+            o = cs[lado]
+            if 1.3 <= o <= 4 and o * ppin >= 1.04:
+                DINERO.append({"id": f"p-{mid}-{lado}", "inicio": ini, "titulo": f"💡 {casa} paga más que Pinnacle: {nom[lado]}",
+                               "texto": f"{cj(o)} en {casa}; precio justo de Pinnacle {cj(1 / ppin)} (+{(o * ppin - 1) * 100:.0f}%)"
+                                        f" · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
+                _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "pinnacle", "jugador": nom[lado], "lado": lado,
+                                  "casa": casa, "cuota": o, "justa_pin": round(1 / ppin, 3), "apertura": ap[lado] if ap else "",
+                                  "pts": round((o * ppin - 1) * 100, 1)})
+
+
 def aviso_seguidos(f, mk, id1, id2, fase):
     ini = f["r"].get("startTime")
     if not ini:
@@ -849,6 +938,10 @@ def aviso_seguidos(f, mk, id1, id2, fase):
             haci = A if d0 > 0 else B
             DINERO.append({"id": f"d-{mid}-{int(abs(d0) // 4)}", "inicio": ini, "titulo": f"💸 Entra dinero fuerte en {haci}",
                            "texto": f"{abs(d0):.0f} pts desde la apertura · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
+    try:
+        anticipo(f, mk, mid, ini, A, B, dia, hora)
+    except Exception as ex:
+        print("Aviso anticipo:", ex)
     AVISOS.append({"id": f"j-{mid}", "ids": [id1, id2], "inicio": ini,
                    "titulo": f"⭐ Juega {dia} a las {hora:%H:%M}: {A} vs {B}", "texto": txt})
     if mk.get("apertura") and mk.get("ganador"):
