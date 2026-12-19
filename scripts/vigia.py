@@ -56,7 +56,7 @@ def proximos(ahora):
         if ahora + timedelta(minutes=10) <= t <= ahora + timedelta(hours=8):
             n1 = r.get("player1Name") or (r.get("player1") or {}).get("name") or ""
             n2 = r.get("player2Name") or (r.get("player2") or {}).get("name") or ""
-            out[r["matchId"]] = (ini, n1, n2)
+            out[r["matchId"]] = (ini, n1, n2, (r.get("player1Rank"), r.get("player2Rank")), r.get("surface"))
     return out
 
 
@@ -110,7 +110,7 @@ def main():
         return
     hoy = datetime.now(MADRID).date()
     dias = sorted({"today" if datetime.fromisoformat(i.replace("Z", "+00:00")).astimezone(MADRID).date() == hoy else "+1"
-                   for i, _, _ in cerca.values()})
+                   for i, *_ in cerca.values()})
     datos = [x for x in descargar(dias) if x.get("matchId") in cerca]
     try:
         est = json.loads(ESTADO.read_text(encoding="utf-8"))
@@ -129,7 +129,9 @@ def main():
         p, casas = leer(x)
         if p is None:
             continue
-        ini, n1, n2 = cerca[mid]
+        ini, n1, n2, rks, sup = cerca[mid]
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from combinar import vale, extra
         e = est.get(mid)
         if not e:
             est[mid] = {"base": p, "ult": p, "hora": hora, "ini": ini, "cb": casas}
@@ -153,12 +155,12 @@ def main():
                 o = casas[lenta][lado_r]
                 o_mov = sum(casas[k][lado_r] for k in movidas) / len(movidas)
                 aid = f"r-{mid}-{lado_r}"
-                if 1.3 <= o <= 4 and o > o_mov + 0.02 and aid not in ya:
+                if 1.3 <= o <= 4 and o > o_mov + 0.02 and aid not in ya and vale(rks[lado_r], sup):
                     h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
                     f2 = lambda x: f"{x:.2f}".replace(".", ",")
                     pm = sum(pc(casas[k]) if lado_r == 0 else 1 - pc(casas[k]) for k in movidas) / len(movidas)
                     crudo.append({
-                        "id": aid, "inicio": ini, "min": round(1 / pm, 2), "mid": mid, "jug": (n1, n2)[lado_r], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"🐢 {lenta} aún paga {f2(o)} a {(n1, n2)[lado_r]}",
+                        "id": aid, "inicio": ini, "min": round(1 / pm, 2), "extra": extra(pm, sup), "mid": mid, "jug": (n1, n2)[lado_r], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"🐢 {lenta} aún paga {f2(o)} a {(n1, n2)[lado_r]}",
                         "texto": f"{', '.join(movidas[:4])} ya la han bajado (media {f2(o_mov)}) · {n1} vs {n2} · {h:%d/%m %H:%M}"})
                     ya.add(aid)
                     apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "rezagada",
@@ -187,14 +189,14 @@ def main():
                 nuevos += 1
         # en la última hora y cuarto el mercado está más afinado: basta un movimiento menor
         umbral = 1.5 if (datetime.fromisoformat(ini.replace("Z", "+00:00")) - ahora) <= timedelta(minutes=75) else 2.5
-        if abs(paso) >= umbral and paso * total > 0 and abs(total) < 7 and 1.3 <= mejor[1][lado] <= 4:
+        if abs(paso) >= umbral and paso * total > 0 and abs(total) < 7 and 1.3 <= mejor[1][lado] <= 4 and vale(rks[lado], sup):
             aid = f"v-{mid}-{lado}-{int(abs(total) // 2.5)}"
             if aid not in ya:
                 e["al"] = {"lado": lado, "p": p, "hora": hora}
                 cu = f"{mejor[1][lado]:.2f}".replace(".", ",")
                 pl = p if lado == 0 else 1 - p
                 crudo.append({
-                    "id": aid, "inicio": ini, "min": round(1 / pl, 2), "mid": mid, "jug": (n1, n2)[lado], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {(n1, n2)[lado]}",
+                    "id": aid, "inicio": ini, "min": round(1 / pl, 2), "extra": extra(pl, sup), "mid": mid, "jug": (n1, n2)[lado], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {(n1, n2)[lado]}",
                     "texto": f"{abs(paso):.1f}".replace(".", ",") + f" pts desde las {e['hora']} · mejor cuota {cu} en {mejor[0]}"
                              f" · {n1} vs {n2} · {h:%d/%m %H:%M}"})
                 apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "vigia",

@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import modelo
 import analisis as AN
-from combinar import combinar
+from combinar import combinar, vale, extra
 
 RAIZ = Path(__file__).resolve().parent.parent
 TOURS = ["atp", "wta", "challenger-men", "challenger-women"]
@@ -890,7 +890,9 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
         paso = (1 / g[0] - 1 / h[-1][1]) * 100
         total = (1 / g[0] - 1 / ap[0]) * 100 if ap and ap[0] else paso
         lado = 0 if paso > 0 else 1
-        if abs(paso) >= 2.5 and paso * total > 0 and abs(total) < 7 and 1.3 <= g[lado] <= 4:
+        rks = (f["r"].get("player1Rank"), f["r"].get("player2Rank"))
+        sup_ = f["r"].get("surface")
+        if abs(paso) >= 2.5 and paso * total > 0 and abs(total) < 7 and 1.3 <= g[lado] <= 4 and vale(rks[lado], sup_):
             pin = mk.get("pinnacle")
             conf = ""
             if pin and pin[0] and pin[1]:
@@ -899,7 +901,7 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
                 if ppin > pes + 0.015:
                     conf = " · Pinnacle ya va por ahí"
             mejor = max(casas.items(), key=lambda kv: kv[1][lado]) if casas else None
-            DINERO.append({"id": f"t-{mid}-{lado}", "inicio": ini, "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {nom[lado]}",
+            DINERO.append({"id": f"t-{mid}-{lado}", "inicio": ini, "extra": extra((1 / g[lado]) / (1 / g[0] + 1 / g[1]), sup_), "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {nom[lado]}",
                            "texto": f"{abs(paso):.1f}".replace(".", ",") + f" pts desde las {h[-1][0]} ({abs(total):.0f} desde la apertura){conf}"
                                     f"{f' · mejor cuota {cj(mejor[1][lado])} en {mejor[0]}' if mejor else ''} · {A} vs {B} · {dia} {hora:%H:%M}"})
             _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "temprano", "jugador": nom[lado], "lado": lado,
@@ -935,7 +937,8 @@ def aviso_seguidos(f, mk, id1, id2, fase):
         txt += f" · cuotas justas {cj(q)} / {cj(1 - q)}"
     if mk.get("apertura") and mk.get("ganador"):
         d0 = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
-        if abs(d0) >= 7:
+        l0 = 0 if d0 > 0 else 1
+        if abs(d0) >= 7 and vale((f["r"].get("player1Rank"), f["r"].get("player2Rank"))[l0], f["r"].get("surface")):
             haci = A if d0 > 0 else B
             DINERO.append({"id": f"d-{mid}-{int(abs(d0) // 4)}", "inicio": ini, "mid": mid, "jug": haci, "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"💸 Entra dinero fuerte en {haci}",
                            "texto": f"{abs(d0):.0f} pts desde la apertura · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
