@@ -1,12 +1,12 @@
 hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
 19/12 07:05,Challenger,Nonthaburi 4,dura,Milic O.,Moriya H.,0.638,"1,65","2,90",-3.5,"2,26","1,96",21.5,"2,02","2,18",
 19/12 07:45,Challenger,Nonthaburi 4,dura,Sharipov M.,Trotter J. K.,0.700,"1,50","3,50",-3.5,"2,31","1,92",22.5,"2,07","2,13",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-19/12 12:30,Challenger,Guanzate,dura,Tabacco G.,Debru G.,0.394,"2,67","1,73",+2.5,"2,14","2,06",21.5,"1,99","2,22",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-19/12 14:00,Challenger,Guanzate,dura,Travaglia S.,Gulin S.,0.638,"1,65","2,90",-2.5,"1,99","2,23",22.5,"2,20","2,01",
-19/12 15:00,Challenger,Blumenau,tierra,Kicker N.,De La Fuente S.,0.724,"1,45","3,81",-4.5,"2,18","2,02",20.5,"2,12","2,08",
-19/12 16:30,Challenger,Blumenau,tierra,Roca Batalla O.,Guillen Meza A.,0.675,"1,56","3,23",-3.5,"2,00","2,21",20.5,"2,02","2,19",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-19/12 16:30,WTA 125,Limoges,dura,Alexandrova E.,Zhang S.,0.606,"1,73","2,66",-2.5,"2,01","2,20",21.5,"2,19","2,02",
-19/12 17:00,Challenger,La Paz 2,tierra,Alves M.,Hernandez A.,0.671,"1,60","3,25",-3.5,"2,27","2,03",22.5,"2,30","2,00",Alves M.: retirada/walkover hace 18 días (2026-12-01)
-19/12 18:30,Challenger,La Paz 2,tierra,Ficovich J. P.,Fernandez B.,0.761,"1,38","4,40",-4.5,"2,09","2,11",20.5,"2,13","2,07",
-19/12 18:30,WTA 125,Limoges,dura,Garland J.,Minnen G.,0.568,"1,85","2,43",-2.5,"2,19","2,01",21.5,"2,06","2,14",
+19/12 12:50,Challenger,Guanzate,dura,Tabacco G.,Debru G.,0.395,"2,66","1,74",+2.5,"2,13","2,07",21.5,"1,99","2,23",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+19/12 14:20,Challenger,Guanzate,dura,Travaglia S.,Gulin S.,0.647,"1,62","2,97",-2.5,"1,95","2,27",22.5,"2,21","2,00",
+19/12 15:00,Challenger,Blumenau,tierra,Kicker N.,De La Fuente S.,0.734,"1,43","3,95",-4.5,"2,13","2,07",20.5,"2,14","2,06",
+19/12 16:30,Challenger,Blumenau,tierra,Roca Batalla O.,Guillen Meza A.,0.699,"1,50","3,49",-4.5,"2,31","1,92",20.5,"2,06","2,14",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+19/12 16:30,WTA 125,Limoges,dura,Alexandrova E.,Zhang S.,0.625,"1,68","2,80",-3.5,"2,18","2,02",20.5,"2,00","2,21",
+19/12 17:00,Challenger,La Paz 2,tierra,Alves M.,Hernandez A.,0.699,"1,53","3,56",-3.5,"2,13","2,15",21.5,"2,00","2,30",Alves M.: retirada/walkover hace 18 días (2026-12-01)
+19/12 18:30,Challenger,La Paz 2,tierra,Ficovich J. P.,Fernandez B.,0.766,"1,37","4,49",-4.5,"2,07","2,13",20.5,"2,15","2,05",
+19/12 18:30,WTA 125,Limoges,dura,Garland J.,Minnen G.,0.577,"1,82","2,48",-2.5,"2,15","2,05",21.5,"2,07","2,13",
 20/12 05:00,Challenger,Nonthaburi 4,dura,Moriya H.,Sharipov M.,0.256,"4,11","1,41",+4.5,"1,87","2,40",21.5,"2,13","2,07",
