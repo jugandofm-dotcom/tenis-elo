@@ -888,8 +888,8 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
     if h and h[-1][1] and h[-1][2]:
         paso = (1 / g[0] - 1 / h[-1][1]) * 100
         total = (1 / g[0] - 1 / ap[0]) * 100 if ap and ap[0] else paso
-        if abs(paso) >= 2.5 and paso * total > 0 and abs(total) < 7:
-            lado = 0 if paso > 0 else 1
+        lado = 0 if paso > 0 else 1
+        if abs(paso) >= 2.5 and paso * total > 0 and abs(total) < 7 and 1.3 <= g[lado] <= 4:
             pin = mk.get("pinnacle")
             conf = ""
             if pin and pin[0] and pin[1]:
