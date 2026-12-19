@@ -19,6 +19,11 @@ RAIZ = Path(__file__).resolve().parent.parent
 ESTADO = RAIZ / "datos" / "vigia.json"
 ALERTAS = RAIZ / "docs" / "alertas.json"
 ANTICIPO = RAIZ / "datos" / "papel" / "anticipo.csv"
+LENTAS_RUTA = RAIZ / "docs" / "datos" / "casas_lentas.json"
+try:
+    LENTAS = json.loads(LENTAS_RUTA.read_text(encoding="utf-8"))
+except Exception:
+    LENTAS = {}
 ANT_COLS = ["visto", "match_id", "inicio", "tipo", "jugador", "lado", "casa", "cuota", "justa_pin", "apertura", "pts"]
 MADRID = timezone(timedelta(hours=1))
 MIS_CASAS = {"Sportium.es": "Sportium", "Versus.es": "Versus", "Betway": "Betway", "Codere": "Codere",
@@ -114,7 +119,8 @@ def main():
         al = json.loads(ALERTAS.read_text(encoding="utf-8"))
     except Exception:
         al = {"dinero": []}
-    ya = {a["id"] for a in al.get("dinero", [])}
+    crudo = al.get("dinero_crudo", al.get("dinero", []))
+    ya = {a["id"] for a in crudo}
     hora = datetime.now(MADRID).strftime("%H:%M")
     nuevos = 0
     for x in datos:
@@ -134,6 +140,13 @@ def main():
         for lado_r, sg in ((0, 1), (1, -1)):
             movidas = [k for k, m in movs.items() if m * sg >= 2]
             quietas = [k for k, m in movs.items() if m * sg < 0.5 and k not in movidas]
+            if len(movidas) >= 3 and f"{lado_r}" not in (e.get("contado") or []):
+                # ranking de casas lentas: cuántas veces cada casa NO se había movido cuando las demás sí
+                for k in movs:
+                    c = LENTAS.setdefault(k, {"n": 0, "tarde": 0})
+                    c["n"] += 1
+                    c["tarde"] += k in quietas
+                e["contado"] = (e.get("contado") or []) + [f"{lado_r}"]
             if len(movidas) >= 3 and quietas:
                 lenta = max(quietas, key=lambda k: casas[k][lado_r])
                 o = casas[lenta][lado_r]
@@ -142,8 +155,8 @@ def main():
                 if 1.3 <= o <= 4 and o > o_mov + 0.02 and aid not in ya:
                     h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
                     f2 = lambda x: f"{x:.2f}".replace(".", ",")
-                    al.setdefault("dinero", []).append({
-                        "id": aid, "inicio": ini, "titulo": f"🐢 {lenta} aún paga {f2(o)} a {(n1, n2)[lado_r]}",
+                    crudo.append({
+                        "id": aid, "inicio": ini, "mid": mid, "jug": (n1, n2)[lado_r], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"🐢 {lenta} aún paga {f2(o)} a {(n1, n2)[lado_r]}",
                         "texto": f"{', '.join(movidas[:4])} ya la han bajado (media {f2(o_mov)}) · {n1} vs {n2} · {h:%d/%m %H:%M}"})
                     ya.add(aid)
                     apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "rezagada",
@@ -158,8 +171,8 @@ def main():
             if aid not in ya:
                 h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
                 cu = f"{mejor[1][lado]:.2f}".replace(".", ",")
-                al.setdefault("dinero", []).append({
-                    "id": aid, "inicio": ini, "titulo": f"⏱️ Empieza a entrar dinero en {(n1, n2)[lado]}",
+                crudo.append({
+                    "id": aid, "inicio": ini, "mid": mid, "jug": (n1, n2)[lado], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {(n1, n2)[lado]}",
                     "texto": f"{abs(paso):.1f}".replace(".", ",") + f" pts desde las {e['hora']} · mejor cuota {cu} en {mejor[0]}"
                              f" · {n1} vs {n2} · {h:%d/%m %H:%M}"})
                 apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "vigia",
@@ -170,6 +183,12 @@ def main():
     # se olvidan los partidos ya empezados
     est = {k: v for k, v in est.items() if datetime.fromisoformat(v["ini"].replace("Z", "+00:00")) > ahora}
     ESTADO.write_text(json.dumps(est, separators=(",", ":")), encoding="utf-8")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from combinar import combinar
+    LENTAS_RUTA.parent.mkdir(parents=True, exist_ok=True)
+    LENTAS_RUTA.write_text(json.dumps(LENTAS, ensure_ascii=False), encoding="utf-8")
+    al["dinero_crudo"] = crudo
+    al["dinero"] = combinar(crudo)
     ALERTAS.write_text(json.dumps(al, ensure_ascii=False), encoding="utf-8")
     print(f"Vigía: {len(datos)} partidos mirados, {nuevos} avisos nuevos")
 

@@ -29,7 +29,7 @@ jobs:
         run: |
           git config user.name "vigia"
           git config user.email "vigia@users.noreply.github.com"
-          git add datos/vigia.json docs/alertas.json datos/papel/anticipo.csv 2>/dev/null || true
+          git add datos/vigia.json docs/alertas.json docs/datos/casas_lentas.json datos/papel/anticipo.csv 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "Vigía de cuotas"
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 10; done

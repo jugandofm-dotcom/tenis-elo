@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import modelo
 import analisis as AN
+from combinar import combinar
 
 RAIZ = Path(__file__).resolve().parent.parent
 TOURS = ["atp", "wta", "challenger-men", "challenger-women"]
@@ -898,7 +899,7 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
                 if ppin > pes + 0.015:
                     conf = " · Pinnacle ya va por ahí"
             mejor = max(casas.items(), key=lambda kv: kv[1][lado]) if casas else None
-            DINERO.append({"id": f"t-{mid}-{lado}", "inicio": ini, "titulo": f"⏱️ Empieza a entrar dinero en {nom[lado]}",
+            DINERO.append({"id": f"t-{mid}-{lado}", "inicio": ini, "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {nom[lado]}",
                            "texto": f"{abs(paso):.1f}".replace(".", ",") + f" pts desde las {h[-1][0]} ({abs(total):.0f} desde la apertura){conf}"
                                     f"{f' · mejor cuota {cj(mejor[1][lado])} en {mejor[0]}' if mejor else ''} · {A} vs {B} · {dia} {hora:%H:%M}"})
             _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "temprano", "jugador": nom[lado], "lado": lado,
@@ -911,7 +912,7 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
             casa, cs = max(casas.items(), key=lambda kv: kv[1][lado])
             o = cs[lado]
             if 1.3 <= o <= 4 and o * ppin >= 1.04:
-                DINERO.append({"id": f"p-{mid}-{lado}", "inicio": ini, "titulo": f"💡 {casa} paga más que Pinnacle: {nom[lado]}",
+                DINERO.append({"id": f"p-{mid}-{lado}", "inicio": ini, "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"💡 {casa} paga más que Pinnacle: {nom[lado]}",
                                "texto": f"{cj(o)} en {casa}; precio justo de Pinnacle {cj(1 / ppin)} (+{(o * ppin - 1) * 100:.0f}%)"
                                         f" · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
                 _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "pinnacle", "jugador": nom[lado], "lado": lado,
@@ -936,7 +937,7 @@ def aviso_seguidos(f, mk, id1, id2, fase):
         d0 = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
         if abs(d0) >= 7:
             haci = A if d0 > 0 else B
-            DINERO.append({"id": f"d-{mid}-{int(abs(d0) // 4)}", "inicio": ini, "titulo": f"💸 Entra dinero fuerte en {haci}",
+            DINERO.append({"id": f"d-{mid}-{int(abs(d0) // 4)}", "inicio": ini, "mid": mid, "jug": haci, "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"💸 Entra dinero fuerte en {haci}",
                            "texto": f"{abs(d0):.0f} pts desde la apertura · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
     try:
         anticipo(f, mk, mid, ini, A, B, dia, hora)
@@ -978,7 +979,8 @@ def escribir_alertas(alertas):
     din = [a for a in DINERO if futuro(a)]
     # "alertas" (versiones viejas) va vacío; la 1.7 lee "seguidos"; la 1.8 además "senales" y "dinero"
     (RAIZ / "docs" / "alertas.json").write_text(json.dumps({"generado": ahora.isoformat(), "alertas": lista, "seguidos": seg,
-                                                            "senales": sen, "dinero": din}, ensure_ascii=False), encoding="utf-8")
+                                                            "senales": sen, "dinero": combinar(din), "dinero_crudo": din},
+                                                           ensure_ascii=False), encoding="utf-8")
     print(f"Alertas para la app: {len(lista)}")
 
 
