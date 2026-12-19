@@ -912,7 +912,7 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
             casa, cs = max(casas.items(), key=lambda kv: kv[1][lado])
             o = cs[lado]
             if 1.3 <= o <= 4 and o * ppin >= 1.04:
-                DINERO.append({"id": f"p-{mid}-{lado}", "inicio": ini, "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"💡 {casa} paga más que Pinnacle: {nom[lado]}",
+                DINERO.append({"id": f"p-{mid}-{lado}", "inicio": ini, "min": round(1 / ppin, 2), "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"💡 {casa} paga más que Pinnacle: {nom[lado]}",
                                "texto": f"{cj(o)} en {casa}; precio justo de Pinnacle {cj(1 / ppin)} (+{(o * ppin - 1) * 100:.0f}%)"
                                         f" · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
                 _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "pinnacle", "jugador": nom[lado], "lado": lado,

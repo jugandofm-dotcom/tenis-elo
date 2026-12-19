@@ -156,8 +156,9 @@ def main():
                 if 1.3 <= o <= 4 and o > o_mov + 0.02 and aid not in ya:
                     h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
                     f2 = lambda x: f"{x:.2f}".replace(".", ",")
+                    pm = sum(pc(casas[k]) if lado_r == 0 else 1 - pc(casas[k]) for k in movidas) / len(movidas)
                     crudo.append({
-                        "id": aid, "inicio": ini, "mid": mid, "jug": (n1, n2)[lado_r], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"🐢 {lenta} aún paga {f2(o)} a {(n1, n2)[lado_r]}",
+                        "id": aid, "inicio": ini, "min": round(1 / pm, 2), "mid": mid, "jug": (n1, n2)[lado_r], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"🐢 {lenta} aún paga {f2(o)} a {(n1, n2)[lado_r]}",
                         "texto": f"{', '.join(movidas[:4])} ya la han bajado (media {f2(o_mov)}) · {n1} vs {n2} · {h:%d/%m %H:%M}"})
                     ya.add(aid)
                     apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "rezagada",
@@ -191,8 +192,9 @@ def main():
             if aid not in ya:
                 e["al"] = {"lado": lado, "p": p, "hora": hora}
                 cu = f"{mejor[1][lado]:.2f}".replace(".", ",")
+                pl = p if lado == 0 else 1 - p
                 crudo.append({
-                    "id": aid, "inicio": ini, "mid": mid, "jug": (n1, n2)[lado], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {(n1, n2)[lado]}",
+                    "id": aid, "inicio": ini, "min": round(1 / pl, 2), "mid": mid, "jug": (n1, n2)[lado], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {(n1, n2)[lado]}",
                     "texto": f"{abs(paso):.1f}".replace(".", ",") + f" pts desde las {e['hora']} · mejor cuota {cu} en {mejor[0]}"
                              f" · {n1} vs {n2} · {h:%d/%m %H:%M}"})
                 apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "vigia",

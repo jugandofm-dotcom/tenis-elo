@@ -50,6 +50,9 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: python scripts/itf.py
+      - name: 1d. Resumen de los avisos de mercado
+        continue-on-error: true
+        run: python scripts/resumen_avisos.py
       - name: 2. Recalcular Elo
         run: python scripts/elo.py
       - name: 3. Recalcular saque/resto y velocidad de torneos

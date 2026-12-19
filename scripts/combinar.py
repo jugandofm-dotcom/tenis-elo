@@ -20,7 +20,9 @@ def combinar(lista):
             if t not in vistos:
                 vistos.add(t)
                 partes.append(a["titulo"])
+        mins = [a["min"] for a in g if a.get("min")]
+        mn = f" · Entra solo a {max(mins):.2f}".replace(".", ",") + " o más" if mins else ""
         out.append({"id": f"c-{mid}-{n}-{jug}", "inicio": g[0]["inicio"],
                     "titulo": f"{jug}: {n} aviso{'s' if n > 1 else ''} a favor {'🔥' * min(n, 3)}",
-                    "texto": " · ".join(partes) + (f" — {g[0]['partido']}" if g[0].get("partido") else "")})
+                    "texto": " · ".join(partes) + mn + (f" — {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos

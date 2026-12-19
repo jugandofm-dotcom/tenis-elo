@@ -109,6 +109,12 @@ const semana=f=>{const d=new Date(f.slice(0,10)+'T12:00');const l=new Date(d);l.
   <div class="nota">La cuota es la de la primera vez que salió la señal («luego» = la de la última foto). CLV = tu cuota frente al precio justo de cierre: es la mejor señal de si el sistema va bien con pocas apuestas.</div></div>`;
  m.innerHTML=h})();
 </script>
+<div id="avisos" style="max-width:900px;margin:0 auto;padding:0 14px 16px"></div>
+<script>
+(async()=>{let A;try{A=await (await fetch('datos/avisos.json?'+Date.now())).json()}catch(e){return}if(!A.length)return;
+const pc=x=>(x*100).toFixed(1).replace('.',',')+'%',sg=x=>(x>=0?'+':'')+pc(x);
+document.getElementById('avisos').innerHTML=`<div class="card"><h2>🔔 ¿Llegan antes que el mercado los avisos?</h2><p style="color:#5b6b80;font-size:14px">Para cada tipo de aviso: en qué parte de los partidos la cuota del aviso era mejor que la de cierre (llegamos antes), cuánto mejor de media (CLV) y qué habría dado apostar 1 unidad a la cuota del aviso. Lo que cuenta es el CLV: con menos de 50 avisos, el beneficio es casi todo suerte.</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;color:#5b6b80"><th>Aviso</th><th>Avisos</th><th>Antes que el cierre</th><th>CLV</th><th>Beneficio</th></tr>${A.map(t=>`<tr style="border-top:1px solid #e3e8ef"><td style="padding:7px 0"><b>${t.nombre}</b></td><td>${t.cerrados} <small style="color:#5b6b80">de ${t.n}</small></td><td>${pc(t.pct_antes)}</td><td style="color:${t.clv>=0?'#1a7f45':'#b3261e'}"><b>${sg(t.clv)}</b></td><td>${(t.ben>=0?'+':'')+String(t.ben).replace('.',',')} u <small style="color:#5b6b80">(${sg(t.yield)})</small></td></tr>`).join('')}</table></div>`})();
+</script>
 <div id="lentas" style="max-width:900px;margin:0 auto;padding:0 14px 30px"></div>
 <script>
 (async()=>{let L;try{L=await (await fetch('datos/casas_lentas.json?'+Date.now())).json()}catch(e){return}
