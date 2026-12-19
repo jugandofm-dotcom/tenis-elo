@@ -73,6 +73,19 @@ def descargar(dias):
         with urllib.request.urlopen(req, timeout=320) as r:
             x = json.load(r)
         datos += x if isinstance(x, list) else []
+        # Winamax no está en la lista española: se añade la suya de la alemana (Winamax.de)
+        try:
+            ent_de = dict(ent, oddsCountry="DE")
+            req = urllib.request.Request(url, data=json.dumps(ent_de).encode(), headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=320) as r:
+                de = json.load(r)
+            wm = {x["matchId"]: b for x in (de if isinstance(de, list) else []) for b in ((x.get("odds") or {}).get("bookmakers") or [])
+                  if b.get("bookmaker") == "Winamax.de" and b.get("player1") and b.get("player2")}
+            for x in datos:
+                if x.get("matchId") in wm and x.get("odds") is not None:
+                    x["odds"].setdefault("bookmakers", []).append(dict(wm[x["matchId"]], bookmaker="Winamax"))
+        except Exception as ex:
+            print("Vigía: no se pudo leer Winamax:", ex)
     return datos
 
 

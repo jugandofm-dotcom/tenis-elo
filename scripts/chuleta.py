@@ -210,9 +210,9 @@ def _foto(carpeta, dia, desde, con_pinnacle):
                 datos = json.load(r)
             lin = {x["matchId"]: compactar_lineas(x) for x in datos if x.get("matchId")}
             lin = {k: v for k, v in lin.items() if v}
-            # Winamax no sale en la lista española de Flashscore, pero sí en la francesa: se añade solo su cuota de ganador
+            # Winamax no sale en la lista española de Flashscore: se toma de la alemana (Winamax.de; la francesa ya no da cuotas)
             try:
-                ent_fr = dict(entrada, oddsCountry="FR", oddsMarkets="match-winner")
+                ent_fr = dict(entrada, oddsCountry="DE", oddsMarkets="match-winner")
                 req = urllib.request.Request(url.replace("maxTotalChargeUsd=0.15", "maxTotalChargeUsd=0.08"),
                                              data=json.dumps(ent_fr).encode(), headers={"Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=960) as r:
@@ -220,11 +220,11 @@ def _foto(carpeta, dia, desde, con_pinnacle):
                 nw = 0
                 for x in fr:
                     for b in ((x.get("odds") or {}).get("bookmakers") or []):
-                        if b.get("bookmaker") == "Winamax" and b.get("player1") and b.get("player2") and x.get("matchId") in lin \
+                        if b.get("bookmaker") in ("Winamax", "Winamax.de") and b.get("player1") and b.get("player2") and x.get("matchId") in lin \
                                 and lin[x["matchId"]].get("casas") is not None:
                             lin[x["matchId"]]["casas"]["Winamax"] = [b["player1"], b["player2"]]
                             nw += 1
-                print(f"Winamax (Flashscore Francia): {nw} partidos")
+                print(f"Winamax (Flashscore Alemania; la lista francesa ya no da cuotas): {nw} partidos")
             except Exception as ex:
                 print("Aviso: no se pudo leer Winamax:", ex)
             # bet365 ES, Betfair ES y Pinnacle (OddsPapi, 250 consultas gratis al mes: solo en la foto de la noche)
