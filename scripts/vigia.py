@@ -6,7 +6,8 @@ empiezan en las próximas 8 horas, y avisa en la app en cuanto el dinero EMPIEZA
 - Se para solo si el gasto de Apify del mes pasa de TOPE_VIGIA (4,5 $ por defecto), para no salir del plan gratis.
 
 También avisa (🐢) cuando 3 o más de tus casas ya han bajado la cuota de un jugador y otra aún paga lo de antes.
-Avisa (⏱️) si la probabilidad media de tus casas se ha movido 2,5 puntos o más desde la última mirada del vigía,
+Avisa (↩️) si, tras un ⏱️, la cuota vuelve 2 puntos o más hacia el otro lado.
+Avisa (⏱️) si la probabilidad media de tus casas se ha movido 2,5 puntos (1,5 en la última hora y cuarto) o más desde la última mirada del vigía,
 en la misma dirección que desde la primera vez que lo vio, y aún menos de 7 puntos en total. Cada aviso se apunta
 en datos/papel/anticipo.csv (tipo "vigia") para comprobarlo en enero.
 Uso: APIFY_TOKEN=... python scripts/vigia.py
@@ -166,10 +167,29 @@ def main():
         paso, total = (p - e["ult"]) * 100, (p - e["base"]) * 100
         lado = 0 if paso > 0 else 1
         mejor = max(casas.items(), key=lambda kv: kv[1][lado])
-        if abs(paso) >= 2.5 and paso * total > 0 and abs(total) < 7 and 1.3 <= mejor[1][lado] <= 4:
+        h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
+        # ↩️ el dinero se da la vuelta: tras un ⏱️, la cuota vuelve 2 pts o más hacia el otro lado
+        ala = e.get("al")
+        if ala:
+            sg = 1 if ala["lado"] == 0 else -1
+            vuelta = (p - ala["p"]) * 100 * sg
+            aid = f"x-{mid}-{ala['lado']}"
+            if vuelta <= -2 and aid not in ya:
+                crudo[:] = [a for a in crudo if not (a.get("mid") == mid and a.get("jug") == (n1, n2)[ala["lado"]])]
+                crudo.append({"id": aid, "inicio": ini, "titulo": f"↩️ El dinero se ha dado la vuelta en {(n1, n2)[ala['lado']]}",
+                              "texto": f"La cuota ha vuelto {abs(vuelta):.1f}".replace(".", ",") + f" pts desde el aviso de las {ala['hora']}."
+                                       f" Si no has entrado, mejor no entrar · {n1} vs {n2} · {h:%d/%m %H:%M}"})
+                ya.add(aid)
+                apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "vuelta",
+                        "jugador": (n1, n2)[ala["lado"]], "lado": ala["lado"], "casa": "", "cuota": "", "justa_pin": "",
+                        "apertura": "", "pts": round(vuelta, 1)})
+                nuevos += 1
+        # en la última hora y cuarto el mercado está más afinado: basta un movimiento menor
+        umbral = 1.5 if (datetime.fromisoformat(ini.replace("Z", "+00:00")) - ahora) <= timedelta(minutes=75) else 2.5
+        if abs(paso) >= umbral and paso * total > 0 and abs(total) < 7 and 1.3 <= mejor[1][lado] <= 4:
             aid = f"v-{mid}-{lado}-{int(abs(total) // 2.5)}"
             if aid not in ya:
-                h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
+                e["al"] = {"lado": lado, "p": p, "hora": hora}
                 cu = f"{mejor[1][lado]:.2f}".replace(".", ",")
                 crudo.append({
                     "id": aid, "inicio": ini, "mid": mid, "jug": (n1, n2)[lado], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {(n1, n2)[lado]}",
