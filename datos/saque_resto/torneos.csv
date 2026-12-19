@@ -6,8 +6,8 @@ hombres,Adelaide,2026,atp,38,1.13
 hombres,Aix en Provence,2026,challenger-men,38,2.42
 hombres,Alicante,2026,challenger-men,47,-2.8
 hombres,Almaty,2026,atp,37,3.03
-hombres,Ankara,2026,challenger-men,48,3.3
-hombres,Antofagasta,2026,challenger-men,47,0.09
+hombres,Ankara,2026,challenger-men,48,3.31
+hombres,Antofagasta,2026,challenger-men,47,0.08
 hombres,Astana,2026,challenger-men,47,-0.57
 hombres,Asuncion,2026,challenger-men,40,1.64
 hombres,Asuncion 2,2026,challenger-men,49,-0.11
@@ -24,7 +24,7 @@ hombres,Beijing,2026,atp,40,1.88
 hombres,Bengaluru,2026,challenger-men,45,1.8
 hombres,Bengaluru 2,2026,challenger-men,48,1.91
 hombres,Bengaluru 3,2026,challenger-men,48,1.22
-hombres,Biella,2026,challenger-men,49,2.01
+hombres,Biella,2026,challenger-men,49,2.02
 hombres,Birmingham,2026,challenger-men,48,0.67
 hombres,Bloomfield Hills,2026,challenger-men,47,0.67
 hombres,Blumenau,2026,challenger-men,40,0.07
@@ -58,12 +58,12 @@ hombres,Canberra,2026,challenger-men,46,1.55
 hombres,Cancun 2,2026,challenger-men,37,-0.4
 hombres,Cary,2026,challenger-men,43,0.76
 hombres,Cassis,2026,challenger-men,46,-1.27
-hombres,Catania,2026,challenger-men,47,0.21
-hombres,Cattolica,2026,challenger-men,46,2.4
+hombres,Catania,2026,challenger-men,47,0.22
+hombres,Cattolica,2026,challenger-men,46,2.41
 hombres,Centurion,2026,challenger-men,48,-1.14
 hombres,Centurion 2,2026,challenger-men,48,-0.33
 hombres,Cervia,2026,challenger-men,49,1.94
-hombres,Cesenatico,2026,challenger-men,48,0.02
+hombres,Cesenatico,2026,challenger-men,48,0.03
 hombres,Champaign,2026,challenger-men,49,0.12
 hombres,Charlottesville,2026,challenger-men,45,-0.29
 hombres,Chengdu,2026,atp,39,3.51
@@ -73,27 +73,27 @@ hombres,Chisinau,2026,challenger-men,44,-2.73
 hombres,Chisinau 2,2026,challenger-men,47,-1.39
 hombres,Cincinnati,2026,atp,128,0.55
 hombres,Cleveland,2026,challenger-men,48,1.58
-hombres,Columbus,2026,challenger-men,48,-0.91
-hombres,Como,2026,challenger-men,43,1.7
+hombres,Columbus,2026,challenger-men,48,-0.92
+hombres,Como,2026,challenger-men,43,1.71
 hombres,Concepcion,2026,challenger-men,48,-0.62
-hombres,Copenhagen,2026,challenger-men,47,1.38
-hombres,Cordenons,2026,challenger-men,48,2.17
-hombres,Cordoba,2026,challenger-men,41,-1.52
+hombres,Copenhagen,2026,challenger-men,47,1.39
+hombres,Cordenons,2026,challenger-men,48,2.16
+hombres,Cordoba,2026,challenger-men,41,-1.53
 hombres,Costa do Sauipe,2026,challenger-men,42,2.18
 hombres,Curitiba,2026,challenger-men,48,0.71
 hombres,Dallas,2026,atp,43,3.49
 hombres,Delray Beach,2026,atp,38,2.67
 hombres,Doha,2026,atp,42,0.09
-hombres,Drummondville,2026,challenger-men,43,-0.24
+hombres,Drummondville,2026,challenger-men,43,-0.25
 hombres,Dubai,2026,atp,42,2.4
 hombres,Dublin,2026,challenger-men,47,-2.15
 hombres,Eastbourne,2026,atp,38,-0.65
 hombres,Estoril,2026,atp,37,-0.15
 hombres,Finals - Turin,2026,atp,15,3.18
-hombres,Florence,2026,challenger-men,46,-0.4
+hombres,Florence,2026,challenger-men,46,-0.39
 hombres,Florianopolis,2026,challenger-men,47,0.54
-hombres,Fort Worth,2026,challenger-men,49,-1.27
-hombres,Francavilla,2026,challenger-men,47,-0.45
+hombres,Fort Worth,2026,challenger-men,49,-1.3
+hombres,Francavilla,2026,challenger-men,47,-0.44
 hombres,French Open,2026,atp,229,2.22
 hombres,Geneva,2026,atp,38,1.02
 hombres,Genova,2026,challenger-men,47,2.07
@@ -103,12 +103,12 @@ hombres,Grodzisk Mazowiecki,2026,challenger-men,47,0.87
 hombres,Gstaad,2026,atp,39,5.71
 hombres,Guangzhou,2026,challenger-men,47,3.79
 hombres,Guangzhou 2,2026,challenger-men,45,2.29
-hombres,Guanzate,2026,challenger-men,46,1.41
+hombres,Guanzate,2026,challenger-men,47,1.51
 hombres,Guayaquil,2026,challenger-men,42,0.51
 hombres,Gwangju,2026,challenger-men,45,-0.38
 hombres,Hagen,2026,challenger-men,48,2.24
 hombres,Halle,2026,atp,43,1.21
-hombres,Hamburg,2026,atp,43,2.03
+hombres,Hamburg,2026,atp,43,2.04
 hombres,Hamburg,2026,challenger-men,45,1.95
 hombres,Hangzhou,2026,atp,38,2.76
 hombres,Helsinki,2026,challenger-men,48,0.91
@@ -118,7 +118,7 @@ hombres,Hersonissos 3,2026,challenger-men,46,-2.67
 hombres,Hersonissos 4,2026,challenger-men,45,-4.14
 hombres,Hersonissos 5,2026,challenger-men,44,-4.76
 hombres,Hong Kong,2026,atp,38,0.47
-hombres,Houston,2026,atp,39,2.01
+hombres,Houston,2026,atp,39,2.0
 hombres,Iasi,2026,challenger-men,48,-0.22
 hombres,Ilkley,2026,challenger-men,48,-0.09
 hombres,Indian Wells,2026,atp,126,1.67
@@ -143,7 +143,7 @@ hombres,La Paz 2,2026,challenger-men,42,1.12
 hombres,Lexington,2026,challenger-men,48,-1.06
 hombres,Liberec,2026,challenger-men,45,0.92
 hombres,Liege,2026,challenger-men,46,-0.4
-hombres,Lille,2026,challenger-men,47,0.56
+hombres,Lille,2026,challenger-men,47,0.57
 hombres,Lima 2,2026,challenger-men,42,1.32
 hombres,Lincoln,2026,challenger-men,46,0.46
 hombres,Lisbon,2026,challenger-men,44,0.55
@@ -152,25 +152,25 @@ hombres,London,2026,atp,43,-0.1
 hombres,Los Cabos,2026,atp,36,-1.39
 hombres,Lugano,2026,challenger-men,48,1.72
 hombres,Lyon,2026,challenger-men,49,0.15
-hombres,Lyon,2026,atp,38,1.71
+hombres,Lyon,2026,atp,38,1.7
 hombres,Madrid,2026,challenger-men,46,2.42
 hombres,Madrid,2026,atp,126,4.57
 hombres,Maia,2026,challenger-men,48,1.59
 hombres,Mallorca,2026,atp,39,0.28
-hombres,Manama,2026,challenger-men,48,-1.02
+hombres,Manama,2026,challenger-men,48,-1.03
 hombres,Marrakech,2026,atp,36,3.6
 hombres,Matsuyama,2026,challenger-men,48,-1.44
 hombres,Mauthausen,2026,challenger-men,49,-0.53
 hombres,Menorca,2026,challenger-men,46,-3.31
 hombres,Metepec,2026,challenger-men,45,-0.5
-hombres,Metz,2026,challenger-men,46,2.03
+hombres,Metz,2026,challenger-men,46,2.04
 hombres,Mexico City,2026,challenger-men,48,0.76
 hombres,Miami,2026,atp,130,2.29
 hombres,Milan,2026,challenger-men,44,0.7
 hombres,Miyazaki,2026,challenger-men,45,-2.36
 hombres,Monastir,2026,challenger-men,45,0.78
-hombres,Monastir 2,2026,challenger-men,45,-2.31
-hombres,Monastir 3,2026,challenger-men,46,-0.7
+hombres,Monastir 2,2026,challenger-men,45,-2.38
+hombres,Monastir 3,2026,challenger-men,46,-0.72
 hombres,Monte Carlo,2026,atp,73,-0.82
 hombres,Montevideo,2026,challenger-men,46,0.48
 hombres,Montpellier,2026,atp,37,3.57
@@ -201,10 +201,10 @@ hombres,Oeiras 6,2026,challenger-men,46,0.34
 hombres,Olbia,2026,challenger-men,46,-0.42
 hombres,Orleans,2026,challenger-men,48,1.95
 hombres,Ostrava,2026,challenger-men,48,0.82
-hombres,Palermo,2026,challenger-men,46,0.45
+hombres,Palermo,2026,challenger-men,46,0.46
 hombres,Paris,2026,atp,73,2.78
 hombres,Parma,2026,challenger-men,47,1.1
-hombres,Pau,2026,challenger-men,45,0.95
+hombres,Pau,2026,challenger-men,45,0.96
 hombres,Perugia,2026,challenger-men,47,1.7
 hombres,Phan Thiet,2026,challenger-men,44,-1.7
 hombres,Phan Thiet 2,2026,challenger-men,45,-1.96
@@ -213,9 +213,9 @@ hombres,Phan Thiet 4,2026,challenger-men,47,0.22
 hombres,Phoenix,2026,challenger-men,37,0.95
 hombres,Piracicaba,2026,challenger-men,46,-1.63
 hombres,Playford 2,2026,challenger-men,45,0.44
-hombres,Plovdiv,2026,challenger-men,45,-2.46
+hombres,Plovdiv,2026,challenger-men,45,-2.45
 hombres,Plovdiv 2,2026,challenger-men,47,-2.53
-hombres,Plovdiv 3,2026,challenger-men,47,-0.28
+hombres,Plovdiv 3,2026,challenger-men,47,-0.29
 hombres,Plovdiv 4,2026,challenger-men,45,-1.41
 hombres,Porto,2026,challenger-men,45,-1.0
 hombres,Porto 2,2026,challenger-men,46,-0.88
@@ -223,33 +223,33 @@ hombres,Poznan,2026,challenger-men,47,1.64
 hombres,Pozoblanco,2026,challenger-men,47,0.64
 hombres,Prague,2026,challenger-men,47,0.76
 hombres,Prostejov,2026,challenger-men,47,2.39
-hombres,Pune,2026,challenger-men,46,1.29
+hombres,Pune,2026,challenger-men,46,1.28
 hombres,Quebec City,2026,challenger-men,37,0.1
 hombres,Quimper,2026,challenger-men,48,2.58
-hombres,Quito,2026,challenger-men,46,1.65
+hombres,Quito,2026,challenger-men,46,1.64
 hombres,Rennes,2026,challenger-men,47,2.62
 hombres,Rio de Janeiro,2026,atp,42,2.2
 hombres,Rio de Janeiro,2026,challenger-men,45,-0.4
 hombres,Roanne,2026,challenger-men,48,1.93
-hombres,Roehampton,2026,challenger-men,49,0.05
+hombres,Roehampton,2026,challenger-men,49,0.06
 hombres,Roehampton 2,2026,challenger-men,49,-0.83
 hombres,Rome,2026,challenger-men,49,0.64
 hombres,Rome,2026,atp,128,1.77
-hombres,Rosario,2026,challenger-men,48,-1.38
+hombres,Rosario,2026,challenger-men,48,-1.39
 hombres,Rotterdam,2026,atp,43,0.89
 hombres,Royan,2026,challenger-men,45,1.73
 hombres,Saint Brieuc,2026,challenger-men,47,0.01
-hombres,Samsun,2026,challenger-men,49,-1.68
+hombres,Samsun,2026,challenger-men,49,-1.72
 hombres,San Diego,2026,challenger-men,49,-3.14
 hombres,San Diego 2,2026,challenger-men,47,0.06
 hombres,San Luis Potosi,2026,challenger-men,49,0.81
 hombres,San Marino,2026,challenger-men,47,1.79
-hombres,San Miguel de Tucuman,2026,challenger-men,48,0.13
-hombres,San Salvador,2026,challenger-men,42,-1.86
+hombres,San Miguel de Tucuman,2026,challenger-men,48,0.12
+hombres,San Salvador,2026,challenger-men,42,-1.85
 hombres,Santa Cruz,2026,challenger-men,46,0.14
-hombres,Santa Cruz 2,2026,challenger-men,44,-0.37
+hombres,Santa Cruz 2,2026,challenger-men,44,-0.38
 hombres,Santiago,2026,atp,37,1.69
-hombres,Santiago,2026,challenger-men,45,0.77
+hombres,Santiago,2026,challenger-men,45,0.76
 hombres,Santos,2026,challenger-men,47,-2.23
 hombres,Sao Leopoldo,2026,challenger-men,46,0.88
 hombres,Sao Paulo,2026,challenger-men,44,-0.6
@@ -258,12 +258,12 @@ hombres,Savannah,2026,challenger-men,47,-1.99
 hombres,Segovia,2026,challenger-men,48,1.57
 hombres,Seoul,2026,challenger-men,47,-1.94
 hombres,Seville,2026,challenger-men,46,0.75
-hombres,Shanghai,2026,challenger-men,44,2.28
+hombres,Shanghai,2026,challenger-men,44,2.27
 hombres,Shanghai,2026,atp,124,2.18
 hombres,Shymkent,2026,challenger-men,48,-1.31
 hombres,Shymkent 2,2026,challenger-men,47,-1.8
 hombres,Sion,2026,challenger-men,46,2.03
-hombres,Sioux Falls,2026,challenger-men,47,0.16
+hombres,Sioux Falls,2026,challenger-men,47,0.15
 hombres,Soma Bay,2026,challenger-men,45,-1.5
 hombres,Soma Bay 2,2026,challenger-men,46,-1.61
 hombres,Split,2026,challenger-men,47,0.17
@@ -271,13 +271,13 @@ hombres,Stockholm,2026,atp,37,1.55
 hombres,Stuttgart,2026,atp,39,2.56
 hombres,Sydney,2026,challenger-men,48,0.43
 hombres,Szczecin,2026,challenger-men,46,0.83
-hombres,Taipei,2026,challenger-men,44,2.33
+hombres,Taipei,2026,challenger-men,44,2.32
 hombres,Tallahassee,2026,challenger-men,46,0.03
-hombres,Tampere,2026,challenger-men,48,0.31
+hombres,Tampere,2026,challenger-men,48,0.3
 hombres,Taranto,2026,challenger-men,47,-0.85
 hombres,Targu Mures,2026,challenger-men,47,1.27
 hombres,Temuco,2026,challenger-men,44,-2.03
-hombres,Tenerife,2026,challenger-men,43,-0.98
+hombres,Tenerife,2026,challenger-men,43,-0.97
 hombres,Tenerife 2,2026,challenger-men,47,-1.13
 hombres,Thionville,2026,challenger-men,45,1.07
 hombres,Tiburon,2026,challenger-men,48,-1.08
@@ -287,8 +287,8 @@ hombres,Todi,2026,challenger-men,44,0.64
 hombres,Tokyo,2026,atp,42,0.45
 hombres,Trieste,2026,challenger-men,45,1.33
 hombres,Trnava,2026,challenger-men,43,0.24
-hombres,Trnava 2,2026,challenger-men,47,-0.15
-hombres,Troyes,2026,challenger-men,47,0.19
+hombres,Trnava 2,2026,challenger-men,47,-0.16
+hombres,Troyes,2026,challenger-men,47,0.2
 hombres,Tulln,2026,challenger-men,47,1.35
 hombres,Tunis,2026,challenger-men,40,-1.31
 hombres,Tyler,2026,challenger-men,49,-0.02
@@ -296,8 +296,8 @@ hombres,US Open,2026,atp,235,-0.45
 hombres,Umag,2026,atp,37,1.53
 hombres,United Cup,2026,atp,25,2.13
 hombres,Valencia,2026,challenger-men,38,0.11
-hombres,Vancouver,2026,challenger-men,47,-0.58
-hombres,Vicenza,2026,challenger-men,46,2.02
+hombres,Vancouver,2026,challenger-men,47,-0.59
+hombres,Vicenza,2026,challenger-men,46,2.01
 hombres,Vienna,2026,atp,40,1.14
 hombres,Villa Maria,2026,challenger-men,46,0.1
 hombres,Villena,2026,challenger-men,48,0.88
@@ -311,7 +311,7 @@ hombres,Wuning 3,2026,challenger-men,45,2.02
 hombres,Wuxi,2026,challenger-men,46,-0.82
 hombres,Yokkaichi,2026,challenger-men,47,-1.79
 hombres,Yokohama,2026,challenger-men,47,-0.17
-hombres,Zadar,2026,challenger-men,46,-1.83
+hombres,Zadar,2026,challenger-men,46,-1.82
 hombres,Zagreb,2026,challenger-men,46,0.12
 hombres,Zhangjiagang,2026,challenger-men,45,1.32
 hombres,Zug,2026,challenger-men,46,1.97
