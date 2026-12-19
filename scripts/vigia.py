@@ -5,6 +5,7 @@ empiezan en las próximas 8 horas, y avisa en la app en cuanto el dinero EMPIEZA
 - Una llamada ligera (solo mercado de ganador, solo España): unos 0,002 $.
 - Se para solo si el gasto de Apify del mes pasa de TOPE_VIGIA (4,5 $ por defecto), para no salir del plan gratis.
 
+También avisa (🐢) cuando 3 o más de tus casas ya han bajado la cuota de un jugador y otra aún paga lo de antes.
 Avisa (⏱️) si la probabilidad media de tus casas se ha movido 2,5 puntos o más desde la última mirada del vigía,
 en la misma dirección que desde la primera vez que lo vio, y aún menos de 7 puntos en total. Cada aviso se apunta
 en datos/papel/anticipo.csv (tipo "vigia") para comprobarlo en enero.
@@ -124,8 +125,31 @@ def main():
         ini, n1, n2 = cerca[mid]
         e = est.get(mid)
         if not e:
-            est[mid] = {"base": p, "ult": p, "hora": hora, "ini": ini}
+            est[mid] = {"base": p, "ult": p, "hora": hora, "ini": ini, "cb": casas}
             continue
+        # 🐢 casa rezagada: 3 o más de tus casas ya han movido 2 pts o más hacia un jugador y otra sigue pagando lo de antes
+        cb = e.get("cb") or {}
+        pc = lambda c: (1 / c[0]) / (1 / c[0] + 1 / c[1])
+        movs = {k: (pc(v) - pc(cb[k])) * 100 for k, v in casas.items() if k in cb}
+        for lado_r, sg in ((0, 1), (1, -1)):
+            movidas = [k for k, m in movs.items() if m * sg >= 2]
+            quietas = [k for k, m in movs.items() if m * sg < 0.5 and k not in movidas]
+            if len(movidas) >= 3 and quietas:
+                lenta = max(quietas, key=lambda k: casas[k][lado_r])
+                o = casas[lenta][lado_r]
+                o_mov = sum(casas[k][lado_r] for k in movidas) / len(movidas)
+                aid = f"r-{mid}-{lado_r}"
+                if 1.3 <= o <= 4 and o > o_mov + 0.02 and aid not in ya:
+                    h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
+                    f2 = lambda x: f"{x:.2f}".replace(".", ",")
+                    al.setdefault("dinero", []).append({
+                        "id": aid, "inicio": ini, "titulo": f"🐢 {lenta} aún paga {f2(o)} a {(n1, n2)[lado_r]}",
+                        "texto": f"{', '.join(movidas[:4])} ya la han bajado (media {f2(o_mov)}) · {n1} vs {n2} · {h:%d/%m %H:%M}"})
+                    ya.add(aid)
+                    apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "rezagada",
+                            "jugador": (n1, n2)[lado_r], "lado": lado_r, "casa": lenta, "cuota": o, "justa_pin": "",
+                            "apertura": round(o_mov, 3), "pts": len(movidas)})
+                    nuevos += 1
         paso, total = (p - e["ult"]) * 100, (p - e["base"]) * 100
         lado = 0 if paso > 0 else 1
         mejor = max(casas.items(), key=lambda kv: kv[1][lado])
@@ -142,7 +166,7 @@ def main():
                         "jugador": (n1, n2)[lado], "lado": lado, "casa": mejor[0], "cuota": mejor[1][lado], "justa_pin": "",
                         "apertura": "", "pts": round(abs(total), 1)})
                 nuevos += 1
-        est[mid] = dict(e, ult=p, hora=hora)
+        est[mid] = dict(e, ult=p, hora=hora, cb={**casas, **(e.get("cb") or {})})
     # se olvidan los partidos ya empezados
     est = {k: v for k, v in est.items() if datetime.fromisoformat(v["ini"].replace("Z", "+00:00")) > ahora}
     ESTADO.write_text(json.dumps(est, separators=(",", ":")), encoding="utf-8")
