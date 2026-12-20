@@ -1,6 +1,6 @@
 hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
 20/12 05:00,Challenger,Nonthaburi 4,dura,Moriya H.,Sharipov M.,0.210,"5,00","1,33",+4.5,"2,03","2,17",20.5,"2,02","2,19",
 20/12 11:00,Challenger,Guanzate,dura,Gulin S.,Tabacco G.,0.505,"2,08","2,12",-0.5,"2,15","2,05",22.5,"2,14","2,07",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-20/12 15:05,Challenger,Blumenau,tierra,Roca Batalla O.,Kicker N.,0.591,"1,78","2,57",-2.5,"2,11","2,09",21.5,"2,03","2,17",
-20/12 15:30,WTA 125,Limoges,dura,Alexandrova E.,Garland J.,0.627,"1,67","2,82",-3.5,"2,26","1,96",21.5,"2,08","2,12",
+20/12 15:05,Challenger,Blumenau,tierra,Roca Batalla O.,Kicker N.,0.595,"1,76","2,59",-2.5,"2,08","2,12",21.5,"2,06","2,14",
+20/12 15:30,WTA 125,Limoges,dura,Alexandrova E.,Garland J.,0.632,"1,66","2,85",-3.5,"2,25","1,97",21.5,"2,07","2,13",
 20/12 17:00,Challenger,La Paz 2,tierra,Alves M.,Ficovich J. P.,0.466,"2,25","1,97",+0.5,"2,17","2,03",22.5,"2,14","2,06",Alves M.: retirada/walkover hace 19 días (2026-12-01)
