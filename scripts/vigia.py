@@ -100,7 +100,10 @@ def leer(x):
             casas[nom] = [b["player1"], b["player2"]]
     if not casas:
         return None, {}
-    ps = [(1 / a) / (1 / a + 1 / b) for a, b in casas.values()]
+    # Winamax solo se mira cada 2 horas: no entra en la media, para que no parezca que el dinero se mueve cuando aparece o desaparece
+    ps = [(1 / a) / (1 / a + 1 / b) for k, (a, b) in casas.items() if k != "Winamax"]
+    if not ps:
+        return None, {}
     return sum(ps) / len(ps), casas
 
 
