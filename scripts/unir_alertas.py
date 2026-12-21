@@ -1,0 +1,63 @@
+"""Junta los avisos de esta copia con los que otra ejecución (vigía o cálculo diario) haya subido mientras tanto,
+para que ninguna borre los de la otra. Uso: python scripts/unir_alertas.py diario|vigia   (después de git pull/fetch)"""
+import csv, io, json, subprocess, sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from combinar import combinar
+
+RAIZ = Path(__file__).resolve().parent.parent
+DEL_VIGIA = ("v", "r", "x")
+
+
+def remoto(ruta):
+    r = subprocess.run(["git", "show", f"origin/main:{ruta}"], cwd=RAIZ, capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def unir(mio, suyo, quien):
+    """El dueño de cada aviso manda: v/r/x son del vigía, el resto del cálculo diario; 'm' (previsión) lo ponen los dos."""
+    ahora = datetime.now(timezone.utc)
+    vig, dia = (mio, suyo) if quien == "vigia" else (suyo, mio)
+    cr = lambda d: d.get("dinero_crudo", [])
+    tipo = lambda a: a["id"].split("-")[0]
+    lista = [a for a in cr(vig) if tipo(a) in DEL_VIGIA] + [a for a in cr(dia) if tipo(a) not in DEL_VIGIA]
+    lista += [a for a in cr(vig) if tipo(a) == "m"]
+    vueltas = {(a.get("de") or "") for a in lista if tipo(a) == "x"}
+    out, ids = [], set()
+    for a in lista:
+        if a["id"] in ids or datetime.fromisoformat(a["inicio"].replace("Z", "+00:00")) <= ahora:
+            continue
+        if a.get("mid") and f"{a['mid']}|{a.get('jug')}" in vueltas:
+            continue
+        ids.add(a["id"]); out.append(a)
+    base = dict(dia or mio)
+    base["dinero_crudo"], base["dinero"] = out, combinar(out)
+    return base
+
+
+def main(quien):
+    p = RAIZ / "docs" / "alertas.json"
+    try:
+        suyo = json.loads(remoto("docs/alertas.json") or "{}")
+    except ValueError:
+        suyo = {}
+    p.write_text(json.dumps(unir(json.loads(p.read_text(encoding="utf-8")), suyo, quien), ensure_ascii=False), encoding="utf-8")
+    c = RAIZ / "datos" / "papel" / "anticipo.csv"
+    r = remoto("datos/papel/anticipo.csv")
+    if r and c.exists():
+        a, b = list(csv.DictReader(io.StringIO(r))), list(csv.DictReader(open(c, newline="", encoding="utf-8")))
+        filas = list({tuple(x.values()): x for x in a + b}.values())
+        filas.sort(key=lambda x: x["visto"])
+        with open(c, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(filas[0])); w.writeheader(); w.writerows(filas)
+    if quien == "diario":
+        for ruta in ("datos/vigia.json", "datos/vigia_uso.json", "docs/datos/casas_lentas.json"):
+            x = remoto(ruta)
+            if x:
+                (RAIZ / ruta).write_text(x, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import modelo
 import analisis as AN
 from combinar import combinar, vale, extra
+import prevision as PV
 
 RAIZ = Path(__file__).resolve().parent.parent
 TOURS = ["atp", "wta", "challenger-men", "challenger-women"]
@@ -898,6 +899,9 @@ def _apunta_anticipo(fila):
         w.writerow(fila)
 
 
+PREVISION = {}
+
+
 def anticipo(f, mk, mid, ini, A, B, dia, hora):
     """Avisos para llegar ANTES que el mercado:
     ⏱️ el dinero empieza a entrar (2,5 pts o más desde la foto anterior, en la misma dirección que desde la apertura,
@@ -935,37 +939,15 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
             _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "temprano", "jugador": nom[lado], "lado": lado,
                               "casa": mejor[0] if mejor else "", "cuota": mejor[1][lado] if mejor else g[lado], "justa_pin": "",
                               "apertura": ap[lado] if ap else "", "pts": round(paso, 1)})
-    # 🔮 el modelo se adelanta: con lo que se sabe al abrir (forma, rivales comunes, racha floja) ve 4+ pts más que el
-    # mercado y el dinero aún no se ha movido. En jul-dic 2026 la cuota fue hacia el modelo el 57-60% de las veces.
-    try:
-        tot0 = (1 / g[0] - 1 / ap[0]) * 100 if ap and ap[0] else 0
-        id1_ = (f["r"].get("player1") or {}).get("playerId", "")
-        id2_ = (f["r"].get("player2") or {}).get("playerId", "")
-        sin_itf = not any((itf_de(j, f) or {}).get("n") for j in (id1_, id2_))
-        if abs(tot0) < 2 and casas and sin_itf:
-            import math
-            import modelo_conjunto as MC
-            cfa = json.load(open(RAIZ / "datos" / "modelo_apertura.json"))
-            fa_, fb_ = AN.ficha(id1_), AN.ficha(id2_)
-            pm = (1 / g[0]) / (1 / g[0] + 1 / g[1])
-            if fa_ and fb_ and 0.05 < pm < 0.95:
-                x = MC.rasgos(fa_, fb_, datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID).date().isoformat())
-                x[1] = 0.0
-                pmod = MC.predecir(cfa["coef"], math.log(pm / (1 - pm)), x)
-                for lado, ed in ((0, pmod - pm), (1, pm - pmod)):
-                    casa, cs = max(casas.items(), key=lambda kv: kv[1][lado])
-                    o = cs[lado]
-                    if ed >= cfa.get("umbral", 0.04) and 1.3 <= o <= 4:
-                        pl = pm if lado == 0 else 1 - pm
-                        DINERO.append({"id": f"m-{mid}-{lado}", "inicio": ini, "min": round(1 / pl, 2), "mid": mid, "jug": nom[lado],
-                                       "partido": f"{A} vs {B} · {dia} {hora:%H:%M}",
-                                       "titulo": f"🔮 El modelo se adelanta: {nom[lado]}",
-                                       "texto": f"Ve {ed * 100:.0f} pts más que el mercado y el dinero aún no se ha movido · mejor cuota {cj(o)} en {casa}"
-                                                f" · {A} vs {B} · {dia} {hora:%H:%M}"})
-                        _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "modelo", "jugador": nom[lado], "lado": lado,
-                                          "casa": casa, "cuota": o, "justa_pin": "", "apertura": ap[lado] if ap else "", "pts": round(ed * 100, 1)})
-    except Exception as ex:
-        print("Aviso modelo de apertura:", ex)
+    # 📉 la cuota va a bajar (scripts/prevision.py): previsto desde la apertura, aún falta por moverse y tu casa paga con valor
+    op = PV.oportunidad(PREVISION.get(mid), (1 / g[0]) / (1 / g[0] + 1 / g[1]), casas)
+    if op:
+        lado, casa, o, minima, falta = op
+        DINERO.append({"id": f"m-{mid}-{lado}", "inicio": ini, "min": minima, "mid": mid, "jug": nom[lado],
+                       "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"📉 {casa} paga {cj(o)} y debería bajar",
+                       "texto": f"Faltan unos {falta:.0f} pts por moverse · {A} vs {B} · {dia} {hora:%H:%M}"})
+        _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "prevision", "jugador": nom[lado], "lado": lado,
+                          "casa": casa, "cuota": o, "justa_pin": "", "apertura": ap[lado] if ap else "", "pts": round(falta, 1)})
     pin = mk.get("pinnacle")
     if pin and pin[0] and pin[1] and casas:
         for lado in (0, 1):
@@ -2691,6 +2673,12 @@ def main():
         LINEAS = lineas_mercado()
     except Exception as ex:
         print("No se pudieron obtener las líneas del mercado:", ex)
+    global PREVISION
+    try:
+        PREVISION = PV.actualizar(partidos, {k: v["apertura"] for k, v in (LINEAS or {}).items() if v.get("apertura") and all(v["apertura"])})
+    except Exception as ex:
+        PREVISION = PV.leer()
+        print("Aviso previsión:", ex)
     global PROXIMOS
     try:
         PROXIMOS = proximos()

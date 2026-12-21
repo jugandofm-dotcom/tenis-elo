@@ -6,7 +6,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 NOMBRES = {"temprano": "⏱️ Empieza a entrar dinero (fotos)", "vigia": "⏱️ Empieza a entrar dinero (vigía)",
-           "rezagada": "🐢 Casa rezagada", "pinnacle": "💡 Paga más que Pinnacle", "modelo": "🔮 El modelo se adelanta"}
+           "rezagada": "🐢 Casa rezagada", "pinnacle": "💡 Paga más que Pinnacle", "modelo": "🔮 El modelo se adelanta (retirado)", "prevision": "📉 La cuota va a bajar"}
 
 
 def main():
@@ -19,7 +19,11 @@ def main():
             for r in csv.DictReader(fh):
                 res[r["match_id"]] = r
     tipos = {}
+    hechos = set()
     for a in csv.DictReader(open(ruta, newline="", encoding="utf-8")):
+        if (a["match_id"], a["tipo"], a["lado"]) in hechos:  # el mismo aviso apuntado por el vigía y por la chuleta: cuenta el primero
+            continue
+        hechos.add((a["match_id"], a["tipo"], a["lado"]))
         if a["tipo"] not in NOMBRES or not a["cuota"]:
             continue
         r = res.get(a["match_id"])

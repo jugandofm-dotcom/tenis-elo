@@ -25,6 +25,8 @@ try:
     LENTAS = json.loads(LENTAS_RUTA.read_text(encoding="utf-8"))
 except Exception:
     LENTAS = {}
+USO = RAIZ / "datos" / "vigia_uso.json"
+MAX_EXTRA = int(os.environ.get("MAX_EXTRA", "18"))
 ANT_COLS = ["visto", "match_id", "inicio", "tipo", "jugador", "lado", "casa", "cuota", "justa_pin", "apertura", "pts"]
 MADRID = timezone(timedelta(hours=1))
 MIS_CASAS = {"Sportium.es": "Sportium", "Versus.es": "Versus", "Betway": "Betway", "Codere": "Codere",
@@ -41,8 +43,22 @@ def gasto_mes():
         return 0
 
 
-def proximos(ahora):
-    """matchId -> (inicio, nombre1, nombre2) de los partidos que empiezan entre 10 min y 8 h desde ahora."""
+def extra_permitida(ahora):
+    """Miradas extra cada 15 min: solo con algún partido que empiece en 3 h o menos y como mucho MAX_EXTRA al día."""
+    dia = datetime.now(MADRID).strftime("%Y-%m-%d")
+    try:
+        u = json.loads(USO.read_text(encoding="utf-8"))
+    except Exception:
+        u = {}
+    n = u.get(dia, 0)
+    if n >= MAX_EXTRA or not proximos(ahora, 3):
+        return False
+    USO.write_text(json.dumps({dia: n + 1}), encoding="utf-8")
+    return True
+
+
+def proximos(ahora, horas=8):
+    """matchId -> (inicio, nombre1, nombre2) de los partidos que empiezan entre 10 min y `horas` h desde ahora (nunca más allá de mañana)."""
     try:
         vistos = json.loads((RAIZ / "datos" / "vistos.json").read_text(encoding="utf-8"))
     except Exception:
@@ -53,14 +69,15 @@ def proximos(ahora):
         if not ini or not r.get("matchId"):
             continue
         t = datetime.fromisoformat(ini.replace("Z", "+00:00"))
-        if ahora + timedelta(minutes=10) <= t <= ahora + timedelta(hours=8):
+        if ahora + timedelta(minutes=10) <= t <= ahora + timedelta(hours=horas) \
+                and t.astimezone(MADRID).date() <= (ahora.astimezone(MADRID) + timedelta(days=1)).date():
             n1 = r.get("player1Name") or (r.get("player1") or {}).get("name") or ""
             n2 = r.get("player2Name") or (r.get("player2") or {}).get("name") or ""
             out[r["matchId"]] = (ini, n1, n2, (r.get("player1Rank"), r.get("player2Rank")), r.get("surface"))
     return out
 
 
-def descargar(dias):
+def descargar(dias, winamax=True):
     tk = os.environ["APIFY_TOKEN"]
     url = (f"https://api.apify.com/v2/acts/crawlplant~flashscore-tennis/run-sync-get-dataset-items"
            f"?token={tk}&format=json&clean=1&timeout=280&maxTotalChargeUsd=0.02")
@@ -74,7 +91,7 @@ def descargar(dias):
             x = json.load(r)
         datos += x if isinstance(x, list) else []
         # Winamax no está en la lista española: se añade la suya de la alemana (Winamax.de), cada 2 horas para ahorrar
-        if datetime.now(MADRID).hour % 2:
+        if not winamax or datetime.now(MADRID).hour % 2:
             continue
         try:
             ent_de = dict(ent, oddsCountry="DE")
@@ -107,6 +124,14 @@ def leer(x):
     return sum(ps) / len(ps), casas
 
 
+def mueve(casas, antes):
+    """Puntos que ha subido el jugador 1 de media en las casas que están en las DOS miradas (así una casa que aparece o
+    desaparece no parece dinero). None si no hay ninguna en común."""
+    q = lambda c: (1 / c[0]) / (1 / c[0] + 1 / c[1])
+    d = [q(v) - q(antes[k]) for k, v in casas.items() if k in antes and k != "Winamax"]
+    return 100 * sum(d) / len(d) if d else None
+
+
 def apunta(fila):
     ANTICIPO.parent.mkdir(parents=True, exist_ok=True)
     nuevo = not ANTICIPO.exists()
@@ -119,7 +144,13 @@ def apunta(fila):
 
 def main():
     ahora = datetime.now(timezone.utc)
-    cerca = proximos(ahora)
+    es_extra = "--extra" in sys.argv
+    if es_extra and not extra_permitida(ahora):
+        print("Vigía: mirada extra no necesaria")
+        return
+    # cada 3 horas mira también todos los de mañana, para pillar las líneas recién abiertas
+    lejos = not es_extra and datetime.now(MADRID).hour % 3 == 0
+    cerca = proximos(ahora, 48 if lejos else 8)
     if not cerca:
         print("Vigía: no hay partidos en las próximas 8 horas; no se mira nada")
         return
@@ -129,7 +160,7 @@ def main():
     hoy = datetime.now(MADRID).date()
     dias = sorted({"today" if datetime.fromisoformat(i.replace("Z", "+00:00")).astimezone(MADRID).date() == hoy else "+1"
                    for i, *_ in cerca.values()})
-    datos = [x for x in descargar(dias) if x.get("matchId") in cerca]
+    datos = [x for x in descargar(dias, winamax=not es_extra) if x.get("matchId") in cerca]
     try:
         est = json.loads(ESTADO.read_text(encoding="utf-8"))
     except Exception:
@@ -142,6 +173,21 @@ def main():
     ya = {a["id"] for a in crudo}
     hora = datetime.now(MADRID).strftime("%H:%M")
     nuevos = 0
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import prevision as PV
+    try:
+        ap = {}
+        for x in datos:
+            od = x.get("odds") or {}
+            if od.get("player1OpeningAverage") and od.get("player2OpeningAverage"):
+                ap[x["matchId"]] = [od["player1OpeningAverage"], od["player2OpeningAverage"]]
+        prev = PV.leer()
+        if set(ap) - set(prev):
+            vistos = json.loads((RAIZ / "datos" / "vistos.json").read_text(encoding="utf-8"))
+            prev = PV.actualizar(list(vistos.values()), ap)
+    except Exception as ex:
+        prev = PV.leer()
+        print("Vigía: aviso previsión:", ex)
     for x in datos:
         mid = x["matchId"]
         p, casas = leer(x)
@@ -150,9 +196,22 @@ def main():
         ini, n1, n2, rks, sup = cerca[mid]
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from combinar import vale, extra
+        # 📉 la cuota debería bajar y tu casa aún paga con valor
+        op = PV.oportunidad(prev.get(mid), p, casas)
+        if op and f"m-{mid}-{op[0]}" not in ya:
+            lo, casa, o, minima, falta = op
+            h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
+            crudo.append({"id": f"m-{mid}-{lo}", "inicio": ini, "min": minima, "mid": mid, "jug": (n1, n2)[lo],
+                          "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}",
+                          "titulo": f"📉 {casa} paga {o:.2f}".replace(".", ",") + " y debería bajar",
+                          "texto": f"Faltan unos {falta:.0f} pts por moverse · {n1} vs {n2} · {h:%d/%m %H:%M}"})
+            ya.add(f"m-{mid}-{lo}")
+            apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "prevision",
+                    "jugador": (n1, n2)[lo], "lado": lo, "casa": casa, "cuota": o, "justa_pin": "", "apertura": "", "pts": round(falta, 1)})
+            nuevos += 1
         e = est.get(mid)
         if not e:
-            est[mid] = {"base": p, "ult": p, "hora": hora, "ini": ini, "cb": casas}
+            est[mid] = {"base": p, "ult": p, "hora": hora, "ini": ini, "cb": casas, "uc": casas}
             continue
         # 🐢 casa rezagada: 3 o más de tus casas ya han movido 2 pts o más hacia un jugador y otra sigue pagando lo de antes
         cb = e.get("cb") or {}
@@ -185,7 +244,10 @@ def main():
                             "jugador": (n1, n2)[lado_r], "lado": lado_r, "casa": lenta, "cuota": o, "justa_pin": "",
                             "apertura": round(o_mov, 3), "pts": len(movidas)})
                     nuevos += 1
-        paso, total = (p - e["ult"]) * 100, (p - e["base"]) * 100
+        paso, total = mueve(casas, e.get("uc") or cb), mueve(casas, cb)
+        if paso is None or total is None:
+            est[mid] = dict(e, ult=p, hora=hora, uc=casas, cb={**casas, **cb})
+            continue
         lado = 0 if paso > 0 else 1
         mejor = max(casas.items(), key=lambda kv: kv[1][lado])
         h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
@@ -193,11 +255,11 @@ def main():
         ala = e.get("al")
         if ala:
             sg = 1 if ala["lado"] == 0 else -1
-            vuelta = (p - ala["p"]) * 100 * sg
+            vuelta = (mueve(casas, ala.get("c") or {}) or 0) * sg
             aid = f"x-{mid}-{ala['lado']}"
             if vuelta <= -2 and aid not in ya:
                 crudo[:] = [a for a in crudo if not (a.get("mid") == mid and a.get("jug") == (n1, n2)[ala["lado"]])]
-                crudo.append({"id": aid, "inicio": ini, "titulo": f"↩️ El dinero se ha dado la vuelta en {(n1, n2)[ala['lado']]}",
+                crudo.append({"id": aid, "inicio": ini, "de": f"{mid}|{(n1, n2)[ala['lado']]}", "titulo": f"↩️ El dinero se ha dado la vuelta en {(n1, n2)[ala['lado']]}",
                               "texto": f"La cuota ha vuelto {abs(vuelta):.1f}".replace(".", ",") + f" pts desde el aviso de las {ala['hora']}."
                                        f" Si no has entrado, mejor no entrar · {n1} vs {n2} · {h:%d/%m %H:%M}"})
                 ya.add(aid)
@@ -210,7 +272,7 @@ def main():
         if abs(paso) >= umbral and paso * total > 0 and abs(total) < 7 and 1.3 <= mejor[1][lado] <= 4 and vale(rks[lado], sup):
             aid = f"v-{mid}-{lado}-{int(abs(total) // 2.5)}"
             if aid not in ya:
-                e["al"] = {"lado": lado, "p": p, "hora": hora}
+                e["al"] = {"lado": lado, "c": casas, "hora": hora}
                 cu = f"{mejor[1][lado]:.2f}".replace(".", ",")
                 pl = p if lado == 0 else 1 - p
                 crudo.append({
@@ -221,7 +283,7 @@ def main():
                         "jugador": (n1, n2)[lado], "lado": lado, "casa": mejor[0], "cuota": mejor[1][lado], "justa_pin": "",
                         "apertura": "", "pts": round(abs(total), 1)})
                 nuevos += 1
-        est[mid] = dict(e, ult=p, hora=hora, cb={**casas, **(e.get("cb") or {})})
+        est[mid] = dict(e, ult=p, hora=hora, uc=casas, cb={**casas, **(e.get("cb") or {})})
     # se olvidan los partidos ya empezados
     est = {k: v for k, v in est.items() if datetime.fromisoformat(v["ini"].replace("Z", "+00:00")) > ahora}
     ESTADO.write_text(json.dumps(est, separators=(",", ":")), encoding="utf-8")
