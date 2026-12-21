@@ -53,7 +53,7 @@ def main(quien):
         with open(c, "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=list(filas[0])); w.writeheader(); w.writerows(filas)
     if quien == "diario":
-        for ruta in ("datos/vigia.json", "datos/vigia_uso.json", "docs/datos/casas_lentas.json"):
+        for ruta in ("datos/vigia.json", "datos/vigia_uso.json", "docs/datos/casas_lentas.json", "docs/datos/vigia_ult.json"):
             x = remoto(ruta)
             if x:
                 (RAIZ / ruta).write_text(x, encoding="utf-8")

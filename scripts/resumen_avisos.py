@@ -1,6 +1,6 @@
 """Resumen de los avisos de mercado (datos/papel/anticipo.csv) contra lo que pasó: docs/datos/avisos.json.
 Por tipo: cuántos, en cuántos la cuota de cierre quedó por debajo de la del aviso (llegamos antes que el mercado),
-CLV medio (cuota del aviso / cuota de cierre - 1) y beneficio apostando 1 unidad a la cuota del aviso."""
+valor medio (cuota del aviso × probabilidad de cierre sin margen - 1) y beneficio apostando 1 unidad a la cuota del aviso."""
 import csv, json
 from pathlib import Path
 
@@ -37,12 +37,13 @@ def main():
             continue
         try:
             cierre = float(r["cuota_cierre_ganador" if gana else "cuota_cierre_perdedor"])
+            otro = float(r["cuota_cierre_perdedor" if gana else "cuota_cierre_ganador"])
         except (ValueError, TypeError):
             continue
         c = float(a["cuota"])
         t["cerrados"] += 1
         t["antes"] += c > cierre + 0.005
-        t["clv"] += c / cierre - 1
+        t["clv"] += c * (1 / cierre) / (1 / cierre + 1 / otro) - 1
         t["ben"] += (c - 1) if gana else -1
         t["ganados"] += gana
     for t in tipos.values():

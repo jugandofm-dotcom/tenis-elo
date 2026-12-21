@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import modelo
 import analisis as AN
-from combinar import combinar, vale, extra
+from combinar import combinar, vale
 import prevision as PV
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -902,6 +902,14 @@ def _apunta_anticipo(fila):
 PREVISION = {}
 
 
+def _precio(casas, lado, p):
+    """Mejor de tus casas para ese lado y si paga al menos lo que vale (p = probabilidad sin margen del mercado ahora)."""
+    if not casas:
+        return {"val": False}
+    casa, c = max(casas.items(), key=lambda kv: kv[1][lado])
+    return {"casa": casa, "cuota": c[lado], "min": max(1.01, -(-100 // p) / 100), "val": 1.3 <= c[lado] <= 4 and c[lado] * p >= 1}
+
+
 def anticipo(f, mk, mid, ini, A, B, dia, hora):
     """Avisos para llegar ANTES que el mercado:
     ⏱️ el dinero empieza a entrar (2,5 pts o más desde la foto anterior, en la misma dirección que desde la apertura,
@@ -933,7 +941,7 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
                 if ppin > pes + 0.015:
                     conf = " · Pinnacle ya va por ahí"
             mejor = max(casas.items(), key=lambda kv: kv[1][lado]) if casas else None
-            DINERO.append({"id": f"t-{mid}-{lado}", "inicio": ini, "extra": extra((1 / g[lado]) / (1 / g[0] + 1 / g[1]), sup_), "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {nom[lado]}",
+            DINERO.append({"id": f"t-{mid}-{lado}", "inicio": ini, **_precio(casas, lado, (1 / g[lado]) / (1 / g[0] + 1 / g[1])), "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {nom[lado]}",
                            "texto": f"{abs(paso):.1f}".replace(".", ",") + f" pts desde las {h[-1][0]} ({abs(total):.0f} desde la apertura){conf}"
                                     f"{f' · mejor cuota {cj(mejor[1][lado])} en {mejor[0]}' if mejor else ''} · {A} vs {B} · {dia} {hora:%H:%M}"})
             _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "temprano", "jugador": nom[lado], "lado": lado,
@@ -944,7 +952,7 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
     if op:
         lado, casa, o, minima, falta = op
         DINERO.append({"id": f"m-{mid}-{lado}", "inicio": ini, "min": minima, "mid": mid, "jug": nom[lado],
-                       "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"📉 {casa} paga {cj(o)} y debería bajar",
+                       "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "casa": casa, "cuota": o, "val": True, "titulo": f"📉 {casa} paga {cj(o)} y debería bajar",
                        "texto": f"Faltan unos {falta:.0f} pts por moverse · {A} vs {B} · {dia} {hora:%H:%M}"})
         _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "prevision", "jugador": nom[lado], "lado": lado,
                           "casa": casa, "cuota": o, "justa_pin": "", "apertura": ap[lado] if ap else "", "pts": round(falta, 1)})
@@ -955,7 +963,7 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
             casa, cs = max(casas.items(), key=lambda kv: kv[1][lado])
             o = cs[lado]
             if 1.3 <= o <= 4 and o * ppin >= 1.04:
-                DINERO.append({"id": f"p-{mid}-{lado}", "inicio": ini, "min": round(1 / ppin, 2), "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"💡 {casa} paga más que Pinnacle: {nom[lado]}",
+                DINERO.append({"id": f"p-{mid}-{lado}", "inicio": ini, "min": round(1 / ppin, 2), "mid": mid, "jug": nom[lado], "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "casa": casa, "cuota": o, "val": True, "titulo": f"💡 {casa} paga más que Pinnacle: {nom[lado]}",
                                "texto": f"{cj(o)} en {casa}; precio justo de Pinnacle {cj(1 / ppin)} (+{(o * ppin - 1) * 100:.0f}%)"
                                         f" · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
                 _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "pinnacle", "jugador": nom[lado], "lado": lado,
@@ -979,9 +987,11 @@ def aviso_seguidos(f, mk, id1, id2, fase):
     if mk.get("apertura") and mk.get("ganador"):
         d0 = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
         l0 = 0 if d0 > 0 else 1
-        if abs(d0) >= 7 and vale((f["r"].get("player1Rank"), f["r"].get("player2Rank"))[l0], f["r"].get("surface")):
+        if abs(d0) >= 5 and vale((f["r"].get("player1Rank"), f["r"].get("player2Rank"))[l0], f["r"].get("surface")):
             haci = A if d0 > 0 else B
             DINERO.append({"id": f"d-{mid}-{int(abs(d0) // 4)}", "inicio": ini, "mid": mid, "jug": haci, "partido": f"{A} vs {B} · {dia} {hora:%H:%M}", "titulo": f"💸 Entra dinero fuerte en {haci}",
+                           **_precio({MIS_CASAS[k]: v for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[0] and v[1]}, l0,
+                                     (1 / mk["ganador"][l0]) / (1 / mk["ganador"][0] + 1 / mk["ganador"][1])),
                            "texto": f"{abs(d0):.0f} pts desde la apertura · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
     try:
         anticipo(f, mk, mid, ini, A, B, dia, hora)
@@ -996,6 +1006,19 @@ def aviso_seguidos(f, mk, id1, id2, fase):
             AVISOS.append({"id": f"m-{mid}-{int(abs(d) // 5)}", "ids": [id1, id2], "inicio": ini,
                            "titulo": f"💸 El mercado se mueve hacia {haci}",
                            "texto": f"{abs(d):.0f} pts desde la apertura · {A} vs {B} · {dia} {hora:%H:%M} · {f['torneo']}"})
+
+
+def vigila_vigia(ahora):
+    """⚠️ si hay partidos en las próximas 6 h y el vigía lleva más de 3 h sin mirar (GitHub parado, Apify caído o sin crédito)."""
+    cerca = [a for a in AVISOS if ahora < datetime.fromisoformat(a["inicio"].replace("Z", "+00:00")) <= ahora + timedelta(hours=6)]
+    try:
+        ult = datetime.fromisoformat(json.loads((RAIZ / "docs" / "datos" / "vigia_ult.json").read_text(encoding="utf-8"))["t"])
+    except Exception:
+        ult = None
+    if len(cerca) >= 5 and (ult is None or ahora - ult > timedelta(hours=3)):
+        DINERO.append({"id": f"vigia-{ahora:%Y%m%d}", "inicio": (ahora + timedelta(hours=6)).isoformat().replace("+00:00", "Z"),
+                       "titulo": "⚠️ El vigía de cuotas está parado",
+                       "texto": "Lleva más de 3 horas sin mirar y hay partidos cerca. No te fíes de que no lleguen avisos: díselo a Claude."})
 
 
 def escribir_alertas(alertas):
@@ -1020,10 +1043,11 @@ def escribir_alertas(alertas):
         sen.append({"id": f"s-{a['mid']}-{a['jid']}", "inicio": a["inicio"],
                     "titulo": f"🎯 Señal: {a['jugador']} a ganar · {cu(a['cuota'])} en {a['casa']}",
                     "texto": f"vs {a['rival']} · {h:%d/%m %H:%M} · {a['circ']} {a['torneo']} · modelo {a['pmod']:.0%} (mercado {a['p']:.0%}) · {a['motivos']}"})
+    vigila_vigia(ahora)
     din = [a for a in DINERO if futuro(a)]
     # "alertas" (versiones viejas) va vacío; la 1.7 lee "seguidos"; la 1.8 además "senales" y "dinero"
     (RAIZ / "docs" / "alertas.json").write_text(json.dumps({"generado": ahora.isoformat(), "alertas": lista, "seguidos": seg,
-                                                            "senales": sen, "dinero": combinar(din), "dinero_crudo": din},
+                                                            "senales": [], "dinero": combinar(din), "dinero_crudo": din},
                                                            ensure_ascii=False), encoding="utf-8")
     print(f"Alertas para la app: {len(lista)}")
 
@@ -1136,6 +1160,8 @@ def escribir_sistema():
             res[x["match_id"]] = x
     out = []
     for r in csv.DictReader(open(RUTA_SENALES, encoding="utf-8")):
+        if r["registrado"] < "2026-12-22":  # antes de esa fecha eran de la regla antigua, ya retirada
+            continue
         x = res.get(r["match_id"])
         fila = dict(r)
         if x:
@@ -1541,7 +1567,7 @@ def bandera(pais):
 # Qué dice el histórico de cada pista (scripts/backtest_pistas.py, 2025-26). Solo las "probadas" cuentan en "Para mirar".
 EVIDENCIA = {
     "forma": ("probada", "En 2025-26, el que llega en mejor forma ganó 1,5 pts más de lo que daban las casas"),
-    "mercado": ("probada", "Seguir el dinero funciona: el jugador hacia el que se mueve el mercado gana más de lo esperado, y mucho más si entras antes de que se mueva del todo"),
+    "mercado": ("probada", "En top 250, el jugador al que va el dinero ganó algo más de lo que daban las casas en los cuatro semestres de 2025-26; a cuota media no da beneficio, hace falta la mejor cuota"),
     "forma_buena": ("probada", "En 2025-26, los jugadores en gran momento ganaron 1,7 pts más de lo que daban las casas"),
     "forma_mala": ("probada", "En 2025-26, los jugadores en mal momento ganaron 1,4 pts menos de lo que daban las casas"),
     "rivales": ("probada", "En 2025-26, el que ganó un 6% más de juegos contra los mismos rivales ganó 2 pts más de lo que daban las casas"),
@@ -1758,91 +1784,30 @@ def info_probada(f, id1, id2):
     return out
 
 
-def senal_partido(f, mk, rA, rB, extra_info=None):
-    """Señal probada (dinero entrando y/o forma, ambas comprobadas con 2025-26) hacia un jugador,
-    SOLO si alguna de tus casas paga al menos su precio justo y la cuota es razonable (1,40-3,20)."""
-    q = mk.get("justa")
-    if q is None:
+def senal_partido(f, mk, rA=None, rB=None, extra_info=None):
+    """🎯 Señal: la cuota debería bajar (scripts/prevision.py) y tu mejor casa paga al menos lo que valdrá la apuesta al cierre.
+    Sustituye desde el 22-12-2026 al modelo conjunto (forma, dinero, rivales, racha): repetida la prueba con la valoración que cada
+    jugador tenía ese día, aquel daba -0,8% (n=1.152), no +3,9%."""
+    g, mid = mk.get("ganador"), f["r"].get("matchId")
+    pv = PREVISION.get(mid)
+    if not g or not g[0] or not g[1] or not pv:
         return None
-    A, B = f["A"]["nombre"], f["B"]["nombre"]
-    puntos = [0.0, 0.0]
-    extra = [0.0, 0.0]  # ventaja medida en el backtest 2025-26 (puntos de probabilidad sobre el mercado)
-    mot = [[], []]
-    if mk.get("apertura") and mk.get("ganador"):
-        d = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
-        if abs(d) >= 4:
-            lado = 0 if d > 0 else 1
-            puntos[lado] += 1; extra[lado] += 0.013
-            mot[lado].append(f"💸 el dinero entra en él ({abs(d):.0f} pts desde la apertura)")
-    h = mk.get("hist") or []
-    if len(h) >= 2:
-        d2 = (1 / h[-1][1] - 1 / h[0][1]) * 100
-        if abs(d2) >= 2:
-            lado = 0 if d2 > 0 else 1
-            mot[lado].append(f"⏱️ y se sigue moviendo hoy ({abs(d2):.0f} pts desde las {h[0][0]})")
-            puntos[lado] += 0.5
-    id1_ = (f["r"].get("player1") or {}).get("playerId", "")
-    id2_ = (f["r"].get("player2") or {}).get("playerId", "")
-    con_itf = any((itf_de(j, f) or {}).get("n") for j in (id1_, id2_))
-    if con_itf:  # la forma de la app está incompleta: solo cuenta el dinero
-        rA = rB = None
-        extra_info = []
-    fa, na = AN.forma_num(rA)
-    fb, nb = AN.forma_num(rB)
-    if na and nb and abs(fa - fb) >= 1.2:
-        lado = 0 if fa > fb else 1
-        puntos[lado] += 1; extra[lado] += 0.015
-        mot[lado].append("🔥 llega en bastante mejor forma que su rival")
-    else:
-        for lado, (sc, n) in enumerate(((fa, na), (fb, nb))):
-            if n and sc >= 0.9:
-                puntos[lado] += 0.7; extra[lado] += 0.015; mot[lado].append("🔥 está en gran momento")
-            elif n and sc <= -0.9:
-                puntos[1 - lado] += 0.7; extra[1 - lado] += 0.014; mot[1 - lado].append("📉 su rival está en mal momento")
-    for lado_i, clave, txt, x in (extra_info or []):
-        puntos[lado_i] += 1; extra[lado_i] += x
-        mot[lado_i].append(("🤝 " if clave == "rivales" else "⚠️ ") + txt)
-    # modelo conjunto (datos/modelo_conjunto.json): corrige la probabilidad del mercado con todas las señales a la vez
-    pmod = None
-    try:
-        import math
-        import modelo_conjunto as MC
-        cf = json.load(open(RAIZ / "datos" / "modelo_conjunto.json"))
-        ini = f["r"].get("startTime")
-        d = (datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID).date() if ini else datetime.now(MADRID).date()).isoformat()
-        pap = None
-        if mk.get("apertura") and all(mk["apertura"]):
-            a1, a2 = mk["apertura"]; pap = (1 / a1) / (1 / a1 + 1 / a2)
-        fa_ = AN.ficha((f["r"].get("player1") or {}).get("playerId", ""))
-        fb_ = AN.ficha((f["r"].get("player2") or {}).get("playerId", ""))
-        if fa_ and fb_ and 0.03 < q < 0.97:
-            x = MC.rasgos(fa_, fb_, d, pap, q if pap is not None else None)
-            if con_itf:
-                x = [0.0, x[1], 0.0, 0.0]
-            pmod = MC.predecir(cf["coef"], math.log(q / (1 - q)), x)
-    except Exception as ex:
-        print("Aviso modelo conjunto:", ex)
-    if pmod is not None:
-        lado = 0 if pmod > q else 1
-        delta = abs(pmod - q)
-        if delta < 0.02 or not mot[lado]:
-            return None
-        extra[lado] = delta
-    else:
-        lado = 0 if puntos[0] > puntos[1] else 1 if puntos[1] > puntos[0] else None
-        if lado is None or puntos[lado] < 1:
-            return None
-    p = q if lado == 0 else 1 - q
-    casas = {MIS_CASAS[k]: v[lado] for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[lado]}
-    if not casas:
+    casas = {MIS_CASAS[k]: v for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[0] and v[1]}
+    p0 = (1 / g[0]) / (1 / g[0] + 1 / g[1])
+    op = PV.oportunidad(pv, p0, casas)
+    if not op:
         return None
-    casa, cuota = max(casas.items(), key=lambda kv: kv[1])
-    justa = 1 / p
-    ev = (p + extra[lado]) * cuota - 1  # beneficio esperado con la ventaja que dio la señal en el histórico
-    if not (1.40 <= cuota <= 3.20) or ev < 0:
-        return None
-    return {"lado": lado, "nombre": (A, B)[lado], "pmod": p + extra[lado], "modelo": pmod is not None, "motivos": mot[lado], "fuerza": puntos[lado], "casa": casa, "cuota": cuota,
-            "justa": justa, "p": p, "ev": ev, "extra": extra[lado], "otras": sorted(casas.items(), key=lambda kv: -kv[1])}
+    lado, casa, cuota, minima, falta = op
+    p, ph = (p0, pv["p"]) if lado == 0 else (1 - p0, 1 - pv["p"])
+    nf = lambda x: f"{x:.2f}".replace(".", ",")
+    mot = [f"📉 su cuota justa está ahora en {nf(1 / p)} y debería cerrar cerca de {nf(1 / ph)}"]
+    if mk.get("apertura") and all(mk["apertura"]):
+        d = (p0 - pv["o"]) * 100 * (1 if lado == 0 else -1)
+        if d >= 1.5:
+            mot.append(f"💸 el dinero ya va hacia él ({d:.0f} pts desde la apertura)")
+    return {"lado": lado, "nombre": (f["A"]["nombre"], f["B"]["nombre"])[lado], "pmod": ph, "motivos": mot, "fuerza": 1, "casa": casa,
+            "cuota": cuota, "minima": minima, "justa": 1 / p, "p": p, "ev": ph * cuota - 1, "extra": ph - p,
+            "otras": sorted(((k, v[lado]) for k, v in casas.items()), key=lambda kv: -kv[1])}
 
 
 def senal_html(sg):
@@ -1851,22 +1816,15 @@ def senal_html(sg):
     e = html.escape
     nf = lambda x: f"{x:.2f}".replace(".", ",")
     ben = f"{sg['ev'] * 100:+.1f}%".replace(".", ",")
-    extra = f"{sg['extra'] * 100:.1f}".replace(".", ",")
     otras = " · ".join(f"{e(c)} {nf(o)}" for c, o in sg["otras"][:5])
-    if sg.get("modelo"):
-        cuenta = (f"Cuenta: el mercado le da un {sg['p']:.0%} y el <b>modelo conjunto</b> (todas las señales probadas a la vez, "
-                  f"comprobado con 10.000 partidos que no había visto) un <b>{sg['pmod']:.0%}</b>. ")
-    else:
-        cuenta = f"Cuenta: el mercado le da un {sg['p']:.0%}; en 2025-26 los jugadores con esta señal ganaron {extra} pts más de lo esperado. "
-    return (f"<div class='sgn'><h4>🎯 Señal probada: <b>{e(sg['nombre'])}</b> a ganar el partido</h4><ul>"
+    return (f"<div class='sgn'><h4>🎯 Señal: <b>{e(sg['nombre'])}</b> a ganar el partido</h4><ul>"
             + "".join(f"<li>{m}</li>" for m in sg["motivos"])
             + f"</ul><div class='sgp'><div><span>Mejor de tus casas</span><b>{nf(sg['cuota'])}</b><small>{e(sg['casa'])}</small></div>"
-            f"<div><span>Precio justo</span><b>{nf(sg['justa'])}</b><small>{sg['p']:.0%} de opciones</small></div>"
-            f"<div><span>Beneficio esperado</span><b>{ben}</b><small>según el modelo</small></div></div>"
-            f"<div class='nu'>Tus casas: {otras}. La señal está comprobada para el <b>ganador del partido</b>, no para hándicaps ni sets. {cuenta}"
-            "Solo sale si con tu mejor cuota el beneficio esperado sigue siendo positivo. La ventaja es pequeña y es mayor cuanto antes apuestes "
-            "(antes de que el mercado termine de moverse): sirve si apuestas siempre así, con stake fijo, no para una noche suelta. "
-            "Comprueba la cuota antes de apostar: puede haber cambiado.</div></div>")
+            f"<div><span>Entra solo a</span><b>{nf(sg['minima'])}</b><small>o más</small></div>"
+            f"<div><span>Valor estimado</span><b>{ben}</b><small>frente al cierre previsto</small></div></div>"
+            f"<div class='nu'>Tus casas: {otras}. En partidos que el modelo no había visto (julio-diciembre 2026) acertó hacia dónde iba la cuota "
+            "3 de cada 4 veces. Eso ayuda a coger buen precio, pero <b>aún no está demostrado que gane dinero</b>: se está probando en papel. "
+            "Vale solo para el <b>ganador del partido</b>. Comprueba la cuota antes de apuntarla: puede haber cambiado.</div></div>")
 
 
 def radar_svg(pa, pb, nA, nB):
@@ -2054,7 +2012,7 @@ def pistas_html(pis):
     for ic, tx, k in pis:
         ev = EVIDENCIA.get(k)
         if ev and ev[0] == "probada":
-            b = f"<em class='evp' title='{e(ev[1])}'>✅ probada</em><small>{e(ev[1])}</small>"
+            b = f"<em class='evp' title='{e(ev[1])}'>ℹ️ ayuda, no basta</em><small>{e(ev[1])}</small>"
         elif ev and ev[0] == "aviso":
             b = f"<em class='eva'>⚠️ datos incompletos</em><small>{e(ev[1])}</small>"
         elif ev:
@@ -2511,7 +2469,7 @@ def generar(filas):
                 zu = "<i class='zu' title='zurdo'>zurdo</i>" if PF_.manos().get(id1 if lado == 0 else id2) == "L" else ""
                 return (f"<span class='pl'><span class='nm'><span class='fl'>{bandera(paisj)}</span>{e(nombre)}{zu}</span><span class='fo' title='forma esta semana'>{ic}</span>"
                         f"<span class='pr'>{pr}</span>{od}</span>")
-            marcas = ("<span class='mk3'>" + ("<i class='sg' title='Señal probada con buen precio'>🎯</i>" if sg else "") + (f"<i class='ojo' title='Pistas probadas'>👀<sub>{npro}</sub></i>" if (npro := sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")) else "")
+            marcas = ("<span class='mk3'>" + ("<i class='sg' title='Señal: la cuota debería bajar y tu casa paga con valor'>🎯</i>" if sg else "") + (f"<i class='ojo' title='Pistas para mirar'>👀<sub>{npro}</sub></i>" if (npro := sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")) else "")
                       + ("<i title='Alerta física'>🚩</i>" if alerta else "") + "</span>")
             try:
                 jgh = jugadores_html(f, id1, id2)

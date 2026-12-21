@@ -195,7 +195,7 @@ def main():
             continue
         ini, n1, n2, rks, sup = cerca[mid]
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from combinar import vale, extra
+        from combinar import vale
         # 📉 la cuota debería bajar y tu casa aún paga con valor
         op = PV.oportunidad(prev.get(mid), p, casas)
         if op and f"m-{mid}-{op[0]}" not in ya:
@@ -203,7 +203,7 @@ def main():
             h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
             crudo.append({"id": f"m-{mid}-{lo}", "inicio": ini, "min": minima, "mid": mid, "jug": (n1, n2)[lo],
                           "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}",
-                          "titulo": f"📉 {casa} paga {o:.2f}".replace(".", ",") + " y debería bajar",
+                          "casa": casa, "cuota": o, "val": True, "titulo": f"📉 {casa} paga {o:.2f}".replace(".", ",") + " y debería bajar",
                           "texto": f"Faltan unos {falta:.0f} pts por moverse · {n1} vs {n2} · {h:%d/%m %H:%M}"})
             ya.add(f"m-{mid}-{lo}")
             apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "prevision",
@@ -237,7 +237,7 @@ def main():
                     f2 = lambda x: f"{x:.2f}".replace(".", ",")
                     pm = sum(pc(casas[k]) if lado_r == 0 else 1 - pc(casas[k]) for k in movidas) / len(movidas)
                     crudo.append({
-                        "id": aid, "inicio": ini, "min": round(1 / pm, 2), "extra": extra(pm, sup), "mid": mid, "jug": (n1, n2)[lado_r], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"🐢 {lenta} aún paga {f2(o)} a {(n1, n2)[lado_r]}",
+                        "id": aid, "inicio": ini, "min": round(1 / pm, 2), "casa": lenta, "cuota": o, "val": o * pm >= 1, "mid": mid, "jug": (n1, n2)[lado_r], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"🐢 {lenta} aún paga {f2(o)} a {(n1, n2)[lado_r]}",
                         "texto": f"{', '.join(movidas[:4])} ya la han bajado (media {f2(o_mov)}) · {n1} vs {n2} · {h:%d/%m %H:%M}"})
                     ya.add(aid)
                     apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "rezagada",
@@ -276,7 +276,7 @@ def main():
                 cu = f"{mejor[1][lado]:.2f}".replace(".", ",")
                 pl = p if lado == 0 else 1 - p
                 crudo.append({
-                    "id": aid, "inicio": ini, "min": round(1 / pl, 2), "extra": extra(pl, sup), "mid": mid, "jug": (n1, n2)[lado], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {(n1, n2)[lado]}",
+                    "id": aid, "inicio": ini, "min": round(1 / pl, 2), "casa": mejor[0], "cuota": mejor[1][lado], "val": mejor[1][lado] * pl >= 1, "mid": mid, "jug": (n1, n2)[lado], "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "titulo": f"⏱️ Empieza a entrar dinero en {(n1, n2)[lado]}",
                     "texto": f"{abs(paso):.1f}".replace(".", ",") + f" pts desde las {e['hora']} · mejor cuota {cu} en {mejor[0]}"
                              f" · {n1} vs {n2} · {h:%d/%m %H:%M}"})
                 apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "vigia",
@@ -290,6 +290,8 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from combinar import combinar
     LENTAS_RUTA.parent.mkdir(parents=True, exist_ok=True)
+    if datos:  # una respuesta vacía no cuenta como mirada: así salta la alarma ⚠️
+        (LENTAS_RUTA.parent / "vigia_ult.json").write_text(json.dumps({"t": ahora.isoformat()}), encoding="utf-8")
     LENTAS_RUTA.write_text(json.dumps(LENTAS, ensure_ascii=False), encoding="utf-8")
     al["dinero_crudo"] = crudo
     al["dinero"] = combinar(crudo)

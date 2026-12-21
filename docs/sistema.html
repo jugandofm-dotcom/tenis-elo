@@ -82,7 +82,7 @@ const semana=f=>{const d=new Date(f.slice(0,10)+'T12:00');const l=new Date(d);l.
  const ben=R.reduce((a,s)=>a+(s.gana?(+s.cuota-1):-1),0),esp=R.reduce((a,s)=>a+(+s.prob_modelo),0),mer=R.reduce((a,s)=>a+(+s.prob_mercado),0),gan=R.reduce((a,s)=>a+s.gana,0);
  const C=S.filter(s=>s.clv!=null),clv=C.length?C.reduce((a,s)=>a+s.clv,0)/C.length:null,pos=C.filter(s=>s.clv>0).length;
  let h=`<div class="card"><h1 style="font:700 26px var(--num);margin:0 0 4px">¿Funciona el sistema?</h1>
-  <div class="meta">Cada señal probada que sale en la chuleta se apunta sola, con la cuota y la casa de ese momento, como si se hubiera apostado 1 unidad. Actualizado ${esc(D.generado)}.</div></div>
+  <div class="meta">Cada señal 🎯 que sale en la chuleta se apunta sola, con la cuota y la casa de ese momento, como si se hubiera apostado 1 unidad. Actualizado ${esc(D.generado)}.</div></div>
   <div class="card"><div class="kp">
    <div><span>Señales registradas</span><b>${S.length}</b><small>${n} ya jugadas</small></div>
    <div><span>Beneficio (1 u por señal)</span><b class="${ben>=0?'pos':'neg'}">${(ben>=0?'+':'')+nf(ben,2)} u</b><small>rentabilidad ${n?pc(ben/n):'–'}</small></div>
@@ -94,7 +94,7 @@ const semana=f=>{const d=new Date(f.slice(0,10)+'T12:00');const l=new Date(d);l.
   :n<300?`<b>Empieza a haber datos (${n} señales).</b> El precio frente al cierre ya es fiable; el beneficio todavía puede engañar. Hace falta llegar a unas 300 para fiarse del resultado.`
   :`<b>Ya hay muestra suficiente (${n} señales).</b> ${ben>0&&clv>0?'El sistema gana y bate al cierre: funciona.':clv>0?'Bate al cierre pero aún no gana: probablemente mala racha; vigílalo.':'No bate al cierre: el sistema no está funcionando, hay que revisarlo.'}`;
  h+=`<p class="vd" style="margin-top:12px">${ver}</p>
-  <div class="nota">En el histórico (julio-diciembre 2026, partidos que el modelo no había visto), las señales en las que el modelo veía 3+ puntos más que el mercado ganaron un 67,6% frente al 61,1% esperado (+4,8% de rentabilidad a cuota media).</div></div>`;
+  <div class="nota">Se cuenta desde el 22/12/2026, cuando entró la regla actual. En el histórico (julio-diciembre 2026, partidos no vistos) acertó hacia dónde iba la cuota 3 de cada 4 veces; con una casa que pague un 3% más que la media, el valor frente al cierre fue de +3,9% (±1,5). El beneficio en dinero (+6% ±10) aún no demuestra nada.</div></div>`;
  // por semanas
  const W={};for(const s of R){const k=semana(s.partido);(W[k]=W[k]||[]).push(s)}
  const ws=Object.keys(W).sort().reverse();
@@ -109,11 +109,18 @@ const semana=f=>{const d=new Date(f.slice(0,10)+'T12:00');const l=new Date(d);l.
   <div class="nota">La cuota es la de la primera vez que salió la señal («luego» = la de la última foto). CLV = tu cuota frente al precio justo de cierre: es la mejor señal de si el sistema va bien con pocas apuestas.</div></div>`;
  m.innerHTML=h})();
 </script>
+<div style="max-width:900px;margin:0 auto;padding:0 14px 16px"><div class="card"><h2>📏 Reglas de la prueba</h2>
+<ul class="nts"><li><b>Todo en papel</b> hasta que haya 100 avisos 📉 jugados y su valor medio sea de +2% o más.</li>
+<li><b>1 unidad fija</b> por apuesta, que sería como mucho el 1% de tu banca. Nunca se sube para recuperar.</li>
+<li><b>Solo ganador del partido, sencillas</b>, y solo si te pagan la cuota mínima del aviso o más.</li>
+<li><b>Máximo 5 unidades al día</b> y una apuesta por partido.</li>
+<li><b>Parar y revisar</b> si se pierden 20 unidades desde el punto más alto, o si tras 100 avisos el valor medio es menor que 0.</li></ul>
+<div class="nota">Por qué: aunque la ventaja fuera real (+3,9%), tras 100 apuestas se iría perdiendo 1 de cada 3 veces por pura mala suerte, y un bache de 16 unidades en 360 apuestas sería lo normal. Por eso se mira el valor y no solo el dinero.</div></div></div>
 <div id="avisos" style="max-width:900px;margin:0 auto;padding:0 14px 16px"></div>
 <script>
 (async()=>{let A;try{A=await (await fetch('datos/avisos.json?'+Date.now())).json()}catch(e){return}if(!A.length)return;
 const pc=x=>(x*100).toFixed(1).replace('.',',')+'%',sg=x=>(x>=0?'+':'')+pc(x);
-document.getElementById('avisos').innerHTML=`<div class="card"><h2>🔔 ¿Llegan antes que el mercado los avisos?</h2><p style="color:#5b6b80;font-size:14px">Para cada tipo de aviso: en qué parte de los partidos la cuota del aviso era mejor que la de cierre (llegamos antes), cuánto mejor de media (CLV) y qué habría dado apostar 1 unidad a la cuota del aviso. Lo que cuenta es el CLV: con menos de 50 avisos, el beneficio es casi todo suerte.</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;color:#5b6b80"><th>Aviso</th><th>Avisos</th><th>Antes que el cierre</th><th>CLV</th><th>Beneficio</th></tr>${A.map(t=>`<tr style="border-top:1px solid #e3e8ef"><td style="padding:7px 0"><b>${t.nombre}</b></td><td>${t.cerrados} <small style="color:#5b6b80">de ${t.n}</small></td><td>${pc(t.pct_antes)}</td><td style="color:${t.clv>=0?'#1a7f45':'#b3261e'}"><b>${sg(t.clv)}</b></td><td>${(t.ben>=0?'+':'')+String(t.ben).replace('.',',')} u <small style="color:#5b6b80">(${sg(t.yield)})</small></td></tr>`).join('')}</table></div>`})();
+document.getElementById('avisos').innerHTML=`<div class="card"><h2>🔔 ¿Llegan antes que el mercado los avisos?</h2><p style="color:#5b6b80;font-size:14px">Para cada tipo de aviso: en qué parte de los partidos la cuota del aviso era mejor que la de cierre (llegamos antes), cuánto valor tenía de media frente al precio justo de cierre, ya sin el margen de la casa y qué habría dado apostar 1 unidad a la cuota del aviso. Lo que cuenta es el valor, y tiene que ser positivo: con menos de 50 avisos, el beneficio es casi todo suerte.</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;color:#5b6b80"><th>Aviso</th><th>Avisos</th><th>Antes que el cierre</th><th>Valor</th><th>Beneficio</th></tr>${A.map(t=>`<tr style="border-top:1px solid #e3e8ef"><td style="padding:7px 0"><b>${t.nombre}</b></td><td>${t.cerrados} <small style="color:#5b6b80">de ${t.n}</small></td><td>${pc(t.pct_antes)}</td><td style="color:${t.clv>=0?'#1a7f45':'#b3261e'}"><b>${sg(t.clv)}</b></td><td>${(t.ben>=0?'+':'')+String(t.ben).replace('.',',')} u <small style="color:#5b6b80">(${sg(t.yield)})</small></td></tr>`).join('')}</table></div>`})();
 </script>
 <div id="lentas" style="max-width:900px;margin:0 auto;padding:0 14px 30px"></div>
 <script>

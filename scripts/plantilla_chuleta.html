@@ -235,7 +235,7 @@ a.vp{text-decoration:none;color:inherit!important;font-weight:inherit!important}
 <div class="bar"><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo">
 <select id="dia" aria-label="Ver la chuleta de otro día">__OPCIONES__</select></div>
 <div class="chips">__CHIPS__<span class="sep"></span><button class="f" data-f="p">👀 Para mirar</button><button class="l" data-f="l">🔴 Empezados</button><button class="s" data-f="s">⭐ Siguiendo <span id="nseg"></span></button></div></div>
-<div class="hoy"><div><b id="kN">0</b><span>partidos</span></div><button class="v" data-l="lv" aria-expanded="false"><b id="kV">0</b><span>🎯 señales probadas con buen precio</span><em>Ver cuáles</em></button><button data-l="le" aria-expanded="false"><b id="kE">0</b><span>🔴 en juego ahora</span><em>Ver cuáles</em></button></div>
+<div class="hoy"><div><b id="kN">0</b><span>partidos</span></div><button class="v" data-l="lv" aria-expanded="false"><b id="kV">0</b><span>🎯 cuotas que deberían bajar</span><em>Ver cuáles</em></button><button data-l="le" aria-expanded="false"><b id="kE">0</b><span>🔴 en juego ahora</span><em>Ver cuáles</em></button></div>
 <div class="lst" id="lv" hidden></div><div class="lst" id="le" hidden></div>
 <div class="tools">__HERR__</div>
 <div class="cnt" id="cnt"></div>
@@ -301,8 +301,8 @@ function construye(){
  const lp=vis.filter(d=>d.dataset.s),lj=vis.filter(d=>d.classList.contains('vivo'));
  document.getElementById('kV').textContent=lp.length;document.getElementById('kE').textContent=lj.length;
  document.getElementById('lv').innerHTML=lp.length?lp.map(d=>{const [n,c,k,m]=d.dataset.s.split('|');return `<a href="#${d.id}" onclick="abrir('${d.id}','r');return false"><span class="ap"><b>${esc(n)}</b> · ${esc(info(d))}</span><span class="cu">${esc(c)}<small style="display:block;font-size:11px;font-weight:600">${esc(k)}</small></span><span class="mt" style="grid-column:1/-1">${esc(m)}</span></a>`}).join('')
-  +'<p class="vacio" style="margin-top:6px">Solo salen si hay una señal comprobada con datos (dinero entrando y/o forma) y, con la mejor cuota de tus casas, el beneficio esperado sigue siendo positivo (cuota entre 1,40 y 3,20). Es normal que algunos días no salga ninguna.</p>'
-  :'<p class="vacio">Hoy ningún partido junta una señal probada con un precio suficiente en tus casas (cuota 1,40-3,20). Mejor no forzar: es normal que algunos días no haya nada.</p>';
+  +'<p class="vacio" style="margin-top:6px">Salen cuando el modelo prevé que la cuota va a bajar y una de tus casas aún paga con valor (cuota 1,30-4). Lo normal son unas 2 al día; algunos días, ninguna.</p>'
+  :'<p class="vacio">Hoy no hay ninguna cuota que deba bajar y que tus casas paguen con valor. Mejor no forzar: es normal que algunos días no haya nada.</p>';
  document.getElementById('le').innerHTML=lj.length?lj.map(d=>`<a href="#${d.id}" onclick="abrir('${d.id}','r');return false"><span class="ap">${esc(info(d))}</span><span class="cu" style="color:#c62828">EN JUEGO</span></a>`).join('')
   :'<p class="vacio">Ahora mismo no hay partidos en juego con este filtro.</p>'}
 document.querySelectorAll('.hoy button').forEach(b=>b.onclick=()=>{const l=document.getElementById(b.dataset.l),abre=l.hidden;

@@ -98,11 +98,11 @@ function mercados(p){const A=p.a[1],B=p.b[1],L=[],J=p.jq||{},inv=x=>x==null?null
 function checklist(m,o,casa){if(!(o>1)||m.k==='otra')return '';
  const it=[],ok=(b,t)=>it.push([b,t]);
  const SG=P&&P.sg&&((m.k==='g0'&&P.sg.l===0)||(m.k==='g1'&&P.sg.l===1));
- ok(SG?1:0,SG?'Hay una señal probada a favor de esta apuesta':'No hay señal probada a favor de esta apuesta');
+ ok(SG?1:0,SG?'Hay señal 🎯 a favor de esta apuesta':'No hay señal 🎯 a favor de esta apuesta');
  if(m.cu){const v=CASAS.map(c=>[c,m.cu(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
   if(v.length)ok(o>=v[0][1]-.005?1:0,o>=v[0][1]-.005?'Es la mejor cuota de tus casas':`${v[0][0]} paga más (${n2(v[0][1])})`)}
  if(m.q!=null){const ev=(m.q+(SG?P.sg.x:0))*o-1;ok(ev>=0?1:(ev>=-.03?.5:0),ev>=0?'El precio da para ganar dinero':`El precio no llega (${pc(ev)})`)}
- ok(['g0','g1'].includes(m.k)?1:.5,['g0','g1'].includes(m.k)?'Mercado ganador (donde están probadas las señales)':'Mercado derivado: más difícil de acertar que el ganador');
+ ok(['g0','g1'].includes(m.k)?1:.5,['g0','g1'].includes(m.k)?'Mercado ganador (donde valen las señales)':'Mercado derivado: más difícil de acertar que el ganador');
  if(P.ap&&P.ap[0]&&P.ap[1]&&P.jq&&P.jq.g!=null&&['g0','g1'].includes(m.k)){const pa=(1/P.ap[0])/(1/P.ap[0]+1/P.ap[1]);let mv=(P.jq.g-pa)*100;if(m.k==='g1')mv=-mv;
   ok(mv>=4?.5:1,mv>=4?`El mercado ya se ha movido ${Math.round(mv)} pts a su favor: queda menos precio`:mv<=-4?`El mercado se ha movido ${Math.round(-mv)} pts en su contra`:'El mercado apenas se ha movido desde la apertura')}
  const pts=it.reduce((a,x)=>a+x[0],0);
@@ -117,14 +117,14 @@ function semaforo(m,o){
   h=`<div class="sm-n"><div><span>Necesitas acertar</span><b>${Math.round(nec*100)}%</b></div><div><span>El mercado le da</span><b>${Math.round(m.q*100)}%</b></div><div><span>Cuota justa · mínima</span><b>${n2(1/m.q)} · ${n2(min)}</b></div></div>`;
   h+=cls==='mal'?`<p><b>🔴 Precio malo:</b> con ${n2(o)} pierdes de media un ${Math.round(-ev*100)}% de lo que apuestes. Necesitarías que acertara un ${Math.round(nec*100)}% de las veces y el mercado solo le da un ${Math.round(m.q*100)}%.</p>`
    :cls==='amb'?`<p><b>🟡 Precio justo o algo por debajo</b> (${pc(ev)}): solo compensa si tienes una razón clara que el mercado no está viendo.</p>`
-   :`<p><b>🟢 ${ev>=0?'Buen precio':'Sale a cuenta por la señal'}:</b> ${ev>=0?`pagan un ${pc(ev)} sobre el precio justo.`:`la cuota está un ${pc(-ev).replace('+','')} por debajo del precio justo del mercado, pero la señal probada compensa esa diferencia.`}</p>`;
-  if(SG)h+=`<p><b>🎯 Coincide con una señal probada</b> (${esc(SG.m)}). Con la ventaja que dio en 2025-26 (+${(SG.x*100).toFixed(1).replace('.',',')} pts), el beneficio esperado con esta cuota es <b>${pc(ev2)}</b>.</p>`}
+   :`<p><b>🟢 ${ev>=0?'Buen precio':'Sale a cuenta por la señal'}:</b> ${ev>=0?`pagan un ${pc(ev)} sobre el precio justo.`:`la cuota está un ${pc(-ev).replace('+','')} por debajo del precio justo del mercado, pero se espera que la cuota baje lo suficiente para compensarlo.`}</p>`;
+  if(SG)h+=`<p><b>🎯 Coincide con una señal</b> (${esc(SG.m)}). Si la cuota se mueve lo previsto (+${(SG.x*100).toFixed(1).replace('.',',')} pts), el valor de esta cuota es <b>${pc(ev2)}</b>. Aún en prueba.</p>`}
  else h=`<p>No tengo precio justo de este mercado para comparar.</p>`;
  // mejor de tus casas en este mercado
  if(m.cu){const v=CASAS.map(c=>[c,m.cu(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
   if(v.length){const mej=v[0];h+=`<p class="sm-c">Tus casas aquí: ${v.map(([c,x],i)=>`<span class="${i===0?'top':''}">${esc(c)} ${n2(x)}</span>`).join(' ')}`+(o<mej[1]-.005?` · <b>${esc(mej[0])} paga más (${n2(mej[1])})</b>`:'')+`. Solcasino: compárala tú.</p>`}}
  // mercados derivados: aviso si la lectura es de ganador
- if(['h0','h1','s0','s1'].includes(m.k)&&m.q!=null&&m.qg!=null&&m.q<m.qg-.03)h+=`<p class="sm-d">📌 Este jugador gana el partido el ${Math.round(m.qg*100)}% de las veces según el mercado, pero este mercado solo se cumple el ${Math.round(m.q*100)}%. Las señales probadas (forma, dinero que entra) lo son para el <b>ganador</b>: si tu lectura es «este gana», apuesta al ganador.</p>`;
+ if(['h0','h1','s0','s1'].includes(m.k)&&m.q!=null&&m.qg!=null&&m.q<m.qg-.03)h+=`<p class="sm-d">📌 Este jugador gana el partido el ${Math.round(m.qg*100)}% de las veces según el mercado, pero este mercado solo se cumple el ${Math.round(m.q*100)}%. Las señales valen para el <b>ganador</b>: si tu lectura es «este gana», apuesta al ganador.</p>`;
  return {cls,h,ev:m.q!=null?m.q*o-1:null}}
 function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML='';return}
  const M=mercados(P);

@@ -1,19 +1,20 @@
-"""Junta los avisos de mercado del mismo jugador en uno solo con 🔥 según cuántos tipos distintos coinciden.
-Tipos: ⏱️ empieza a entrar dinero (t, v), 🐢 casa rezagada (r), 💡 paga más que Pinnacle (p), 💸 dinero fuerte (d).
-El id cambia cuando sube el número de avisos, así la app vuelve a sonar si la jugada se refuerza."""
+"""Avisos de mercado para el móvil. Se juntan por jugador y solo suenan si alguna de tus casas paga al menos lo que vale la
+apuesta ("val"). Tres motivos posibles:
+  📉 bajada: el modelo prevé que la cuota baje (m)
+  💸 dinero: ya está entrando dinero en él (t, v, d)
+  🏷️ precio: una casa se ha quedado atrás o paga más que Pinnacle (r, p)
+Los que no tienen valor se siguen apuntando en papel, pero no molestan. El id cambia si se suma un motivo: la app vuelve a sonar."""
+
+FAMILIA = {"m": "📉", "t": "💸", "v": "💸", "d": "💸", "r": "🏷️", "p": "🏷️"}
+TEXTO = {"📉": "la cuota debería bajar", "💸": "está entrando dinero", "🏷️": "esa casa paga de más"}
 
 
 def vale(rank, superficie):
-    """Según 2 años de datos, el dinero que entra solo acierta con jugadores top 250 y fuera de hierba."""
+    """El dinero que entra (5+ pts) solo acierta con jugadores top 250 y fuera de hierba (2025-26, los cuatro semestres)."""
     try:
         return 0 < int(rank) <= 250 and superficie != "grass"
     except (TypeError, ValueError):
         return False
-
-
-def extra(p_lado, superficie):
-    """🔥 de más: el dinero entra en el favorito o en pista dura (donde más acertó)."""
-    return (p_lado or 0) >= 0.5 or superficie == "hard"
 
 
 def combinar(lista):
@@ -25,18 +26,15 @@ def combinar(lista):
             sueltos.append(a)
     out = []
     for (mid, jug), g in grupos.items():
-        tipos = {a["id"].split("-")[0].replace("v", "t") for a in g}
-        n = len(tipos)
-        fuego = min(n + any(a.get("extra") for a in g), 3)
-        vistos, partes = set(), []
-        for a in g:
-            t = a["id"].split("-")[0].replace("v", "t")
-            if t not in vistos:
-                vistos.add(t)
-                partes.append(a["titulo"])
-        mins = [a["min"] for a in g if a.get("min")]
+        g = [a for a in g if a.get("val") and a.get("cuota")]
+        if not g:
+            continue
+        fam = [x for x in TEXTO if x in {FAMILIA.get(a["id"].split("-")[0]) for a in g}]
+        mejor = max(g, key=lambda a: a["cuota"])
+        # la mínima la pone el motivo más fiable: la previsión si la hay; si no, la más exigente
+        mins = [a["min"] for a in g if a["id"].startswith("m-")] or [a["min"] for a in g if a.get("min")]
         mn = f" · Entra solo a {max(mins):.2f}".replace(".", ",") + " o más" if mins else ""
-        out.append({"id": f"c-{mid}-{n}-{jug}", "inicio": g[0]["inicio"],
-                    "titulo": f"{jug}: {n} aviso{'s' if n > 1 else ''} a favor {'🔥' * fuego}",
-                    "texto": " · ".join(partes) + (" · 🔥 extra: favorito o pista dura" if fuego > min(n, 3) else "") + mn + (f" — {g[0]['partido']}" if g[0].get("partido") else "")})
+        cu = f"{mejor['cuota']:.2f}".replace(".", ",")
+        out.append({"id": f"c-{mid}-{len(fam)}-{jug}", "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {jug} a {cu} en {mejor['casa']}",
+                    "texto": (" y ".join(TEXTO[x] for x in fam)).capitalize() + mn + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos
