@@ -73,7 +73,9 @@ def descargar(dias):
         with urllib.request.urlopen(req, timeout=320) as r:
             x = json.load(r)
         datos += x if isinstance(x, list) else []
-        # Winamax no está en la lista española: se añade la suya de la alemana (Winamax.de)
+        # Winamax no está en la lista española: se añade la suya de la alemana (Winamax.de), cada 2 horas para ahorrar
+        if datetime.now(MADRID).hour % 2:
+            continue
         try:
             ent_de = dict(ent, oddsCountry="DE")
             req = urllib.request.Request(url, data=json.dumps(ent_de).encode(), headers={"Content-Type": "application/json"})
