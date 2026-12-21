@@ -2,7 +2,7 @@ name: Vigía de cuotas (cada hora)
 
 on:
   schedule:
-    - cron: "7 7-22 * * *"   # de 08:07 a 23:07 en España, cada hora
+    - cron: "7 * * * *"   # cada hora, día y noche (si no hay partidos en 8 h no gasta nada)
   workflow_dispatch:
 
 permissions:

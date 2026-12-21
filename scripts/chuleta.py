@@ -183,6 +183,27 @@ def _pc(om, mercado):
     return d
 
 
+def vigila_casas(lin, dia):
+    """⚠️ Si una de tus casas no aparece en ningún partido de una foto con 8 o más partidos, avisa en la app
+    (así no vuelve a pasar lo de Winamax, que estuvo días sin cuotas sin que nadie se diera cuenta)."""
+    if len(lin) < 8:
+        return
+    # bet365 sale solo en algunos partidos y Betfair no tiene fuente gratis ahora: se vigilan las que deben salir siempre
+    cuenta = {k: 0 for k in ("Sportium", "Versus", "Betway", "Codere", "Winamax")}
+    for v in lin.values():
+        for k in (v.get("casas") or {}):
+            nom = MIS_CASAS.get(k, k)
+            if nom in cuenta:
+                cuenta[nom] += 1
+    faltan = [k for k, n in cuenta.items() if n == 0]
+    for k in faltan:
+        print(f"Aviso: {k} no aparece en ningún partido del {dia}")
+        DINERO.append({"id": f"casa-{k}-{dia}", "inicio": (datetime.now(timezone.utc) + timedelta(hours=12)).isoformat().replace("+00:00", "Z"),
+                       "titulo": f"⚠️ No llegan cuotas de {k}",
+                       "texto": f"En la foto de cuotas del {dia[8:10]}/{dia[5:7]} {k} no sale en ninguno de los {len(lin)} partidos. "
+                                f"Puede que la fuente haya cambiado: díselo a Claude."})
+
+
 def _foto(carpeta, dia, desde, con_pinnacle):
     ruta_m = carpeta / f"{dia}.json"
     reciente = ruta_m.exists() and (datetime.now().timestamp() - ruta_m.stat().st_mtime) < 20 * 60 \
@@ -264,6 +285,7 @@ def _foto(carpeta, dia, desde, con_pinnacle):
             (carpeta / f"{dia}.json").write_text(json.dumps({"hora": datetime.now(MADRID).strftime("%d/%m %H:%M"), "lineas": lin},
                                                                separators=(",", ":")), encoding="utf-8")
             print(f"Líneas del mercado del {dia}: {len(lin)} partidos")
+            vigila_casas(lin, dia)
 
 
 def lineas_mercado():
