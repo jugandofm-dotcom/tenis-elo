@@ -35,7 +35,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 1. Descargar resultados de los últimos 3 días
+      - name: 1. Descargar resultados de los últimos 3 días (no en las ejecuciones que solo hacen foto de cuotas)
+        if: ${{ !(github.event.schedule == '47 8 * * *' || github.event.schedule == '17 11 * * *' || github.event.schedule == '17 13 * * *' || github.event.schedule == '47 16 * * *' || github.event.schedule == '37 20 * * *') }}
         run: |
           for intento in 1 2 3; do
             python scripts/descargar.py && break
@@ -46,7 +47,8 @@ jobs:
         if: github.event.schedule == '23 5 * * *'
         continue-on-error: true
         run: python scripts/cuotas.py diario
-      - name: 1c. Partidos ITF (aparte, solo para ver la actividad real de cada jugador)
+      - name: 1c. Partidos ITF (aparte, solo para ver la actividad real de cada jugador; una vez al día)
+        if: github.event.schedule == '23 5 * * *' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         timeout-minutes: 15
         run: python scripts/itf.py

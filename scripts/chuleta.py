@@ -223,7 +223,9 @@ def _foto(carpeta, dia, desde, con_pinnacle):
         else:
             entrada = {"mode": "matches", "dateFrom": desde, "dateTo": desde, "tours": TOURS, "matchType": "singles",
                        "status": "scheduled", "includeStatistics": False, "includeH2H": False, "includeRankings": False,
-                       "includeOdds": True, "oddsCountry": "ES", "oddsMarkets": "all", "maxItems": 1500}
+                       "includeOdds": True, "oddsCountry": "ES",
+                       # las fotos de HOY solo necesitan el ganador (para seguir el dinero); la de mañana a las 21:37, todos los mercados
+                       "oddsMarkets": "match-winner" if desde == "today" else "all", "maxItems": 1500}
             url = (f"https://api.apify.com/v2/acts/crawlplant~flashscore-tennis/run-sync-get-dataset-items"
                    f"?token={os.environ['APIFY_TOKEN']}&format=json&clean=1&timeout=900&maxTotalChargeUsd=0.15")
             req = urllib.request.Request(url, data=json.dumps(entrada).encode(), headers={"Content-Type": "application/json"})
@@ -281,7 +283,11 @@ def _foto(carpeta, dia, desde, con_pinnacle):
                         v["mov_casas"] = [baja, sube, len(comunes), ant["hora"][-5:]]
             if ant:  # los partidos que ya han empezado no vuelven en la foto: se conservan sus líneas
                 for mid, pv in ant["lineas"].items():
-                    lin.setdefault(mid, pv)
+                    if mid not in lin:
+                        lin[mid] = pv
+                    else:  # la foto de hoy solo trae el ganador: se conservan los demás mercados de la foto anterior
+                        for k, v in pv.items():
+                            lin[mid].setdefault(k, v)
             (carpeta / f"{dia}.json").write_text(json.dumps({"hora": datetime.now(MADRID).strftime("%d/%m %H:%M"), "lineas": lin},
                                                                separators=(",", ":")), encoding="utf-8")
             print(f"Líneas del mercado del {dia}: {len(lin)} partidos")
