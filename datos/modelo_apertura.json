@@ -1,0 +1,2 @@
+{"nota": "Modelo de apertura: igual que el conjunto pero SIN el movimiento del dinero (solo lo que se sabe al abrir la línea). Entrenado hasta jun-2026, probado jul-dic 2026 (26.635 partidos): cuando ve 4+ pts, la cuota se mueve hacia él un 57-60% de las veces (+1,1 a +1,6 pts de media) y apostar a la cuota de apertura dio +4,0% (n=412). Script: /home/claude/analisis/apertura.py",
+ "nombres": ["dif_forma", "movimiento_x10", "rivales_comunes_x10", "racha_floja"], "coef": [0.063, 0.0, 0.058, -0.138], "umbral": 0.04}

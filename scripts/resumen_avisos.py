@@ -6,7 +6,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 NOMBRES = {"temprano": "⏱️ Empieza a entrar dinero (fotos)", "vigia": "⏱️ Empieza a entrar dinero (vigía)",
-           "rezagada": "🐢 Casa rezagada", "pinnacle": "💡 Paga más que Pinnacle"}
+           "rezagada": "🐢 Casa rezagada", "pinnacle": "💡 Paga más que Pinnacle", "modelo": "🔮 El modelo se adelanta"}
 
 
 def main():
