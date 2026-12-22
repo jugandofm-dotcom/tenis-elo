@@ -1,7 +1,9 @@
 """Mensaje de cada mañana en Telegram: qué hay hoy, qué mirar primero, avisos abiertos y cómo acabó lo de ayer.
 Lo manda la primera pasada del vigía a partir de las 8:00 (hora de España), una vez al día y solo si hay algo que contar.
 Con el secreto SYNC_CODE (el código de «Apuestas > Ajustes > Sincronizar») incluye también tus apuestas. Nunca escribe datos tuyos en el registro.
---ver enseña el mensaje sin mandarlo (sin tus apuestas)."""
+Cuando buena parte de lo próximo se juega de madrugada (Australia en enero, Asia en otoño), sale además otro la noche anterior,
+a partir de las 22:00, desde el cálculo diario de esa hora (--noche); si no pudo, lo manda el vigía a las 23.
+--ver enseña el mensaje sin mandarlo (sin tus apuestas); --ver --noche, el de la noche."""
 import base64
 import csv
 import json
@@ -83,18 +85,29 @@ def motivo(x):
     return re.split(r"\. (?=(?:El favorito|La favorita|Pero|Tienes|Se |Hay|Los|Las|Partido|Ha |Cara)\b)", x["top"].split("|", 1)[1])[0].rstrip(".")
 
 
-def mensaje(ahora, apuestas=None):
+def de_madrugada(ahora, partidos):
+    """Los que empiezan antes de las 8 de la mañana siguiente, si son bastantes para avisar la noche anterior."""
+    L = ahora.astimezone(MADRID)
+    tope = (L + timedelta(days=1)).replace(hour=8, minute=0, second=0, microsecond=0)
+    n = [x for x in partidos if t(x["ini"]) < tope]
+    return n if len(n) >= 5 and len(n) >= .3 * len(partidos) else []
+
+
+def mensaje(ahora, apuestas=None, noche=False):
     """El texto, o None si hoy no hay nada que contar."""
     dia = lee("datos/dia.json", {"hecho": None, "partidos": []})
     fin, h24, P = ahora + timedelta(hours=24), ahora - timedelta(hours=28), resultados()
     hoy = sorted((x for x in dia["partidos"] if t(x["ini"]) and ahora < t(x["ini"]) <= fin), key=lambda x: t(x["ini"]))
-    hora = lambda s: (lambda d: f"{d:%H:%M}" + (" de mañana" if d.date() > ahora.astimezone(MADRID).date() else ""))(t(s).astimezone(MADRID))
+    hora = lambda s: (lambda d: f"{d:%H:%M}" + (" de mañana" if not noche and d.date() > ahora.astimezone(MADRID).date() else ""))(t(s).astimezone(MADRID))
     L = ahora.astimezone(MADRID)
     out = []
     hecho = t(dia["hecho"])
+    mad = de_madrugada(ahora, hoy)
+    if noche and not mad:
+        return None
     if hoy:
         c = Counter(x["c"] for x in hoy)
-        out.append(f"🎾 {pl(len(hoy), 'partido')} en las próximas 24 horas ({', '.join(f'{k} {n}' for k, n in c.most_common())}). El primero, a las {hora(hoy[0]['ini'])}.")
+        out.append(f"🎾 {pl(len(hoy), 'partido')} en las próximas 24 horas ({', '.join(f'{k} {n}' for k, n in c.most_common())}). El primero, a las {hora(hoy[0]['ini'])}." + (f"\nAntes de las 8:00 empiezan {len(mad)}." if noche else ""))
         if hecho and ahora - hecho > timedelta(hours=26):
             out[-1] += f"\n⚠️ Ojo: la lista es del {hecho.astimezone(MADRID):%d/%m a las %H:%M} y no se ha renovado."
     av = [a for a in lee("docs/alertas.json", {}).get("dinero", []) if (a.get("d") or {}).get("min") and t(a["inicio"]) and ahora < t(a["inicio"]) <= fin]
@@ -109,17 +122,21 @@ def mensaje(ahora, apuestas=None):
         pend = sorted((b for b in B if t(b.get("ini") or "") and ahora - timedelta(hours=3) < t(b["ini"]) and resuelta(b, P) is None), key=lambda b: b["ini"])
         if pend:
             out.append("🎟️ Tus apuestas pendientes\n" + "\n".join(f"• {b['lab']} a {nf(b['cuota'])} en {b.get('casa', '')}, {hora(b['ini'])}" for b in pend[:6]))
-        ay = [(b, resuelta(b, P)) for b in B if t(b.get("ini") or "") and h24 < t(b["ini"]) <= ahora]
+        ay = [] if noche else [(b, resuelta(b, P)) for b in B if t(b.get("ini") or "") and h24 < t(b["ini"]) <= ahora]
         ay = [(b, r) for b, r in ay if r is not None]
         if ay:
             g = lambda b, r: (b["cuota"] - 1 if r > 0 else r) * b["stake"] * u
             s = sum(g(b, r) for b, r in ay)
             out.append("🧾 Tus apuestas de ayer\n" + "\n".join(f"{'✅' if r > 0 else '❌' if r < 0 else '➖'} {b['lab']} a {nf(b['cuota'])}" for b, r in ay[:8]) + f"\nTotal: {'+' if s >= 0 else '−'}{nf(abs(s))} €")
     hs = [x for x in lee("docs/datos/historial.json", []) if x.get("res") and x["res"].get("e") == "completo" and t(x["ini"]) and h24 < t(x["ini"]) <= ahora]
-    if hs:
+    if hs and not noche:
         s = sum(apostada(x)[0] - 1 if x["res"]["g"] else -1 for x in hs)
         out.append(f"📊 Los avisos de ayer: {sum(x['res']['g'] for x in hs)} de {len(hs)} ganados ({'+' if s >= 0 else '−'}{nf(abs(s), 1)} unidades si los hubieras jugado todos)\n"
                    + "\n".join(f"{'✅' if x['res']['g'] else '❌'} {x['jug']} a {nf(apostada(x)[0])}" for x in hs[:8]))
+    F = lee("datos/faltan.json", {})
+    nuevos = [x for x in F.get("faltan", []) if x not in F.get("avisado", [])]
+    if nuevos and not noche:
+        out.append("🧩 No tengo partidos de " + ", ".join(f"{x[1]} ({x[2]}, semana del {int(x[0][8:])}/{int(x[0][5:7])})" for x in nuevos[:6]) + ". Si se jugó, dímelo y lo recupero.")
     if not hoy:
         ayer = {(ahora - timedelta(days=i)).astimezone(MADRID).date().isoformat() for i in (1, 2)}
         if out:
@@ -130,27 +147,35 @@ def mensaje(ahora, apuestas=None):
             out.append("Hoy no hay partidos en la lista. Si sabes que se juega, es que algo ha fallado: dímelo.")
         else:
             return None
+    if noche:
+        return "🌙 Esta noche hay tenis mientras duermes.\n\n" + "\n\n".join(out) + f"\n\n{WEB}index.html"
     return f"☀️ Buenos días. Hoy es {DIAS[L.weekday()]}, {L.day} de {MESES[L.month - 1]}.\n\n" + "\n\n".join(out) + f"\n\n{WEB}index.html"
 
 
 def main():
     ahora = datetime.now(timezone.utc)
     if "--ver" in sys.argv:
-        print(mensaje(ahora) or "(hoy no se mandaría nada)")
+        print(mensaje(ahora, noche="--noche" in sys.argv) or "(hoy no se mandaría nada)")
         return
     L = ahora.astimezone(MADRID)
-    if not 8 <= L.hour < 14 or lee("datos/manana.json", {}).get("dia") == L.date().isoformat():
+    noche = L.hour >= 22 if "--noche" in sys.argv else L.hour == 23
+    k, m = "noche" if noche else "dia", lee("datos/manana.json", {})
+    if not (noche or (8 <= L.hour < 14 and "--noche" not in sys.argv)) or m.get(k) == L.date().isoformat():
         return
     if not (os.environ.get("TELEGRAM_TOKEN") and os.environ.get("TELEGRAM_CHAT")):
         return
-    x = mensaje(ahora, mis_apuestas())
+    x = mensaje(ahora, mis_apuestas(), noche)
     if not x:
-        print("Mañana: hoy no hay nada que contar")
+        print("Mensaje: ahora no hay nada que contar")
         return
     from telegram import manda
     if manda(x[:4000]):
-        MARCA.write_text(json.dumps({"dia": L.date().isoformat()}), encoding="utf-8")
-        print("Mañana: mensaje enviado")
+        MARCA.write_text(json.dumps({**m, k: L.date().isoformat()}), encoding="utf-8")
+        F = lee("datos/faltan.json", {})
+        if F.get("faltan") and not noche:   # cada torneo que falta se cuenta una sola vez
+            F["avisado"] = F.get("avisado", []) + [x for x in F["faltan"] if x not in F.get("avisado", [])]
+            (RAIZ / "datos" / "faltan.json").write_text(json.dumps(F, ensure_ascii=False), encoding="utf-8")
+        print("Mensaje enviado:", k)
 
 
 if __name__ == "__main__":

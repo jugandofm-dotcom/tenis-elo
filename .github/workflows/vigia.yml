@@ -66,7 +66,7 @@ jobs:
           }
           fin=$(( $(date +%s) + 3420 ))   # 57 minutos: la siguiente pasada espera a que acabe esta
           mirar
-          python scripts/manana.py || true   # el mensaje de buenos días: una vez al día, a partir de las 8:00
+          python scripts/manana.py || true   # el mensaje de buenos días: una vez al día, a partir de las 8:00 (y a las 23 el de la madrugada, si no salió ya)
           guarda
           # el rastreo sigue a Pinnacle al minuto en segundo plano (y avisa él solo a Telegram); aquí se cumplen sus encargos
           : > /tmp/cola

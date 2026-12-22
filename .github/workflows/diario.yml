@@ -75,6 +75,9 @@ jobs:
       - name: Inscripciones de los próximos torneos
         continue-on-error: true
         run: python scripts/inscritos.py
+      - name: Comprobar que no falta ningún torneo
+        continue-on-error: true
+        run: python scripts/faltan.py
       - name: 3b. Fichas de jugadores
         run: python scripts/fichas.py
       - name: 4. Chuleta de hoy y mañana
@@ -94,11 +97,14 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          SYNC_CODE: ${{ secrets.SYNC_CODE }}
         run: |
           git fetch -q origin main && git show origin/main:datos/telegram_enviados.json > datos/telegram_enviados.json 2>/dev/null || echo '{}' > datos/telegram_enviados.json
           python scripts/unir_alertas.py diario || true   # con lo que haya visto el vigía, para no repetir avisos
           python scripts/confirma.py || true
           python scripts/telegram.py
+          git show origin/main:datos/manana.json > /tmp/manana.json 2>/dev/null && cp /tmp/manana.json datos/manana.json   # para no repetirlo
+          python scripts/manana.py --noche || true   # si esta noche se juega de madrugada, el mensaje sale ahora
       - name: 5. Guardar
         run: |
           git config user.name "calculo-automatico"
