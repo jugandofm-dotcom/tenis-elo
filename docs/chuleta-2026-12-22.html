@@ -1,7 +1,8 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chuleta de tenis</title>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Partidos de tenis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="ava.js?v=1"></script>
 <style>
 body{padding-bottom:74px}
 :root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--card:#fff;--court:#1e4fa8;--court2:#e7eefb;
@@ -236,37 +237,108 @@ a.vp{text-decoration:none;color:inherit!important;font-weight:inherit!important}
 .rs{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px/22px Barlow,sans-serif;text-align:center}.rs.g{background:var(--ok)}.rs.p{background:var(--ko)}
 @media(max-width:560px){.jcs{grid-template-columns:1fr}.jcs .vs{justify-self:center}}
 
+
+/* ===== interfaz 2027: lista por torneos + pantalla de partido ===== */
+header.app{padding:12px 16px 10px}header.app h1{font-size:26px}
+.bar{border-bottom:0;padding:10px 0 6px}
+.seg{display:flex;gap:4px;background:#dfe5ed;border-radius:11px;padding:3px;margin:0 0 8px}.seg:empty{display:none}
+.seg button{flex:1;font:600 15px Barlow,sans-serif;color:var(--sub);background:none;border:0;border-radius:9px;padding:7px 4px;cursor:pointer}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(18,32,51,.14)}
+.chips{padding-top:8px}
+.dst{margin:10px 0 0}.dst[hidden]{display:none}.dst h2{margin:0 2px 6px;font:700 19px var(--num)}
+.dst .f{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px;padding:0 12px 4px;scrollbar-width:none}.dst .f::-webkit-scrollbar{display:none}
+.dst a{flex:0 0 min(270px,78%);scroll-snap-align:start;background:#0f5a3c;color:#fff;border-radius:14px;padding:12px 14px;text-decoration:none}
+.dst a b{display:block;font-size:17px;line-height:1.2}.dst a span{display:block;font:700 30px/1.1 var(--num);margin:4px 0 2px}.dst a span small{font:600 14px Barlow,sans-serif;margin-left:6px;opacity:.9}.dst a em{font-style:normal;font-size:13.5px;opacity:.88}
+section.blq{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+a.th{display:flex;align-items:center;gap:8px;padding:11px 14px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);background:#f7f9fc}
+a.th .fl{margin:0}a.th .fl img{height:18px}a.th .tn{flex:1;min-width:0}a.th .tn b{display:block;font:700 19px/1.1 var(--num)}a.th .tn small{font-size:13px;color:var(--sub)}a.th .ch{font-size:13px;font-weight:600;color:var(--court);white-space:nowrap}
+i.sp{display:inline-block;width:9px;height:9px;border-radius:50%;padding:0;margin-right:4px;vertical-align:0}
+section.blq details.pm{border:0;border-radius:0;margin:0;border-top:1px solid #eef1f5}section.blq a.th+details.pm{border-top:0}
+details.pm>summary{grid-template-columns:46px 1fr;gap:2px 8px;padding:11px 14px}
+details.pm>summary:active{background:#f3f6fb}
+summary .h{font-size:16.5px}
+.pl{grid-template-columns:30px minmax(0,1fr) 36px 56px!important;gap:8px;min-height:36px}
+.pl .nm{font-size:16px!important}.pl .nm i{font-style:normal;font-size:14px;margin-left:5px}
+.od.vj{background:none;padding:0}.od{padding:0}
+.tip{grid-column:1/-1;margin-top:7px;background:var(--ok2);color:#0c5a3a;font-size:14px;font-weight:600;border-radius:9px;padding:7px 10px}
+.pl.seg .nm::before{content:"★";color:#e0a800;font-size:15px}
+.tools{margin-top:22px}.tools h2{font:700 19px var(--num);margin:0 2px}
+.tools select{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+/* partido a pantalla completa */
+body.pa{overflow:hidden}
+details.pm[open]{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);border:0!important}
+details.pm[open]>summary{display:none}
+details.pm[open]>.det{max-width:720px;margin:0 auto;padding:0 12px calc(30px + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:no-preference){details.pm[open]>.det{animation:ent .18s ease-out}@keyframes ent{from{opacity:.4;transform:translateY(14px)}}}
+.mb{display:flex;align-items:center;gap:4px;margin:0 -12px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px 4px;background:var(--ink);color:#fff}
+.mb a{color:#fff;text-decoration:none;font:700 18px/1.15 var(--num);min-width:0}.mb a small{display:block;font:400 13px Barlow,sans-serif;color:#a9b6c8}
+.atras{width:46px;height:46px;border:0;background:none;color:#fff;font:400 38px/1 Barlow,sans-serif;padding:0 0 6px;cursor:pointer;flex:none}
+.hero{background:var(--ink);color:#fff;margin:0 -12px;padding:8px 14px 16px}
+.hjs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:start}.hjs .vs{margin-top:20px;font:600 19px var(--num);color:#a9b6c8}
+.hj{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}.hj>a{color:#fff;text-decoration:none;font-weight:700;font-size:17px;line-height:1.2;margin-top:9px}
+.hj small{display:flex;align-items:center;gap:4px;font-size:13.5px;color:#a9b6c8;min-height:30px}.hj button.st{margin:0;font-size:22px;padding:4px 8px;color:#a9b6c8}.hj button.st.on{color:#ffd34d}
+.hj>b{font:700 34px/1 var(--num);color:#c6d0de}.hj>b.fav{color:#fff}.hj>i{font-style:normal;font-size:13.5px;color:#a9b6c8;margin-top:3px}
+.hb{height:7px;border-radius:4px;background:#516079;overflow:hidden;margin-top:12px}.hb i{display:block;height:100%;background:var(--ball)}
+details.pm[open] nav.tb{position:sticky;top:0;z-index:3;background:#fff;margin:0 -12px 12px;padding:0 6px;justify-content:space-around;overflow:visible}
+nav.tb button{padding:13px 8px 11px;font-size:15px;min-height:48px}
+.pn>.rec,.pn>.csa,.pn>.tm,.pn>.jg2,.pn>.hist,.pn>.lec,.pn>.fds>*,.cj2,.pre{background:#fff}
+.pn>.ctx,.pn .an,.bx,.yi{background:#fff}.atras:focus-visible{outline:2px solid var(--ball);outline-offset:-7px;border-radius:12px}.pn>.hist,.pn>.jg2{border:1px solid var(--line);border-radius:14px;padding:12px}
+.rec,.csa,.cj2{border-radius:14px;padding:14px;margin:0 0 12px;border:1px solid var(--line)}
+.rec h4,.csa h4,.cj2 h4{margin:0 0 10px;font:700 18px/1.1 var(--num)}
+.pre{border-radius:14px;padding:14px;margin:0 0 12px;border:1px solid var(--line)}.pre h4{margin:0;font:700 21px/1.15 var(--num)}.pre p{margin:6px 0 0;font-size:15px}.pre small{display:block;font-size:13px;color:var(--sub);margin-top:6px}
+.pre.si{background:#0f5a3c;color:#fff;border:0}.pre.si span{font-size:13.5px;font-weight:600;opacity:.9}.pre.si h4{font-size:26px;margin-top:2px}.pre.si small{color:#c7e6d7}
+.ap1{margin:-2px 0 14px}.ap1 a.bt{flex:1;text-align:center}.pre table{width:100%;border-collapse:collapse;margin-top:8px}.pre th{font-size:13px;font-weight:600;color:var(--sub);text-align:right;padding:2px 0}.pre td{padding:8px 0;border-top:1px solid #eef1f5;text-align:right;font:700 20px/1 var(--num);vertical-align:top}.pre td:first-child{text-align:left;font:600 15px/1.2 Barlow,sans-serif}.pre td:last-child{color:var(--ok)}.pre td small{margin-top:3px;font:400 13px Barlow,sans-serif}
+.cq{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:5px 8px;padding:8px 0}.cq b{font:600 19px/1 var(--num);color:var(--sub)}.cq b.m{color:var(--court);font-weight:700}.cq b:nth-of-type(2){text-align:right}.cq span{font-size:14px;text-align:center}
+.cq .bb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px}.cq .bb i{height:7px;background:#e9edf3;border-radius:4px;overflow:hidden;display:flex}.cq .bb i:first-child{justify-content:flex-end}.cq .bb u{display:block;height:100%;background:#b4bfce;border-radius:4px}.cq .bb i.m u{background:var(--court)}
+.cq.bo{align-items:center}.cq.bo span{white-space:nowrap}.cq.bo div{display:flex;gap:3px}.cq.bo div:last-child{justify-content:flex-end}.cq.bo em{width:18px;height:18px;border-radius:5px;font:700 11.5px/18px Barlow,sans-serif;text-align:center;color:#fff;background:var(--ok)}.cq.bo em.p{background:var(--ko)}
+ul.clv,.cj2 .mas ul{list-style:none;margin:0;padding:0}.clv li,.cj2 .mas li{display:flex;gap:9px;padding:7px 0;border-top:1px solid #eef1f5;font-size:15px;line-height:1.4}.clv li:first-child{border-top:0;padding-top:0}.clv li>span:first-child,.cj2 .mas li>span:first-child{flex:none;width:20px;text-align:center}
+.cj2 .mas{border:0;padding:4px 0 0;margin:0}.cj2 .nu,.pn .nu{font-size:13px}
+.det.todo .ptit{border:0;padding:0;margin:18px 2px 8px;color:var(--ink)}
+@media(min-width:760px){details.pm[open]{background:#dfe5ed}details.pm[open]>.det{background:var(--paper);min-height:100%}}
+.hoy,.lst{display:none!important}
+.toast{bottom:calc(84px + env(safe-area-inset-bottom));z-index:80}
 </style></head><body>
-<header class="app"><div class="in"><div><h1>Chuleta del 22/12</h1><span class="up">Actualizada el 22/12 a las 05:27</span></div>
+<header class="app"><div class="in"><div><h1>Partidos del 22/12</h1><span class="up">Actualizado el 22/12 a las 05:39</span></div>
 </div></header>
 <div class="wrap">
-<div class="bar"><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo">
-<select id="dia" aria-label="Ver la chuleta de otro día"><option value='index.html'>Hoy</option><option value='chuleta-2026-12-22.html' selected>22/12/2026</option><option value='chuleta-2026-12-21.html'>21/12/2026</option><option value='chuleta-2026-12-20.html'>20/12/2026</option><option value='chuleta-2026-12-19.html'>19/12/2026</option><option value='chuleta-2026-12-18.html'>18/12/2026</option><option value='chuleta-2026-12-17.html'>17/12/2026</option><option value='chuleta-2026-12-16.html'>16/12/2026</option><option value='chuleta-2026-12-15.html'>15/12/2026</option><option value='chuleta-2026-12-14.html'>14/12/2026</option><option value='chuleta-2026-12-13.html'>13/12/2026</option><option value='chuleta-2026-12-12.html'>12/12/2026</option><option value='chuleta-2026-12-11.html'>11/12/2026</option></select></div>
-<div class="chips"><button data-c="Todos">Todos</button><button data-c="ATP">ATP</button><button data-c="Challenger">Challenger</button><button data-c="WTA">WTA</button><button data-c="WTA 125">WTA 125</button><span class="sep"></span><button class="f" data-f="p">👀 Para mirar</button><button class="l" data-f="l">🔴 Empezados</button><button class="s" data-f="s">⭐ Siguiendo <span id="nseg"></span></button></div></div>
-<div class="hoy"><div><b id="kN">0</b><span>partidos</span></div><button class="v" data-l="lv" aria-expanded="false"><b id="kV">0</b><span>🎯 cuotas que deberían bajar</span><em>Ver cuáles</em></button><button data-l="le" aria-expanded="false"><b id="kE">0</b><span>🔴 en juego ahora</span><em>Ver cuáles</em></button></div>
-<div class="lst" id="lv" hidden></div><div class="lst" id="le" hidden></div>
-<div class="tools"><details><summary>Cómo leer la chuleta</summary><div class='txt'><p><b>En la lista</b> ves la forma de cada jugador esta semana (🔥 gran momento, 👍 buena forma, ➖ en su nivel, 🥶 mal momento), su probabilidad y su cuota justa. Debajo de la cuota, <b>▼</b> quiere decir que ha bajado desde que abrió (entra dinero en él) y <b>▲</b> que ha subido, en puntos de probabilidad. 🎯 = la cuota debería bajar y una de tus casas aún paga con valor. 👀 = pistas para mirar. 🚩 = alerta física.</p><p><b>Al abrir un partido</b>, el Resumen te enseña de dónde viene la cuota y adónde debería ir. En <b>Cuotas</b> está lo que paga cada casa y el botón para apuntar la apuesta.</p><p><b>Regla sencilla:</b> si te pagan menos que la cuota mínima, no entres.</p></div></details></div>
+<div class="bar"><div class="seg" id="seg"></div><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo"></div>
+<div class="chips"><button data-c="Todos">Todos</button><button data-c="ATP">ATP</button><button data-c="Challenger">Challenger</button><button data-c="WTA">WTA</button><button data-c="WTA 125">WTA 125</button><span class="sep"></span><button class="f" data-f="p">Con precio</button><button class="l" data-f="l">En juego</button><button class="s" data-f="s">Siguiendo <span id="nseg"></span></button></div></div>
+<div class="dst" id="dst" hidden><h2>Con precio ahora</h2><div class="f" id="dstf"></div></div>
 <div class="cnt" id="cnt"></div>
-<div class='rec'><h4>Hoy y mañana no hay partidos</h4><p>Tampoco hay nada programado en los próximos 8 días: el circuito está parado.</p><p>Mientras tanto puedes repasar <a href='apuestas.html'>tus apuestas</a> o mirar <a href='jugadores.html'>las fichas de los jugadores</a>.</p></div>
+<div class='rec'><h4>Hoy y mañana no hay partidos</h4><p>Tampoco hay nada programado en los próximos 8 días: el circuito está parado.</p><p>Mientras tanto puedes repasar <a href='apuestas.html'>tus apuestas</a> o mirar <a href='jugadores.html'>las fichas de los jugadores</a>.</p><p><a href='ejemplo.html'><b>Ver un día de ejemplo</b></a> para probar la app con partidos de la semana pasada.</p></div>
 <div class="vacio-filtro" id="nada">Ningún partido cumple el filtro. Quita la búsqueda o elige «Todos».</div>
+<div class="tools"><h2>Más</h2><details><summary>Cómo leer esta página</summary><div class='txt'><p><b>En la lista</b>, a la derecha de cada jugador está su probabilidad y su cuota justa (sin el margen de la casa). <b>▼</b> quiere decir que ha bajado desde que abrió, porque entra dinero en él; <b>▲</b>, que ha subido. 🔥 llega en gran momento y 🥶 en mal momento.</p><p><b>Toca un partido</b> para abrirlo. Lo primero que verás es si alguna de tus casas paga lo suficiente y, si no, a partir de qué cuota compensa.</p><p><b>Toca el nombre de un torneo</b> para ver lo que queda por jugar, los resultados y los jugadores que siguen.</p></div></details><select id="dia" aria-label="Ver otro día"><option value='index.html'>Hoy</option><option value='chuleta-2026-12-22.html' selected>22/12/2026</option><option value='chuleta-2026-12-21.html'>21/12/2026</option><option value='chuleta-2026-12-20.html'>20/12/2026</option><option value='chuleta-2026-12-19.html'>19/12/2026</option><option value='chuleta-2026-12-18.html'>18/12/2026</option><option value='chuleta-2026-12-17.html'>17/12/2026</option><option value='chuleta-2026-12-16.html'>16/12/2026</option><option value='chuleta-2026-12-15.html'>15/12/2026</option><option value='chuleta-2026-12-14.html'>14/12/2026</option><option value='chuleta-2026-12-13.html'>13/12/2026</option><option value='chuleta-2026-12-12.html'>12/12/2026</option><option value='chuleta-2026-12-11.html'>11/12/2026</option></select></div>
 </div>
 <script src="sync.js?v=1"></script>
 <script>
-(function(){const VER='20261222052734';if(location.pathname.includes('chuleta-'))return;
+(function(){const VER='20261222053916';if(/chuleta-|ejemplo/.test(location.pathname))return;
  fetch('datos/ver.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v>VER)location.replace(location.pathname+'?v='+d.v+location.hash)}).catch(()=>{})})();
-const q=document.getElementById('q'),cnt=document.getElementById('cnt');let circ='Todos',mdia='Todos',fv=false,fe=false,fl=false,fp=false,fs=false;
+const q=document.getElementById('q'),cnt=document.getElementById('cnt');let dsel='',circ='Todos',mdia='Todos',fv=false,fe=false,fl=false,fp=false,fs=false;
 const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function filtra(){const t=norm(q.value.trim());let n=0;
- document.querySelectorAll('section.blq').forEach(s=>{let vis=0;const okc=circ==='Todos'||s.dataset.circ===circ;
-  s.querySelectorAll('details.pm').forEach(r=>{const ok=okc&&(!t||norm(r.dataset.t).includes(t))&&(!fp||+r.dataset.p>0)&&(!fs||r.classList.contains('seg'))&&(!fl||r.classList.contains('vivo')||r.classList.contains('fin'));
+ document.querySelectorAll('section.blq').forEach(s=>{let vis=0;const okc=(circ==='Todos'||s.dataset.circ===circ)&&(t||fs||dsel===''||s.dataset.dia===dsel);
+  s.querySelectorAll('details.pm').forEach(r=>{const ok=okc&&(!t||norm(r.dataset.t).includes(t))&&(!fp||!!r.dataset.s)&&(!fs||r.classList.contains('seg'))&&(!fl||r.classList.contains('vivo')||r.classList.contains('fin'));
    r.style.display=ok?'':'none';if(ok){vis++;n++}});s.style.display=vis?'':'none'});
  let nm=0;document.querySelectorAll('#mapa g.pt').forEach(g=>{const ok=(circ==='Todos'||g.dataset.circ===circ)&&(!t||norm(g.dataset.t).includes(t))&&(mdia==='Todos'||g.dataset.dia===mdia);g.style.display=ok?'':'none';if(ok)nm++});
  const mN=document.getElementById('mapaN'),mV=document.getElementById('mapaVacio');if(mN)mN.textContent=nm;if(mV){mV.hidden=nm>0;document.querySelector('.mapa .sc').style.display=nm?'':'none'}
  cnt.textContent=(t||circ!=='Todos'||fp||fl||fs)?n+(n===1?' partido con este filtro':' partidos con este filtro'):'';
  if(typeof construye==='function'&&typeof P!=='undefined')construye();
  document.getElementById('nada').style.display=n||!document.querySelector('details.pm')?'none':'block'}
-function ir(id){const d=document.getElementById(id);if(!d)return;q.value='';circ='Todos';fp=fl=fs=false;
- document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x.dataset.c==='Todos'));filtra();d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}
+// ---- pantalla de partido: se abre encima de la lista y el botón de volver la cierra
+let abierto=null,propio=false;
+function abre(id,tab,desdeHist){const d=document.getElementById(id);if(!d||!d.matches('details.pm'))return;if(abierto&&abierto!==d)abierto.open=false;
+ abierto=d;d.open=true;d.scrollTop=0;document.body.classList.add('pa');if(!desdeHist){history.pushState({m:id},'','#'+id);propio=true}
+ const nv=d.querySelector('nav.tb');if(nv){tab={c:'m',j:'m',f:'h'}[tab]||tab||'r';const b=nv.querySelector(`button[data-p="${tab}"]`);if(b)b.click()}
+ const v=d.querySelector('.atras');if(v)v.focus({preventScroll:true})}
+function cierra(){if(!abierto)return;const d=abierto;d.open=false;abierto=null;document.body.classList.remove('pa');d.querySelector('summary').focus({preventScroll:true})}
+function vuelve(){if(propio){history.back()}else{cierra();history.replaceState(null,'',location.pathname+location.search)}}
+function ir(id){abre(id)}
+addEventListener('popstate',e=>{const m=(location.hash.match(/^#(m[A-Za-z0-9]+)$/)||[])[1];if(m&&document.getElementById(m)){propio=!!(e.state&&e.state.m);abre(m,null,true)}else{propio=false;cierra()}});
+document.addEventListener('click',e=>{const s=e.target.closest('details.pm>summary');if(s){e.preventDefault();abre(s.parentElement.id);return}if(e.target.closest('.atras'))vuelve()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&abierto)vuelve()});
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{dsel=b.dataset.d;document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x===b));filtra()});
+(()=>{const B=[...document.querySelectorAll('#seg button')];if(!B.length)return;const a=Date.now();
+ const queda=d=>[...document.querySelectorAll(`section.blq[data-dia="${d}"] details.pm`)].some(x=>!(Date.parse(x.dataset.ini)+144e5<a));
+ const b=B.find(x=>queda(x.dataset.d))||B[0];dsel=b.dataset.d;b.classList.add('on')})();
 q.addEventListener('input',filtra);
 document.querySelectorAll('.chips button[data-c]').forEach(b=>{if(b.dataset.c===circ)b.classList.add('on');
  b.onclick=()=>{circ=b.dataset.c;document.querySelectorAll('.chips button[data-c]').forEach(x=>x.classList.toggle('on',x===b));filtra()}});
@@ -274,7 +346,7 @@ document.querySelectorAll('.chips button[data-f]').forEach(b=>{b.onclick=()=>{if
 document.querySelectorAll('.md button').forEach(b=>{b.onclick=()=>{mdia=b.dataset.d;document.querySelectorAll('.md button').forEach(x=>x.classList.toggle('on',x===b));filtra()}});
 document.querySelectorAll('nav.tb').forEach(nv=>nv.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
  nv.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const todo=b.dataset.p==='*';nv.parentElement.classList.toggle('todo',todo);
- nv.parentElement.querySelectorAll(':scope>.pn').forEach(p=>p.hidden=b.dataset.p==='m'?!'cjm'.includes(p.dataset.p)||p.dataset.p.length>1:p.dataset.p!==b.dataset.p);nv.parentElement.classList.toggle('todo',b.dataset.p==='m')}));
+ nv.parentElement.querySelectorAll(':scope>.pn').forEach(p=>p.hidden=!({m:['c','j','m'],h:['f','h']}[b.dataset.p]||[b.dataset.p]).includes(p.dataset.p));nv.parentElement.classList.toggle('todo','mh'.includes(b.dataset.p));const D=nv.closest('details.pm');if(D.scrollTop>nv.offsetTop)D.scrollTop=nv.offsetTop}));
 document.getElementById('dia').onchange=e=>{if(e.target.value)location.href=e.target.value};
 const P=document.querySelectorAll('details.pm');
 // ⭐ jugadores seguidos: se guardan en este dispositivo y se pasan a la app para los avisos
@@ -290,30 +362,16 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button.st');if
  pintaSeg();filtra();const t=document.getElementById('toast')||Object.assign(document.body.appendChild(document.createElement('div')),{id:'toast'});
  t.className='toast';t.textContent=S[b.dataset.id]?'⭐ Sigues a '+b.dataset.n.replace(/\.$/,'')+'. En la app te avisaré cuando juegue o se mueva su mercado.':'Has dejado de seguir a '+b.dataset.n;t.style.display='';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)});
 pintaSeg();window.trasSync=()=>{try{pintaSeg();filtra()}catch(e){}};
-if(/^#m[A-Za-z0-9]+$/.test(location.hash))setTimeout(()=>ir(location.hash.slice(1)),300);
+if(/^#m[A-Za-z0-9]+$/.test(location.hash)){propio=!!(history.state&&history.state.m);abre(location.hash.slice(1),null,true)}
 // partidos que ya han empezado: se marcan "en juego" (primeras 4 horas) o "acabado" y siguen visibles para el directo
 function estados(){const ahora=Date.now();P.forEach(d=>{const i=Date.parse(d.dataset.ini||'');if(isNaN(i))return;
  const min=(ahora-i)/60000,h=d.querySelector('summary .h');d.classList.toggle('vivo',min>=0&&min<240);d.classList.toggle('fin',min>=240);
  let b=h&&h.querySelector('.est');if(min>=0){if(!b&&h){b=document.createElement('em');b.className='est';h.appendChild(b)}if(b)b.textContent=min<240?'EN JUEGO':'ACABADO'}else if(b)b.remove()})}
 estados();setInterval(()=>{estados();filtra()},60000);
 // Listas desplegables de "con valor" y "cumplen estrategia"
-function abrir(id,tab){const d=document.getElementById(id);if(!d)return;ir(id);
- const nv=d.querySelector('nav.tb');if(nv){if(tab==='c'||tab==='j')tab='m';const b=nv.querySelector(`button[data-p="${tab}"]`);if(b)b.click()}}
-function construye(){
- const vis=[...P].filter(d=>d.style.display!=='none'&&d.closest('section').style.display!=='none');
- document.getElementById('kN').textContent=vis.length;
- const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
- const info=d=>{const nm=[...d.querySelectorAll('.pl .nm')].map(x=>x.textContent).join(' vs ');const h=d.querySelector('summary .h')?.firstChild?.textContent||'';
-  const tor=(d.closest('section')?.querySelector('h2')?.textContent||'').replace(/\s*cuadro ›\s*$/,'');return nm+' · '+h+' · '+tor};
- const lp=vis.filter(d=>d.dataset.s),lj=vis.filter(d=>d.classList.contains('vivo'));
- document.getElementById('kV').textContent=lp.length;document.getElementById('kE').textContent=lj.length;
- document.getElementById('lv').innerHTML=lp.length?lp.map(d=>{const [n,c,k,m]=d.dataset.s.split('|');return `<a href="#${d.id}" onclick="abrir('${d.id}','r');return false"><span class="ap"><b>${esc(n)}</b> · ${esc(info(d))}</span><span class="cu">${esc(c)}<small style="display:block;font-size:11px;font-weight:600">${esc(k)}</small></span><span class="mt" style="grid-column:1/-1">${esc(m)}</span></a>`}).join('')
-  +'<p class="vacio" style="margin-top:6px">Salen cuando el modelo prevé que la cuota va a bajar y una de tus casas aún paga con valor (cuota 1,30-4). Lo normal son unas 2 al día; algunos días, ninguna.</p>'
-  :'<p class="vacio">Hoy no hay ninguna cuota que deba bajar y que tus casas paguen con valor. Mejor no forzar: es normal que algunos días no haya nada.</p>';
- document.getElementById('le').innerHTML=lj.length?lj.map(d=>`<a href="#${d.id}" onclick="abrir('${d.id}','r');return false"><span class="ap">${esc(info(d))}</span><span class="cu" style="color:#c62828">EN JUEGO</span></a>`).join('')
-  :'<p class="vacio">Ahora mismo no hay partidos en juego con este filtro.</p>'}
-document.querySelectorAll('.hoy button').forEach(b=>b.onclick=()=>{const l=document.getElementById(b.dataset.l),abre=l.hidden;
- document.querySelectorAll('.lst').forEach(x=>x.hidden=true);document.querySelectorAll('.hoy button').forEach(x=>x.setAttribute('aria-expanded','false'));
- if(abre){l.hidden=false;b.setAttribute('aria-expanded','true')}});
+function abrir(id,tab){abre(id,tab)}
+function construye(){const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),a=Date.now();
+ const L=[...P].filter(d=>d.dataset.s&&Date.parse(d.dataset.ini)>a);document.getElementById('dst').hidden=!L.length||fp;
+ document.getElementById('dstf').innerHTML=L.map(d=>{const [n,c,k]=d.dataset.s.split('|');return `<a href="#${d.id}" onclick="abre('${d.id}');return false"><b>${esc(n)}</b><span>${esc(c)}<small>${esc(k)}</small></span><em>${esc([...d.querySelectorAll('summary .pl .nm')].map(x=>x.firstChild.textContent).join(' vs '))} · ${esc(d.querySelector('summary .h').firstChild.textContent)}</em></a>`}).join('')}
 filtra();
 </script><script src="nav.js?v=1"></script></body></html>
