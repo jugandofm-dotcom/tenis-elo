@@ -10,6 +10,8 @@ NOMBRES = {"temprano": "⏱️ Empieza a entrar dinero (fotos)", "vigia": "⏱�
 
 
 def main():
+    import historial
+    historial.resolver()
     ruta = RAIZ / "datos" / "papel" / "anticipo.csv"
     if not ruta.exists():
         return

@@ -1,7 +1,7 @@
 """Pinnacle dentro del vigía. En diciembre de 2026, cuando Pinnacle se separó 1,5+ pts del resto, el cierre fue hacia ella
 21 de 23 veces (55 partidos: muestra pequeña). Es la casa que antes marca hacia dónde va el mercado.
 
-Reparte las consultas gratis de OddsPapi (240 al mes) entre los días que quedan, guardando 3 al día para la foto de las 21:37.
+Reparte las consultas gratis de OddsPapi (240 al mes) entre los días que quedan, guardando 6 al día para la foto de las 21:37 y para confirmar avisos (confirma.py).
 Cada mirada gasta 1 (los 5 torneos con más partidos cerca) y una más al día para saber qué partidos hay."""
 import calendar, json, os
 from datetime import datetime, timedelta, timezone
@@ -11,7 +11,7 @@ import oddspapi as OP
 
 RUTA = Path(__file__).resolve().parent.parent / "datos" / "pinnacle_cache.json"
 MADRID = timezone(timedelta(hours=1))
-RESERVA_DIA, SEPARACION_MIN, HORAS = 3, 75, 5
+RESERVA_DIA, SEPARACION_MIN, HORAS = 6, 75, 5
 
 
 def _leer():

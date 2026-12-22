@@ -175,7 +175,7 @@ def pon_winamax(crudo, precios, cerca):
     """Apunta en cada aviso lo que paga ahora Winamax a ese jugador (wmx) y si alguna vez llegó a la mínima (wv)."""
     for a in crudo:
         c, v = (precios.get(a.get("mid")) or {}).get("Winamax"), cerca.get(a.get("mid"))
-        if c and v and a.get("jug") in v[1:3]:
+        if c and v and a.get("jug") in v[1:3] and c[v[1:3].index(a["jug"])] > 1:
             a["wmx"] = c[v[1:3].index(a["jug"])]
             if a.get("min") and a["wmx"] >= a["min"]:
                 a["wv"] = 1
@@ -404,9 +404,18 @@ def main():
             est[mid]["pin"] = (1 / pin[0]) / (1 / pin[0] + 1 / pin[1])
     precios = {x["matchId"]: leer(x)[1] for x in datos}
     try:
+        import confirma
+        confirma.aplicar(crudo, ahora)   # cuota exacta en las casas españolas antes de avisar
+        for a in crudo:
+            if a.get("wes") and a["id"] not in ya0 and a.get("mid") in precios:
+                l = (cerca[a["mid"]][1:3]).index(a["jug"])
+                precios[a["mid"]].setdefault("Winamax", [a["wmx"], 0] if l == 0 else [0, a["wmx"]])
+    except Exception as ex:
+        print("Vigía: aviso confirmar:", type(ex).__name__, ex)
+    try:
         # hay avisos nuevos y en esta mirada no tocaba Winamax: se pregunta solo por los días de esos avisos
-        if nuevos and not any("Winamax" in c for c in precios.values()) and any(a.get("val") and a["id"] not in ya0 for a in crudo):
-            mids = {a["mid"] for a in crudo if a["id"] not in ya0 and a.get("mid") in cerca}
+        if nuevos and not any("Winamax" in c for c in precios.values()) and any(a.get("val") and a["id"] not in ya0 and not a.get("wes") for a in crudo):
+            mids = {a["mid"] for a in crudo if a["id"] not in ya0 and not a.get("wes") and a.get("mid") in cerca}
             dn = sorted({"today" if datetime.fromisoformat(cerca[m][0].replace("Z", "+00:00")).astimezone(MADRID).date() == hoy else "+1" for m in mids})
             for m, c in winamax(dn).items():
                 if m in precios:
@@ -440,6 +449,8 @@ def main():
         print("Vigía: aviso torneo:", ex)
     al["dinero_crudo"] = crudo
     al["dinero"] = combinar(crudo)
+    import historial
+    historial.registrar(al["dinero"])
     ALERTAS.write_text(json.dumps(al, ensure_ascii=False), encoding="utf-8")
     print(f"Vigía: {len(datos)} partidos mirados, {nuevos} avisos nuevos")
 

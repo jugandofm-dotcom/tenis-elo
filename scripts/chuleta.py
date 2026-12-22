@@ -1061,6 +1061,11 @@ def escribir_alertas(alertas):
     (RAIZ / "docs" / "alertas.json").write_text(json.dumps({"generado": ahora.isoformat(), "alertas": lista, "seguidos": seg,
                                                             "senales": [], "dinero": combinar(din), "dinero_crudo": din},
                                                            ensure_ascii=False), encoding="utf-8")
+    try:
+        import historial
+        historial.registrar(combinar(din))
+    except Exception as ex:
+        print("Aviso historial:", ex)
     print(f"Alertas para la app: {len(lista)}")
 
 

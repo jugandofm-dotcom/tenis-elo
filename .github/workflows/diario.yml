@@ -89,8 +89,11 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
         run: |
           git fetch -q origin main && git show origin/main:datos/telegram_enviados.json > datos/telegram_enviados.json 2>/dev/null || echo '{}' > datos/telegram_enviados.json
+          python scripts/unir_alertas.py diario || true   # con lo que haya visto el vigía, para no repetir avisos
+          python scripts/confirma.py || true
           python scripts/telegram.py
       - name: 5. Guardar
         run: |

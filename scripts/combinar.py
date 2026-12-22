@@ -58,16 +58,21 @@ def combinar(lista):
         llega = bool(w and mins and w >= max(mins))
         nw = f"{w:.2f}".replace(".", ",") if w else ""
         casa, pag = (PREFERIDA, nw) if llega else (mejor["casa"], cu)
+        conf = " (confirmada)" if any(a.get("wes") for a in g) else ""
+        urls = next((a["urls"] for a in g if a.get("urls")), {})
         # siempre las dos: qué casa paga más y qué paga Winamax
         if w and (w >= mejor["cuota"] or mejor["casa"] == PREFERIDA):
-            extra = f" · Paga más: Winamax {nw} {'✅' if llega else '❌ no llega'}"
+            extra = f" · Paga más: Winamax {nw} {'✅' if llega else '❌ no llega'}{conf}"
         else:
-            extra = f" · Paga más: {mejor['casa']} {cu} · Winamax: " + (f"{nw} {'✅' if llega else '❌ no llega'}" if w else "sin dato, míralo")
+            extra = f" · Paga más: {mejor['casa']} {cu} · Winamax: " + (f"{nw} {'✅' if llega else '❌ no llega'}{conf}" if w else "sin dato, míralo")
         # si Winamax llega (o llegó alguna vez) el id cambia: el móvil vuelve a sonar una sola vez
         pw = "w" if llega or any(a.get("wv") for a in g) else ""
         eti = "PINNACLE Y MODELO" if {"🔷", "📉"} <= set(fam) else next(v for k, v in ETIQUETA.items() if k in fam)
         por = [next((a["por"] for a in g if a.get("por") and FAMILIA.get(a["id"].split("-")[0]) == x), TEXTO[x]) for x in fam]
         por[0] = por[0][:1].upper() + por[0][1:]
-        out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {eti} · {jug} a {pag} en {casa}",
-                    "texto": (extra + mn)[3:] + " · " + " y ".join(por).replace("pinnacle", "Pinnacle") + (f" · {t}" if (t := next((a["tor"] for a in g if a.get("tor")), None)) else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
+        tor = next((a["tor"] for a in g if a.get("tor")), None)
+        dato = {"mid": mid, "jug": jug, "partido": g[0].get("partido"), "tor": tor, "fam": fam, "casa": mejor["casa"], "cuota": mejor["cuota"], "wmx": w,
+                "min": max(mins) if mins else 1.01}   # para el historial
+        out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "d": dato, **({"url": urls[casa], "casa": casa} if urls.get(casa) else {}), "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {eti} · {jug} a {pag} en {casa}",
+                    "texto": (extra + mn)[3:] + " · " + " y ".join(por).replace("pinnacle", "Pinnacle") + (f" · {tor}" if tor else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos

@@ -26,6 +26,18 @@ def unir(mio, suyo, quien):
     lista += [a for a in cr(vig) if tipo(a) == "m"]
     vueltas = {(a.get("de") or "") for a in lista if tipo(a) == "x"}
     out, ids = [], set()
+    # lo confirmado en las casas españolas (confirma.py) no se pierde aunque la otra copia haya rehecho el aviso
+    todos = cr(vig) + cr(dia)
+    for a in lista:
+        b = max((x for x in todos if x["id"] == a["id"] and x.get("conf")), key=lambda x: x["conf"], default=None)
+        if b and b["conf"] > (a.get("conf") or ""):
+            a.update({k: b[k] for k in ("casa", "cuota", "val", "conf", "wmx", "wes", "wv", "urls") if k in b})
+        elif not a.get("wmx"):
+            b = next((x for x in todos if x.get("wmx") and x.get("mid") == a.get("mid") and x.get("jug") == a.get("jug")), None)
+            if b:
+                a["wmx"] = b["wmx"]
+                if a.get("min") and a["wmx"] >= a["min"]:
+                    a["wv"] = 1
     for a in lista:
         if a["id"] in ids or datetime.fromisoformat(a["inicio"].replace("Z", "+00:00")) <= ahora:
             continue
@@ -52,9 +64,16 @@ def main(quien):
         filas.sort(key=lambda x: x["visto"])
         with open(c, "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=list(filas[0])); w.writeheader(); w.writerows(filas)
+    import historial
+    try:
+        suyo_h = json.loads(remoto("docs/datos/historial.json") or "[]")
+    except ValueError:
+        suyo_h = []
+    historial.guardar(historial.unir(historial.leer(), suyo_h))
     # contador de consultas (el mayor de los dos) y avisos ya enviados (los de ambos)
     for ruta, junta in (("datos/oddspapi_uso.json", lambda a, b: max((a, b), key=lambda x: (x.get("mes", ""), x.get("n", 0)))),
-                        ("datos/telegram_enviados.json", lambda a, b: {**a, **b})):
+                        ("datos/telegram_enviados.json", lambda a, b: {**a, **b}),
+                        ("datos/confirma.json", lambda a, b: a if (a.get("dia", ""), a.get("n", 0)) >= (b.get("dia", ""), b.get("n", 0)) else b)):
         try:
             b = json.loads(remoto(ruta) or "{}"); q = RAIZ / ruta
             a = json.loads(q.read_text(encoding="utf-8")) if q.exists() else {}
