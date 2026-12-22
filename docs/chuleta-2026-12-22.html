@@ -297,7 +297,7 @@ ul.clv,.cj2 .mas ul{list-style:none;margin:0;padding:0}.clv li,.cj2 .mas li{disp
 .hoy,.lst{display:none!important}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom));z-index:80}
 </style></head><body>
-<header class="app"><div class="in"><div><h1>Partidos del 22/12</h1><span class="up">Actualizado el 22/12 a las 07:08</span></div>
+<header class="app"><div class="in"><div><h1>Partidos del 22/12</h1><span class="up">Actualizado el 22/12 a las 10:32</span></div>
 </div></header>
 <div class="wrap">
 <div class="bar"><div class="seg" id="seg"></div><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo"></div>
@@ -310,7 +310,7 @@ ul.clv,.cj2 .mas ul{list-style:none;margin:0;padding:0}.clv li,.cj2 .mas li{disp
 </div>
 <script src="sync.js?v=1"></script>
 <script>
-(function(){const VER='20261222070825';if(/chuleta-|ejemplo/.test(location.pathname))return;
+(function(){const VER='20261222103232';if(/chuleta-|ejemplo/.test(location.pathname))return;
  fetch('datos/ver.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v>VER)location.replace(location.pathname+'?v='+d.v+location.hash)}).catch(()=>{})})();
 const q=document.getElementById('q'),cnt=document.getElementById('cnt');let dsel='',circ='Todos',mdia='Todos',fv=false,fe=false,fl=false,fp=false,fs=false;
 const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
