@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from combinar import combinar
 
 RAIZ = Path(__file__).resolve().parent.parent
-DEL_VIGIA = ("v", "r", "x")
+DEL_VIGIA = ("v", "r", "x", "k")
 
 
 def remoto(ruta):
@@ -52,8 +52,18 @@ def main(quien):
         filas.sort(key=lambda x: x["visto"])
         with open(c, "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=list(filas[0])); w.writeheader(); w.writerows(filas)
+    # contador de consultas (el mayor de los dos) y avisos ya enviados (los de ambos)
+    for ruta, junta in (("datos/oddspapi_uso.json", lambda a, b: max((a, b), key=lambda x: (x.get("mes", ""), x.get("n", 0)))),
+                        ("datos/telegram_enviados.json", lambda a, b: {**a, **b})):
+        try:
+            b = json.loads(remoto(ruta) or "{}"); q = RAIZ / ruta
+            a = json.loads(q.read_text(encoding="utf-8")) if q.exists() else {}
+            if a or b:
+                q.write_text(json.dumps(junta(a, b), ensure_ascii=False), encoding="utf-8")
+        except ValueError:
+            pass
     if quien == "diario":
-        for ruta in ("datos/vigia.json", "datos/vigia_uso.json", "docs/datos/casas_lentas.json", "docs/datos/vigia_ult.json"):
+        for ruta in ("datos/vigia.json", "datos/vigia_uso.json", "docs/datos/casas_lentas.json", "docs/datos/vigia_ult.json", "datos/pinnacle_cache.json"):
             x = remoto(ruta)
             if x:
                 (RAIZ / ruta).write_text(x, encoding="utf-8")

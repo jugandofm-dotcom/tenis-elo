@@ -19,12 +19,18 @@ jobs:
     timeout-minutes: 65
     env:
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+      ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q numpy scikit-learn
+      - name: Prueba de Telegram (solo al lanzarlo a mano)
+        if: github.event_name == 'workflow_dispatch'
+        run: python scripts/telegram.py --prueba
       - name: Mirar cuotas
         run: |
           git config user.name "vigia"
@@ -32,6 +38,7 @@ jobs:
           mirar() {
             git fetch -q origin main && git reset -q --hard origin/main
             python scripts/vigia.py $1 | tee /tmp/salida.txt
+            python scripts/telegram.py || true   # antes de guardar: el aviso sale en segundos
             git add datos docs
             git diff --cached --quiet && return 0
             git commit -qm "Vigía de cuotas"

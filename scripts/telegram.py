@@ -1,0 +1,50 @@
+"""Manda a Telegram los avisos nuevos de docs/alertas.json (clave 'dinero'), una sola vez cada uno.
+Secretos: TELEGRAM_TOKEN y TELEGRAM_CHAT. Si faltan, no hace nada. --prueba manda un mensaje de comprobación."""
+import json, os, sys, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+ENVIADOS = RAIZ / "datos" / "telegram_enviados.json"
+
+
+def manda(texto):
+    d = urllib.parse.urlencode({"chat_id": os.environ["TELEGRAM_CHAT"].strip(), "text": texto, "disable_web_page_preview": "true"}).encode()
+    try:
+        with urllib.request.urlopen(f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN'].strip()}/sendMessage", data=d, timeout=30) as r:
+            return json.load(r).get("ok", False)
+    except urllib.error.HTTPError as ex:
+        pista = {401: "el token no es correcto", 404: "el token no es correcto", 400: "el Id de TELEGRAM_CHAT no es correcto o no has pulsado Iniciar en el bot",
+                 403: "no has pulsado Iniciar en el bot"}.get(ex.code, "")
+        print(f"Telegram: error {ex.code} {pista}")
+    except Exception as ex:
+        print("Telegram: no se pudo enviar:", type(ex).__name__)
+    return False
+
+
+def main():
+    if not (os.environ.get("TELEGRAM_TOKEN") and os.environ.get("TELEGRAM_CHAT")):
+        print("Telegram: faltan TELEGRAM_TOKEN o TELEGRAM_CHAT; no se envía")
+        return
+    if "--prueba" in sys.argv:
+        print("Telegram: prueba", "enviada" if manda("🎾 Funciona. Aquí te llegarán los avisos de cuotas en cuanto salgan.") else "fallida")
+        return
+    try:
+        ya = json.loads(ENVIADOS.read_text(encoding="utf-8"))
+    except Exception:
+        ya = {}
+    ahora = datetime.now(timezone.utc)
+    t = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+    ya = {k: v for k, v in ya.items() if t(v) > ahora}
+    n = 0
+    for a in json.loads((RAIZ / "docs" / "alertas.json").read_text(encoding="utf-8")).get("dinero", []):
+        if a["id"] in ya or t(a["inicio"]) <= ahora:
+            continue
+        if manda(f"{a['titulo']}\n{a['texto']}"):
+            ya[a["id"]] = a["inicio"]; n += 1
+    ENVIADOS.write_text(json.dumps(ya, ensure_ascii=False), encoding="utf-8")
+    print(f"Telegram: {n} avisos enviados")
+
+
+if __name__ == "__main__":
+    main()

@@ -188,6 +188,12 @@ def main():
     except Exception as ex:
         prev = PV.leer()
         print("Vigía: aviso previsión:", ex)
+    pins = {}
+    try:
+        import pinnacle
+        pins = pinnacle.mirar({m: v for m, v in cerca.items() if any(x["matchId"] == m for x in datos)}, ahora)
+    except Exception as ex:
+        print("Vigía: aviso Pinnacle:", ex)
     for x in datos:
         mid = x["matchId"]
         p, casas = leer(x)
@@ -209,6 +215,26 @@ def main():
             apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "prevision",
                     "jugador": (n1, n2)[lo], "lado": lo, "casa": casa, "cuota": o, "justa_pin": "", "apertura": "", "pts": round(falta, 1)})
             nuevos += 1
+        # 🏷️ una de tus casas paga más de lo que marca Pinnacle: 3% o más, o 1% si Pinnacle acaba de moverse 2+ pts hacia él
+        pin = pins.get(mid)
+        ppin = (1 / pin[0]) / (1 / pin[0] + 1 / pin[1]) if pin else None
+        if ppin:
+            pa = (est.get(mid) or {}).get("pin")
+            for lk in (0, 1):
+                pl = ppin if lk == 0 else 1 - ppin
+                sube = (ppin - pa) * 100 * (1 if lk == 0 else -1) if pa else 0
+                casa, c = max(casas.items(), key=lambda kv: kv[1][lk])
+                o, aid = c[lk], f"k-{mid}-{lk}"
+                if aid not in ya and 1.3 <= o <= 4 and o * pl >= (1.01 if sube >= 2 else 1.03):
+                    h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
+                    crudo.append({"id": aid, "inicio": ini, "min": int(100 / pl + 1) / 100, "mid": mid, "jug": (n1, n2)[lk],
+                                  "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "casa": casa, "cuota": o, "val": True,
+                                  "titulo": f"🏷️ {casa} paga más que Pinnacle"})
+                    ya.add(aid)
+                    apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini,
+                            "tipo": "pin_mueve" if sube >= 2 else "pinnacle", "jugador": (n1, n2)[lk], "lado": lk, "casa": casa, "cuota": o,
+                            "justa_pin": round(1 / pl, 3), "apertura": "", "pts": round((o * pl - 1) * 100, 1)})
+                    nuevos += 1
         e = est.get(mid)
         if not e:
             est[mid] = {"base": p, "ult": p, "hora": hora, "ini": ini, "cb": casas, "uc": casas}
@@ -284,6 +310,9 @@ def main():
                         "apertura": "", "pts": round(abs(total), 1)})
                 nuevos += 1
         est[mid] = dict(e, ult=p, hora=hora, uc=casas, cb={**casas, **(e.get("cb") or {})})
+    for mid, pin in pins.items():
+        if mid in est:
+            est[mid]["pin"] = (1 / pin[0]) / (1 / pin[0] + 1 / pin[1])
     # se olvidan los partidos ya empezados
     est = {k: v for k, v in est.items() if datetime.fromisoformat(v["ini"].replace("Z", "+00:00")) > ahora}
     ESTADO.write_text(json.dumps(est, separators=(",", ":")), encoding="utf-8")

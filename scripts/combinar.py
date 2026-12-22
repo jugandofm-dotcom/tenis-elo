@@ -2,10 +2,10 @@
 apuesta ("val"). Tres motivos posibles:
   📉 bajada: el modelo prevé que la cuota baje (m)
   💸 dinero: ya está entrando dinero en él (t, v, d)
-  🏷️ precio: una casa se ha quedado atrás o paga más que Pinnacle (r, p)
+  🏷️ precio: una casa se ha quedado atrás o paga más que Pinnacle (r, p, k)
 Los que no tienen valor se siguen apuntando en papel, pero no molestan. El id cambia si se suma un motivo: la app vuelve a sonar."""
 
-FAMILIA = {"m": "📉", "t": "💸", "v": "💸", "d": "💸", "r": "🏷️", "p": "🏷️"}
+FAMILIA = {"m": "📉", "t": "💸", "v": "💸", "d": "💸", "r": "🏷️", "p": "🏷️", "k": "🏷️"}
 TEXTO = {"📉": "la cuota debería bajar", "💸": "está entrando dinero", "🏷️": "esa casa paga de más"}
 
 

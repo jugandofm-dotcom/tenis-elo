@@ -68,7 +68,7 @@ jobs:
       - name: 4. Chuleta de hoy y mañana
         env:
           LINEAS: ${{ (github.event.schedule == '17 13 * * *' || github.event.schedule == '37 20 * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.lineas == '1')) && '1' || '0' }}
-          ODDSPAPI: ${{ (github.event.schedule == '37 20 * * *' || github.event.schedule == '17 11 * * *') && '1' || '0' }}
+          ODDSPAPI: ${{ github.event.schedule == '37 20 * * *' && '1' || '0' }}   # de día, Pinnacle la mira el vigía
           LINEAS_HOY: ${{ (github.event.schedule == '47 8 * * *' || github.event.schedule == '17 11 * * *' || github.event.schedule == '17 13 * * *' || github.event.schedule == '47 16 * * *') && '1' || '0' }}
         run: |
           for intento in 1 2 3; do
@@ -76,6 +76,14 @@ jobs:
             if [ "$intento" = 3 ]; then exit 1; fi
             sleep 120
           done
+      - name: 4b. Avisos a Telegram
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: |
+          git fetch -q origin main && git show origin/main:datos/telegram_enviados.json > datos/telegram_enviados.json 2>/dev/null || echo '{}' > datos/telegram_enviados.json
+          python scripts/telegram.py
       - name: 5. Guardar
         run: |
           git config user.name "calculo-automatico"
