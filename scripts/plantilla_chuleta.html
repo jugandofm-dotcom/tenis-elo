@@ -264,7 +264,7 @@ function filtra(){const t=norm(q.value.trim());let n=0;
  const mN=document.getElementById('mapaN'),mV=document.getElementById('mapaVacio');if(mN)mN.textContent=nm;if(mV){mV.hidden=nm>0;document.querySelector('.mapa .sc').style.display=nm?'':'none'}
  cnt.textContent=(t||circ!=='Todos'||fp||fl||fs)?n+(n===1?' partido con este filtro':' partidos con este filtro'):'';
  if(typeof construye==='function'&&typeof P!=='undefined')construye();
- document.getElementById('nada').style.display=n?'none':'block'}
+ document.getElementById('nada').style.display=n||!document.querySelector('details.pm')?'none':'block'}
 function ir(id){const d=document.getElementById(id);if(!d)return;q.value='';circ='Todos';fp=fl=fs=false;
  document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x.dataset.c==='Todos'));filtra();d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}
 q.addEventListener('input',filtra);

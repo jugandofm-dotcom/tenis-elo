@@ -2653,7 +2653,7 @@ def generar(filas):
             "<p><b>Al abrir un partido</b>, el Resumen te enseña de dónde viene la cuota y adónde debería ir. En <b>Cuotas</b> está lo que paga cada casa y el botón para apuntar la apuesta.</p>"
             "<p><b>Regla sencilla:</b> si te pagan menos que la cuota mínima, no entres.</p>"
             "</div></details>")
-    herr = papel + mapa_html(puntos).replace("<details class='mapa' open>", "<details class='mapa'>") + como
+    herr = mapa_html(puntos).replace("<details class='mapa' open>", "<details class='mapa'>") + como
     chips = "".join(f'<button data-c="{c}">{c}</button>' for c in ("Todos", "ATP", "Challenger", "WTA", "WTA 125"))
     plantilla = (RAIZ / "scripts" / "plantilla_chuleta.html").read_text(encoding="utf-8")
     pagina = (plantilla.replace("__ACT__", f"{hoy:%d/%m a las %H:%M}").replace("__VER__", f"{hoy:%Y%m%d%H%M%S}")
