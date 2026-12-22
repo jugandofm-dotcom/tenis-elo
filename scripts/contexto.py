@@ -236,27 +236,19 @@ def puntos(cat, ronda, gano):
 
 
 def defensa(ficha, hoy, semanas=4):
-    """Puntos (aprox.) que defiende el jugador esta semana y las siguientes: los de los torneos que terminó
-    esas mismas semanas hace un año (los puntos caen la semana en que acabó el torneo)."""
-    if not ficha:
+    """Lo que le caduca esta semana y las siguientes. pts = lo que PIERDE de verdad (entra su siguiente mejor resultado); bruto = lo que caduca."""
+    P = ((ficha or {}).get("mas") or {}).get("p")
+    if not P:
         return None
-    # resultado final de cada torneo jugado: su último partido
-    torneos = {}
-    for p in ficha["partidos"]:  # de más reciente a más antiguo
-        clave = (p[1], p[0][:4])
-        if clave not in torneos or p[0] > torneos[clave][0]:
-            torneos[clave] = p
+    l0 = hoy - timedelta(days=hoy.weekday())
+    S = {s["l"]: s for s in P["sem"]}
     out = []
     for k in range(semanas + 1):
-        yy, ww, _ = (hoy + timedelta(days=7 * k)).isocalendar()
-        fin = [p for p in torneos.values() if date.fromisoformat(p[0]).isocalendar()[:2] == (yy - 1, ww)]
-        if not fin:
-            out.append({"k": k, "pts": 0, "torneo": None})
+        s = S.get((l0 + timedelta(days=7 * k)).isoformat())
+        if not s or not s["t"]:
+            out.append({"k": k, "pts": 0, "bruto": 0, "torneo": None})
             continue
-        ult = max(fin, key=lambda p: puntos(categoria(p[1], p[2]), p[5] or "", bool(p[10])))
-        cat = categoria(ult[1], ult[2])
-        r = ult[5] or ""
-        txt = ("campeón" if (ult[10] and r == "Final") else "previa" if r.startswith("Q") else
-               RONDA_ES.get(r, r or "ronda sin dato").replace("1ª ronda o 2ª", "1ª o 2ª ronda"))
-        out.append({"k": k, "pts": puntos(cat, r, bool(ult[10])), "torneo": ult[1], "txt": txt, "cat": cat})
+        x = s["t"][0]
+        cat = "CH" if x[1].startswith("CH") else "W125" if x[1] == "125" else x[1]
+        out.append({"k": k, "pts": max(0, s["n"]), "bruto": s["b"], "torneo": x[0], "txt": x[3], "cat": cat})
     return out

@@ -184,6 +184,7 @@ def main():
                                      f["match_id"], f.get("pais_torneo", "")])
     SALIDA.mkdir(parents=True, exist_ok=True)
     import nombres
+    import saber as SB
     ENL = nombres.enlaces()
     indice, escritos = [], 0
     for pid, (sx, j) in actual.items():
@@ -206,6 +207,10 @@ def main():
             "partidos": ps[::-1],
             "itf": sorted(itf.get(pid, []), key=lambda x: x[0], reverse=True),
         }
+        try:
+            ficha["mas"] = SB.todo(pid, ficha["partidos"], ficha["itf"], date.fromisoformat(hoy) if date.today() < date.fromisoformat(hoy) else date.today())
+        except Exception as ex:
+            print("Aviso saber:", pid, type(ex).__name__, ex)
         ruta = SALIDA / f"{pid}.json"
         txt = json.dumps(ficha, ensure_ascii=False, separators=(",", ":"))
         if not ruta.exists() or ruta.read_text(encoding="utf-8") != txt:

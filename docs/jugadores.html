@@ -347,7 +347,7 @@ function ficha(f,lado){
   <div class="kpis">${[['En dura','dura',0],['En tierra','tierra',1],['En hierba','hierba',2]].map(([t,k,i])=>`<div class="kpi"><b>${es_[k]}</b><span>${t} · ${f.partidos_sup[i]} partidos</span><div class="barra"><i style="width:${Math.max(5,(es_[k]-min)/(max-min)*100)}%"></i></div></div>`).join('')}
    <div class="kpi"><b class="${t90>0?'pos':t90<0?'neg':''}">${t90==null?'–':(t90>0?'+':'')+t90}</b><span>cambio en 90 días</span></div></div>
   <div class="nota">${Comun.gl('nivel','Nivel')} general: <b>${f.val}</b>${ix.pos?`, n.º ${ix.pos} de ${f.sexo==='mujeres'?'las jugadoras':'los jugadores'}`:''}. Más alto es mejor.</div></div>`;
- h+=(lado?'':perfilJuego(f))+vistazo(f)+ult5(f,ps)+Notas.caja([[f.id,f.nombre]])+'<h2 class="t">Más datos</h2>';
+ h+=(lado?'':Saber.agenda(f)+perfilJuego(f))+vistazo(f)+ult5(f,ps)+(lado?'':Saber.puntos(f)+Saber.favoritos(f)+Saber.vida(f))+Notas.caja([[f.id,f.nombre]])+'<h2 class="t">Más datos</h2>';
  h+=bloqueAnterior(f);
  // evolución
  h+=`<details class="card plg"><summary>Evolución de su nivel</summary><div data-graf="${f.id}"></div><div class="nota">Cada punto es un partido: la valoración se ajusta a lo que daban las casas (90%) y al resultado (10%). Color por superficie: <span style="color:var(--court)">●</span> dura <span style="color:var(--mid)">●</span> tierra <span style="color:var(--ok)">●</span> hierba.</div></details>`;
@@ -471,5 +471,5 @@ function textoIA(A,B){
 }
 init();
 </script>
-<script src="perfil.js?v=2"></script><script src="nav.js?v=4"></script></body>
+<script src="perfil.js?v=2"></script><script src="saber.js?v=1"></script><script src="nav.js?v=4"></script></body>
 </html>

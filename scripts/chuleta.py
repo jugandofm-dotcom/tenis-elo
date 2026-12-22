@@ -1331,6 +1331,7 @@ def tabla_mercados(A, B, mk):
 
 
 import vista as VI
+import saber as SB
 
 
 def contexto_html(f, id1, id2):
@@ -1382,23 +1383,12 @@ def contexto_html(f, id1, id2):
                 txt += " ⚠️ viaje largo y poco margen"
             lineas.append(txt)
     for nombre, jid in ((f["A"]["nombre"], id1), (f["B"]["nombre"], id2)):
-        dfs = CX.defensa(AN.ficha(jid), hoy, 4)
-        if dfs:
-            pz = lambda d: f"{d['pts']:,}".replace(",", ".") + f" ({d['txt']} en {e(d['torneo'])})"
-            ahora = dfs[0]
-            partes_d = ["esta semana " + (pz(ahora) if ahora["pts"] else "nada")]
-            for d in dfs[1:]:
-                if d["pts"]:
-                    partes_d.append(("la que viene " if d["k"] == 1 else f"en {d['k']} semanas ") + pz(d))
-            lineas.append(f"🏆 {e(nombre)} defiende: " + " · ".join(partes_d))
         for fe_, tor, tour, rd in CX.proximos_de(PROXIMOS, jid, f["torneo"])[:1]:
             nivel = {"atp": "ATP", "wta": "WTA", "challenger-men": "Challenger", "challenger-women": "WTA 125"}.get(tour, tour)
             previa = " (previa)" if (rd or "").startswith("Q") or "qualif" in (rd or "").lower() else ""
             sube = tour in ("atp", "wta") and f["r"].get("tour") in ("challenger-men", "challenger-women")
             notas.append(f"📅 {e(nombre)} ya está en el cuadro de {e(tor)} ({nivel}{previa}) el {fe_[8:10]}/{fe_[5:7]}"
                          + (": salta a un torneo de más nivel, puede tener la cabeza allí" if sube else ": ojo a su implicación aquí"))
-    if any(x.startswith("🏆") for x in lineas):
-        lineas.append("<span class='nu'>Puntos aproximados: lo que sumó esas mismas semanas hace un año (los puntos caen la semana en que acabó cada torneo).</span>")
     pa, pb = CX.perfil_sets(AN.ficha(id1), hoy), CX.perfil_sets(AN.ficha(id2), hoy)
     tabla = ""
     if pa and pb:
@@ -1927,9 +1917,9 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
             fut = max(dfs[1:], key=lambda d: d["pts"]) if len(dfs) > 1 else {"pts": 0}
             if fut["pts"] >= 50 and fut["pts"] >= 3 * max(ahora, 1):
                 cuando = "la semana que viene" if fut["k"] == 1 else f"en {fut['k']} semanas"
-                out.append(("🎯", f"<b>{e(nombre)}</b> defiende {fut['pts']:,} pts {cuando} en {e(fut['torneo'])}".replace(",", "."), "defiende_futuro"))
+                out.append(("🎯", f"<b>{e(nombre)}</b> se juega {fut['pts']:,} puntos {cuando} en {e(fut['torneo'])}".replace(",", "."), "defiende_futuro"))
             elif ahora >= 100 or (ahora >= 25 and dfs[0].get("cat") in ("CH", "W125")):
-                out.append(("🎯", f"<b>{e(nombre)}</b> defiende {ahora:,} pts esta semana".replace(",", "."), "defiende_ahora"))
+                out.append(("🎯", f"<b>{e(nombre)}</b> se juega {ahora:,} puntos esta semana".replace(",", "."), "defiende_ahora"))
         p = CX.proximos_de(PROXIMOS, jid, f["torneo"])
         if p:
             out.append(("📅", f"<b>{e(nombre)}</b> ya está en el cuadro de {e(p[0][1])}", None))
@@ -2275,8 +2265,13 @@ def analisis_html(f, id1, id2, mk, rk1, rk2):
         except Exception:
             ed, vv = [], None
         t = []
-        if ed:
+        et = SB.en_este((fx or {}).get("id"), (fx or {}).get("partidos") or [], f["torneo"], f["r"].get("tour") or "") if fx else None
+        if et and et["w"] + et["l"]:
+            t.append(f"En este torneo, <b>{et['w']}-{et['l']}</b> en toda su carrera ({et['a']} {'años' if et['a'] > 1 else 'año'}). " + (f"Fue campeón en {et['y']}" if et["o"] == 8 else f"Lo mejor: {et['m']} en {et['y']}" if et["m"] else ""))
+        elif ed:
             t.append("En este torneo: " + " · ".join(f"{x['anio']} <b>{x['g']}-{x['p']}</b>" for x in ed))
+        elif fx:
+            t.append("Primera vez en este torneo")
         if vv and vv["hoy"] in ("rápida", "lenta"):
             g = vv["rapida" if vv["hoy"] == "rápida" else "lenta"]
             if g and g["n"] >= 3:
@@ -2308,15 +2303,40 @@ def analisis_html(f, id1, id2, mk, rk1, rk2):
         out["can"] = (resc, f"<section class='an'><h4>🔋 Cansancio acumulado {tag_i}</h4>{''.join(bl)}"
                    "<div class='nu'>Suma horas en pista, días seguidos jugando, partidos largos, viajes y cambios de huso. "
                    "En 2025-26 el cansancio <b>no mostró efecto</b> frente a lo que ya descuenta el mercado: no apuestes solo por esto.</div></section>")
-    # --- motivación por ranking
-    bl = []
-    for nombre, fx, rk in ((A, fa, rk1), (B, fb, rk2)):
-        m = IN.motivacion_ranking(rk or fx.get("ranking"), fx.get("sexo") or sexo, hoy)
-        if m:
-            bl.append(f"<li>🏁 <b>{e(nombre)}</b>: {e(m['texto'])}</li>")
-    if bl:
-        out["mot"] = ("Puntos y ranking en juego", f"<section class='an'><h4>🏁 Lo que se juega {tag_i}</h4><ul class='an3'>{''.join(bl)}</ul>"
-                   "<div class='nu'>Cortes aproximados según años anteriores; el definitivo depende de las bajas.</div></section>")
+    # --- lo que se juegan: puntos si gana o pierde, lo que le caduca y dónde está inscrito
+    try:
+        bl, cor = [], []
+        mil = lambda n: f"{n:,.0f}".replace(",", ".")
+        for nombre, jid, fx in ((A, id1, fa), (B, id2, fb)):
+            ms = (fx or {}).get("mas") or {}
+            p, li = ms.get("p"), []
+            sp = SB.si_pasa(jid, f["r"].get("tour") or "", f["r"].get("tournament") or f["torneo"], hoy, f["r"].get("round") or "") if p else None
+            if sp:
+                (n0, r0, _), (n1, r1, g1) = sp
+                pz = (lambda r: f"n.º {r}") if p["ok"] else (lambda r: f"alrededor del {round(r, -1) or r}")
+                li.append(f"<div class='sip'><span><b>{pz(r1)}</b>si gana, con {mil(n1)} puntos</span><span><b>{pz(r0)}</b>si pierde, con {mil(n0)}</span></div>")
+                cor.append(f"{e(nombre)}: {'+' + mil(n1 - n0) if n1 > n0 else 'sin puntos nuevos'} si gana")
+            if p:
+                cae = [(k, x) for k, x in enumerate(CX.defensa(fx, hoy, 4) or []) if x["bruto"]]
+                for k, x in cae[:2]:
+                    cu = "Esta semana" if k == 0 else "La semana que viene" if k == 1 else f"En {k} semanas"
+                    li.append(f"<p>{cu} le caducan <b>{mil(x['bruto'])}</b> puntos ({e(x['txt'])} en {e(x['torneo'])}). " + (f"De verdad pierde {mil(x['pts'])}, porque entra otro resultado que tenía fuera." if x["pts"] < x["bruto"] else "Los pierde enteros.") + "</p>")
+                if not cae:
+                    li.append("<p>No le caduca nada en el próximo mes: lo que gane, suma.</p>")
+            ag = [x for x in SB.agenda(jid, hoy + timedelta(days=7 - hoy.weekday())) if x[4] != "baja"][:2]
+            if ag:
+                es = {"cuadro": "cuadro", "invitado": "invitación", "previa": "previa", "reserva": "reserva"}
+                li.append("<p>Después está inscrito en " + " y ".join(f"<b>{e(x[1])}</b> ({es.get(x[4], x[4])}, {x[0][8:10]}/{x[0][5:7]})" for x in ag) + ".</p>")
+            for d, tn, _ in SB.bajas(jid):
+                if d:
+                    li.append(f"<p class='bj'>Se dio de baja de {e(tn)} el {d[8:10]}/{d[5:7]}.</p>")
+            if li:
+                bl.append(f"<div class='mjg'><h5>{e(nombre)}</h5>{''.join(li)}</div>")
+        if bl:
+            out["mot"] = ("; ".join(cor) or "Puntos que le caducan y próximos torneos", "<section class='an'>" + "".join(bl) + "<div class='nu'>Puestos calculados con el ranking de hoy; pueden cambiar según lo que hagan los demás. "
+                          "En 2025 y 2026, defender muchos puntos no cambió el rendimiento: te ayuda a entender su semana, no a encontrar cuota.</div></section>")
+    except Exception as ex:
+        print("Aviso puntos:", ex)
     return out
 
 
@@ -2358,12 +2378,23 @@ def cabecera_partido(f, id1, id2, rA, rB, mk, pA):
     return f"<div class='hero {VI.sup_clase(f.get('sup_txt') or f['sup'])}'>{VI.PISTA}<div class='hjs'>{lados[0]}{lados[1]}</div>{barra}</div>"
 
 
+def carne(fi):
+    """Edad, altura, mano y mejor ranking, en una línea."""
+    v = ((fi or {}).get("mas") or {}).get("v")
+    if not v:
+        return ""
+    m = fi.get("sexo") == "mujeres"
+    x = [f"{v['ed']} años" if v.get("ed") else "", f"{v['h'] / 100:.2f} m".replace(".", ",") if v.get("h") else "", {"L": "zurda" if m else "zurdo", "R": "diestra" if m else "diestro"}.get(v.get("m"), ""),
+         f"llegó al {v['r'][0]} en {v['r'][1][:4]}" if v.get("r") else ""]
+    return f"<small>{', '.join(y for y in x if y)}</small>"
+
+
 def enlaces_jugadores(f, id1, id2):
     """Ficha propia, Tennis Abstract y TenniStack de cada jugador."""
     e, out = html.escape, []
     for nombre, jid, pj in ((f["A"]["nombre"], id1, f["r"].get("player1") or {}), (f["B"]["nombre"], id2, f["r"].get("player2") or {})):
         fi = AN.ficha(jid) or {}
-        out.append(f"<div class='jl'>{ava(nombre, pj.get('country') or fi.get('pais'), jid, '', pj.get('rank') or fi.get('ranking'))}<b>{e(nombre)}</b><span><a href='jugadores.html#{e(jid)}'>Ficha</a>"
+        out.append(f"<div class='jl'>{ava(nombre, pj.get('country') or fi.get('pais'), jid, '', pj.get('rank') or fi.get('ranking'))}<div><b>{e(nombre)}</b>{carne(fi)}</div><span><a href='jugadores.html#{e(jid)}'>Ficha</a>"
                    + "".join(f"<a href='{e(u)}' target='_blank' rel='noopener'>{w}</a>" for w, u in NB.urls(jid, fi.get("sexo"), NB_J())) + "</span></div>")
     return "<div class='cj2 jls'>" + "".join(out) + "</div>"
 

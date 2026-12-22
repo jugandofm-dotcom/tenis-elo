@@ -72,6 +72,9 @@ jobs:
       - name: 3a2. Nombre completo y enlaces de los jugadores (una vez por semana)
         continue-on-error: true
         run: python scripts/nombres.py
+      - name: Inscripciones de los próximos torneos
+        continue-on-error: true
+        run: python scripts/inscritos.py
       - name: 3b. Fichas de jugadores
         run: python scripts/fichas.py
       - name: 4. Chuleta de hoy y mañana
