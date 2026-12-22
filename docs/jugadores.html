@@ -106,7 +106,7 @@ button.st{background:none;border:0;font-size:24px;color:var(--gris);cursor:point
 td a.res{color:var(--ink);text-decoration:none;font-weight:600}
 input,button,select{font-family:inherit}
 </style>
-<script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=1"></head>
+<script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=2"></head>
 <body>
 <header class="top">
  <h1>Jugadores</h1>
@@ -284,7 +284,7 @@ function duelo(A,B){
 
 /* ===== pintar ===== */
 // perfil de juego: lo dibuja perfil.js
-const pf=(p,ids,s)=>`<div class="pf" data-p="${p}" data-j="${ids}" data-s="${s||''}"></div>`;
+const pf=(p,ids,s)=>`<div class="pfj" data-p="${p}" data-j="${ids}" data-s="${s||''}"></div>`;
 const SX={dura:'hard',cubierta:'hard',tierra:'clay',hierba:'grass'};
 const perfilJuego=f=>`<div class="card"><h2>Cómo juega</h2>${pf('quien',f.id)}</div><details class="card plg"><summary>Su juego, rasgo a rasgo</summary>${pf('rasgos',f.id)}${pf('cien',f.id)}</details><div class="card">${pf('sup',f.id,SX[EST.sup])}</div>`;
 const perfilDos=(A,B)=>`<div class="card"><h2>Cómo juega cada uno</h2>${pf('quien',A.id+','+B.id)}</div><details class="card plg" open><summary>Saque contra resto</summary>${pf('choque',A.id+','+B.id)}</details><details class="card plg"><summary>Rasgo a rasgo</summary>${pf('rasgos',A.id+','+B.id)}</details>`;

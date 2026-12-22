@@ -21,7 +21,8 @@ input,select,textarea{color:var(--ink);background-color:var(--card)}
 input::placeholder,textarea::placeholder{color:var(--sub)}
 .tt,.seg{background:var(--pit)!important}.tt button.on,.seg button.on{background:var(--card)!important;color:var(--ink)!important;box-shadow:0 1px 2px rgba(0,0,0,.18)}
 :root[data-tema=osc] .tt button.on,:root[data-tema=osc] .seg button.on{background:#37506b!important}
-.rs{color:var(--on)!important}
+.rs.g,.rs.p,.up5 .g,.dot.g,.dot.p{color:var(--on)!important}
+.od.vn b,button.st:not(.on){color:var(--sub)}.hero button.st:not(.on){color:#fff}
 :focus-visible{outline:3px solid var(--court)!important;outline-offset:2px}
 header.cv{display:flex;align-items:center;gap:2px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px 4px!important}header.cv button{width:46px;height:46px;border:0;background:none;color:#fff;font:400 38px/1 var(--tx);padding:0 0 6px;cursor:pointer}
 .hc{max-width:736px;margin:0 auto}button:disabled{background:var(--pit)!important;color:var(--sub)!important;opacity:1}

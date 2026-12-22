@@ -2242,7 +2242,7 @@ def analisis_html(f, id1, id2, mk, rk1, rk2):
         import estilo as ES
         J, _ = ES.perfiles(hoy.isoformat())
         ja, jb = J.get(id1), J.get(id2)
-        hueco = lambda q: f"<div class='pf' data-p='{q}' data-j='{e(id1)},{e(id2)}' data-s='{sup}'></div>"
+        hueco = lambda q: f"<div class='pfj' data-p='{q}' data-j='{e(id1)},{e(id2)}' data-s='{sup}'></div>"
         if ja or jb:
             t_ = [f"{e(n)}: {x['tipo'][0].lower() + x['tipo'][1:]}" for n, x in ((A, ja), (B, jb)) if x]
             out["perf"] = ("; ".join(t_), hueco("quien"))
