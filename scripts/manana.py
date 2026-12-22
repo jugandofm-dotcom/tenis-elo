@@ -118,6 +118,8 @@ def mensaje(ahora, apuestas=None):
         ayer = {(ahora - timedelta(days=i)).astimezone(MADRID).date().isoformat() for i in (1, 2)}
         if out:
             out.insert(0, "Hoy no hay partidos en la lista.")
+        elif any(k > L.date().isoformat() for k in lee("datos/calendario.json", {})):
+            return None   # parón conocido
         elif any(r["fecha"] in ayer and not r["tour"].startswith("itf") for r in P.values()):
             out.append("Hoy no hay partidos en la lista. Si sabes que se juega, es que algo ha fallado: dímelo.")
         else:

@@ -2694,7 +2694,7 @@ def generar(filas):
     (RAIZ / "docs").mkdir(exist_ok=True)
     csvf = []
     bloques = {}
-    fichas, dia = {}, []
+    fichas, del_dia = {}, []
     for f in filas:
         c, A, B = f["c"], f["A"]["nombre"], f["B"]["nombre"]
         gA, gB = buscar(c, "Ganador", A), buscar(c, "Ganador", B)
@@ -3002,7 +3002,7 @@ def generar(filas):
                 f"<div class='pn' data-p='a' hidden>{pn_a}<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='j' hidden>{pn_j}<div class='acc'>{enlace}</div></div><div class='pn' data-p='h' hidden>{pn_h}</div><div class='pn' data-p='c' hidden>{pn_c}</div>"
                 f"</div>")
-            dia.append({"mid": pid[1:], "ini": f["r"].get("startTime") or "", "a": f["A"]["nombre"], "b": f["B"]["nombre"], "tor": torneo, "c": circ_dia(f["r"].get("tour")), "top": top})
+            del_dia.append({"mid": pid[1:], "ini": f["r"].get("startTime") or "", "a": f["A"]["nombre"], "b": f["B"]["nombre"], "tor": torneo, "c": circ_dia(f["r"].get("tour")), "top": top})
         partes.append("</section>")
     try:
         import info as IN
@@ -3061,7 +3061,7 @@ def generar(filas):
             x.unlink()
     for k, h in fichas.items():
         (carp / f"{k}.html").write_text(h, encoding="utf-8")
-    (RAIZ / "datos" / "dia.json").write_text(json.dumps({"hecho": hoy.isoformat(timespec="seconds"), "partidos": dia}, ensure_ascii=False), encoding="utf-8")
+    (RAIZ / "datos" / "dia.json").write_text(json.dumps({"hecho": hoy.isoformat(timespec="seconds"), "partidos": del_dia}, ensure_ascii=False), encoding="utf-8")
     (RAIZ / "docs" / "index.html").write_text(pagina.replace("__TITULO__", ""), encoding="utf-8")
     return len(filas)
 
