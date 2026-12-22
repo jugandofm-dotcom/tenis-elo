@@ -12,6 +12,19 @@ TEXTO = {"📉": "la cuota debería bajar", "💸": "está entrando dinero", "�
 PREFERIDA = "Winamax"   # la casa del usuario: si paga la mínima, manda sobre las demás aunque otra pague algo más
 
 
+CIRCUITO = {"atp": "ATP", "wta": "WTA", "challenger-men": "Challenger", "challenger-women": "WTA 125"}
+PISTA = {"hard": "dura", "clay": "tierra", "grass": "hierba", "carpet": "moqueta"}
+
+
+def torneo(r):
+    """'Brisbane (ATP, dura)' a partir de la fila de un partido de la fuente."""
+    if not r or not r.get("tournament"):
+        return None
+    d = [CIRCUITO.get(r.get("tour")), "cubierta" if r.get("indoor") else PISTA.get(r.get("surface"))]
+    d = ", ".join(x for x in d if x)
+    return r["tournament"] + (f" ({d})" if d else "")
+
+
 def vale(rank, superficie):
     """El dinero que entra (5+ pts) solo acierta con jugadores top 250 y fuera de hierba (2025-26, los cuatro semestres)."""
     try:
@@ -51,5 +64,5 @@ def combinar(lista):
         # si Winamax llega (o llegó alguna vez) el id cambia: el móvil vuelve a sonar una sola vez
         pw = "w" if llega or any(a.get("wv") for a in g) else ""
         out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {jug} a {pag} en {casa}",
-                    "texto": (extra + mn)[3:] + " · " + (" y ".join(TEXTO[x] for x in fam)).capitalize() + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
+                    "texto": (extra + mn)[3:] + " · " + (" y ".join(TEXTO[x] for x in fam)).capitalize() + (f" · {t}" if (t := next((a["tor"] for a in g if a.get("tor")), None)) else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos

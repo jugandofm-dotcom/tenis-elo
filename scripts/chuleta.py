@@ -17,6 +17,7 @@ import analisis as AN
 from combinar import combinar, vale
 import prevision as PV
 import nombres as NB
+import combinar as COMB
 import dobles as DB
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -972,6 +973,9 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
                 _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "pinnacle", "jugador": nom[lado], "lado": lado,
                                   "casa": casa, "cuota": o, "justa_pin": round(1 / ppin, 3), "apertura": ap[lado] if ap else "",
                                   "pts": round((o * ppin - 1) * 100, 1)})
+    for a in DINERO:
+        if a.get("mid") == mid and COMB.torneo(f["r"]):
+            a["tor"] = COMB.torneo(f["r"])
     for a in DINERO:   # lo que paga Winamax a ese jugador
         if a.get("mid") == mid and a.get("jug") in nom and casas.get("Winamax"):
             a["wmx"] = casas["Winamax"][nom.index(a["jug"])]
