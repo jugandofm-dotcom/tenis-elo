@@ -265,6 +265,12 @@ def main():
     except Exception as ex:
         prev = PV.leer()
         print("Vigía: aviso previsión:", ex)
+    toca = {}
+    if es_pin:
+        try:
+            toca = {x["mid"]: x for x in json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / "rastreo_toca.json").read_text(encoding="utf-8"))}
+        except (OSError, ValueError):
+            pass
     pins = {}
     try:
         import pinnfeed
@@ -292,7 +298,7 @@ def main():
             apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "prevision",
                     "jugador": (n1, n2)[lo], "lado": lo, "casa": casa, "cuota": o, "justa_pin": "", "apertura": "", "pts": round(falta, 1)})
             nuevos += 1
-        # 🏷️ una de tus casas paga más de lo que marca Pinnacle: 3% o más, o 1% si Pinnacle acaba de moverse 2+ pts hacia él
+        # una de tus casas paga más de lo que marca Pinnacle: 3% o más, o 1% si Pinnacle acaba de moverse 1,5+ pts hacia él
         pin = pins.get(mid)
         ppin = (1 / pin[0]) / (1 / pin[0] + 1 / pin[1]) if pin else None
         if ppin:
@@ -300,16 +306,22 @@ def main():
             for lk in (0, 1):
                 pl = ppin if lk == 0 else 1 - ppin
                 sube = (ppin - pa) * 100 * (1 if lk == 0 else -1) if pa else 0
+                if (tm := toca.get(mid)) and tm["lado"] == lk:   # lo que midió el rastreo entre miradas
+                    sube = max(sube, tm["pts"])
+                se_mueve = sube >= 1.5
                 casa, c = max(casas.items(), key=lambda kv: kv[1][lk])
-                o, aid = c[lk], f"k-{mid}-{lk}"
-                if aid not in ya and 1.3 <= o <= 4 and o * pl >= (1.01 if sube >= 2 else 1.03):
+                # 🔷 (q) Pinnacle se está moviendo hacia él · 🏷️ (k) solo paga más que Pinnacle, sin movimiento
+                o, aid = c[lk], f"{'q' if se_mueve else 'k'}-{mid}-{lk}"
+                if aid not in ya and 1.3 <= o <= 4 and o * pl >= (1.01 if se_mueve else 1.03):
                     h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
+                    pts = f"{sube:.1f}".replace(".", ",")
                     crudo.append({"id": aid, "inicio": ini, "min": int(100 / pl + 1) / 100, "mid": mid, "jug": (n1, n2)[lk],
                                   "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "casa": casa, "cuota": o, "val": True,
-                                  "titulo": f"🏷️ {casa} paga más que Pinnacle"})
+                                  "por": f"Pinnacle se ha movido {pts} pts hacia ahí" if se_mueve else "paga más que Pinnacle",
+                                  "titulo": f"🔷 Pinnacle se mueve hacia {(n1, n2)[lk]}" if se_mueve else f"🏷️ {casa} paga más que Pinnacle"})
                     ya.add(aid)
                     apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini,
-                            "tipo": "pin_mueve" if sube >= 2 else "pinnacle", "jugador": (n1, n2)[lk], "lado": lk, "casa": casa, "cuota": o,
+                            "tipo": "pin_mueve" if se_mueve else "pinnacle", "jugador": (n1, n2)[lk], "lado": lk, "casa": casa, "cuota": o,
                             "justa_pin": round(1 / pl, 3), "apertura": "", "pts": round((o * pl - 1) * 100, 1)})
                     nuevos += 1
         e = est.get(mid)

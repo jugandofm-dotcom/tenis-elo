@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from combinar import combinar
 
 RAIZ = Path(__file__).resolve().parent.parent
-DEL_VIGIA = ("v", "r", "x", "k")
+DEL_VIGIA = ("v", "r", "x", "k", "q")
 
 
 def remoto(ruta):

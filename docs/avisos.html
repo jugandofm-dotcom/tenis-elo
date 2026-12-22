@@ -6,7 +6,7 @@
 :root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--court:#1e4fa8;--ok:#138a5a;--ko:#c2412d;--num:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
 header{background:var(--ink);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13px;color:#a9b6c8}
-main{padding:14px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:22px 2px 8px}
+main{padding:14px 12px 24px}h3{font:700 17px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;margin:14px 2px 7px}h2{font:700 20px/1.1 var(--num);margin:22px 2px 8px}
 .av{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:4px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;color:inherit;text-decoration:none}
 .av .j{font-weight:700;font-size:17px;line-height:1.2}.av .p{color:var(--sub);font-size:13.5px}
 .av .c{text-align:right;font:700 28px/1 var(--num)}.av .c small{display:block;font:600 12.5px Barlow,sans-serif;color:var(--sub);margin-top:3px}
@@ -19,9 +19,9 @@ td small{display:block;color:var(--sub)}td.n{text-align:right;font:700 17px/1.2 
 </style></head><body><header><div><h1>Avisos</h1><p id="up">Cargando…</p></div></header><main id="m"></main>
 <script>
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),n2=x=>Number(x).toFixed(2).replace('.',',');
-const FAM={m:'📉 Debería bajar',t:'💸 Entra dinero',v:'💸 Entra dinero',d:'💸 Entra dinero',r:'🏷️ Se ha quedado atrás',p:'🏷️ Paga más que Pinnacle',k:'🏷️ Paga más que Pinnacle'};
+const FAM={q:'🔷 Pinnacle se mueve',m:'📉 Nuestro modelo',t:'💸 Entra dinero',v:'💸 Entra dinero',d:'💸 Entra dinero',r:'🏷️ Se ha quedado atrás',p:'🏷️ Paga más que Pinnacle',k:'🏷️ Paga más que Pinnacle'};
 const J=u=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
-async function pinta(){const [A,H,U,DU,WM]=await Promise.all([J('alertas.json'),J('datos/avisos_hist.json'),J('datos/vigia_ult.json'),J('datos/duracion.json'),J('datos/winamax.json')]);const m=document.getElementById('m'),ya=Date.now();
+async function pinta(){const [A,H,U,DU,WM,AV]=await Promise.all([J('alertas.json'),J('datos/avisos_hist.json'),J('datos/vigia_ult.json'),J('datos/duracion.json'),J('datos/winamax.json'),J('datos/avisos.json')]);const m=document.getElementById('m'),ya=Date.now();
  const hace=t=>{const k=Math.round((ya-Date.parse(t))/6e4);return k<60?`hace ${k} min`:k<1440?`hace ${Math.round(k/60)} h`:'el '+new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'long'})};
  document.getElementById('up').textContent=U&&U.t?`Última mirada a las cuotas: ${hace(U.t)}`:'El vigía aún no ha mirado ningún partido';
  const V=((A||{}).dinero||[]).filter(a=>Date.parse(a.inicio)>ya),cr=(A||{}).dinero_crudo||[],G={};
@@ -29,12 +29,16 @@ async function pinta(){const [A,H,U,DU,WM]=await Promise.all([J('alertas.json'),
  const L=Object.values(G).sort((a,b)=>Date.parse(a[0].inicio)-Date.parse(b[0].inicio)),O=V.filter(a=>!a.id.startsWith('c-'));let h='';
  h+=O.map(a=>`<div class="ojo"><b>${esc(a.titulo)}</b>${esc(a.texto)}</div>`).join('');
  h+='<h2>Ahora</h2>';
- h+=L.length?L.map(g=>{const mj=g.reduce((x,y)=>y.cuota>x.cuota?y:x),mp=g.filter(a=>a.id.startsWith('m-')&&a.min),mn=Math.max(...(mp.length?mp:g).map(a=>a.min||0)),w=(g.find(a=>a.wmx)||{}).wmx||(g.find(a=>a.casa==='Winamax')||{}).cuota,ok=w&&w>=mn,b=ok?{...mj,cuota:w,casa:'Winamax'}:mj;
+ // primero los que da Pinnacle, después los de nuestro modelo y luego el resto; el que tiene los dos va arriba del todo
+ const T=g=>{const k=g.map(a=>a.id[0]);return k.includes('q')?(k.includes('m')?0:1):k.includes('m')?2:3},TT=['🔷📉 Pinnacle y nuestro modelo','🔷 Pinnacle se está moviendo','📉 Nuestro modelo cree que bajará','🏷️ Otros: precio o dinero'];
+ h+=L.length?TT.map((t,k)=>[t,L.filter(g=>T(g)===k)]).filter(x=>x[1].length).map(([t,X])=>`<h3>${t}</h3>`+X.map(g=>{const mj=g.reduce((x,y)=>y.cuota>x.cuota?y:x),mp=g.filter(a=>a.id.startsWith('m-')&&a.min),mn=Math.max(...(mp.length?mp:g).map(a=>a.min||0)),w=(g.find(a=>a.wmx)||{}).wmx||(g.find(a=>a.casa==='Winamax')||{}).cuota,ok=w&&w>=mn,b=ok?{...mj,cuota:w,casa:'Winamax'}:mj;
   return `<a class="av" href="index.html#m${esc(b.mid)}">${ava(b.jug,'','','m')}<div><div class="j">${esc(b.jug)}</div><div class="p">${esc(b.partido||'')}</div>${(t=>t?`<div class="p">${esc(t)}</div>`:'')((g.find(a=>a.tor)||{}).tor)}</div><div class="c">${n2(b.cuota)}<small>${esc(b.casa)}</small></div>
-  <div class="ms">${mn>1?`<span class="min">Entra solo a ${n2(mn)} o más</span>`:''}${w&&(w>=mj.cuota||mj.casa==='Winamax')?`<span>Paga más: Winamax ${n2(w)} ${ok?'✅':'❌ no llega'}</span>`:`<span>Paga más: ${esc(mj.casa)} ${n2(mj.cuota)}</span><span>Winamax: ${w?`${n2(w)} ${ok?'✅':'❌ no llega'}`:'sin dato, míralo'}</span>`}${[...new Set(g.map(a=>FAM[a.id.split('-')[0]]).filter(Boolean))].map(t=>`<span>${t}</span>`).join('')}</div></a>`}).join('')
+  <div class="ms">${mn>1?`<span class="min">Entra solo a ${n2(mn)} o más</span>`:''}${w&&(w>=mj.cuota||mj.casa==='Winamax')?`<span>Paga más: Winamax ${n2(w)} ${ok?'✅':'❌ no llega'}</span>`:`<span>Paga más: ${esc(mj.casa)} ${n2(mj.cuota)}</span><span>Winamax: ${w?`${n2(w)} ${ok?'✅':'❌ no llega'}`:'sin dato, míralo'}</span>`}${[...new Set(g.map(a=>FAM[a.id.split('-')[0]]).filter(Boolean))].map(t=>`<span>${t}</span>`).join('')}</div></a>`}).join('')).join('')
   :'<div class="no"><b>Ahora no hay ningún aviso</b>Aparecen aquí en cuanto una de tus casas paga más de lo que vale la apuesta. Lo normal son unos pocos al día.</div>';
  if(H&&H.length){h+=`<h2>Ya jugados</h2><table><tr><th>Aviso</th><th class="n">Cuota</th><th class="n">Valor</th></tr>${H.map(x=>`<tr><td><b>${x.gana?'✅':'❌'} ${esc(x.jugador)}</b><small>${esc(x.fecha.slice(8,10))}/${esc(x.fecha.slice(5,7))} · ${esc(x.nombre)}</small></td><td class="n">${n2(x.cuota)}<small style="font:500 12.5px Barlow">${esc(x.casa)}</small></td><td class="n ${x.valor>=0?'pos':'neg'}">${(x.valor>=0?'+':'')+(x.valor*100).toFixed(1).replace('.',',')}%</td></tr>`).join('')}</table>
   <p class="nota">Valor: cuánto mejor era la cuota que el precio justo al cierre. En verde llegaste antes que el mercado, ganara o perdiera el jugador.</p>`}
+ {const R=(AV||[]).filter(x=>x.cerrados&&/^(🔷|📉|🏷️)/u.test(x.nombre)).sort((a,b)=>b.cerrados-a.cerrados);
+ if(R.length)h+=`<h2>¿Quién acierta más?</h2><table><tr><th>Aviso</th><th class="n">Bajó después</th><th class="n">Valor</th></tr>${R.map(x=>`<tr><td><b>${esc(x.nombre)}</b><small>${x.cerrados} terminado${x.cerrados>1?'s':''}</small></td><td class="n">${Math.round(x.pct_antes*100)}%</td><td class="n ${x.clv>=0?'pos':'neg'}">${(x.clv>=0?'+':'')+(x.clv*100).toFixed(1).replace('.',',')}%</td></tr>`).join('')}</table><p class="nota">Con menos de 100 avisos de un tipo, aún manda la suerte.</p>`}
  if(WM&&WM.n)h+=`<h2>Solo en Winamax</h2><div class="no"><b>${(WM.valor>=0?'+':'')+(WM.valor*100).toFixed(1).replace('.',',')}% de valor en ${WM.n} aviso${WM.n>1?'s':''}</b>Contando solo los avisos en los que Winamax llegó a la mínima. Con menos de 100 aún manda la suerte.</div>`;
  if(DU&&DU.length){const q=([a,b])=>b?`${Math.round(a/b*100)}%<small style="font:500 12.5px Barlow">${a} de ${b}</small>`:'–';
   h+=`<h2>¿Te da tiempo?</h2><table><tr><th>La cuota sigue a los…</th><th class="n">15 min</th><th class="n">1 h</th><th class="n">3 h</th></tr>${DU.map(o=>`<tr><td><b>${esc(o.casa)}</b><small>${o.n} aviso${o.n>1?'s':''}</small></td><td class="n">${q(o['15'])}</td><td class="n">${q(o['60'])}</td><td class="n">${q(o['180'])}</td></tr>`).join('')}</table>

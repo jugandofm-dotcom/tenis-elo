@@ -1,12 +1,14 @@
 """Avisos de mercado para el móvil. Se juntan por jugador y solo suenan si alguna de tus casas paga al menos lo que vale la
 apuesta ("val"). Tres motivos posibles:
+  🔷 Pinnacle se está moviendo hacia él y una de tus casas aún paga más (q)
   📉 bajada: el modelo prevé que la cuota baje (m)
   💸 dinero: ya está entrando dinero en él (t, v, d)
   🏷️ precio: una casa se ha quedado atrás o paga más que Pinnacle (r, p, k)
 Los que no tienen valor se siguen apuntando en papel, pero no molestan. El id cambia si se suma un motivo: la app vuelve a sonar."""
 
-FAMILIA = {"m": "📉", "t": "💸", "v": "💸", "d": "💸", "r": "🏷️", "p": "🏷️", "k": "🏷️"}
-TEXTO = {"📉": "la cuota debería bajar", "💸": "está entrando dinero", "🏷️": "esa casa paga de más"}
+FAMILIA = {"q": "🔷", "m": "📉", "t": "💸", "v": "💸", "d": "💸", "r": "🏷️", "p": "🏷️", "k": "🏷️"}
+ETIQUETA = {"🔷": "PINNACLE SE MUEVE", "📉": "MODELO", "🏷️": "PRECIO", "💸": "DINERO"}   # quién da el aviso; manda el primero
+TEXTO = {"🔷": "Pinnacle se está moviendo hacia ahí", "📉": "la cuota debería bajar", "💸": "está entrando dinero", "🏷️": "esa casa paga de más"}
 
 
 PREFERIDA = "Winamax"   # la casa del usuario: si paga la mínima, manda sobre las demás aunque otra pague algo más
@@ -63,6 +65,9 @@ def combinar(lista):
             extra = f" · Paga más: {mejor['casa']} {cu} · Winamax: " + (f"{nw} {'✅' if llega else '❌ no llega'}" if w else "sin dato, míralo")
         # si Winamax llega (o llegó alguna vez) el id cambia: el móvil vuelve a sonar una sola vez
         pw = "w" if llega or any(a.get("wv") for a in g) else ""
-        out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {jug} a {pag} en {casa}",
-                    "texto": (extra + mn)[3:] + " · " + (" y ".join(TEXTO[x] for x in fam)).capitalize() + (f" · {t}" if (t := next((a["tor"] for a in g if a.get("tor")), None)) else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
+        eti = "PINNACLE Y MODELO" if {"🔷", "📉"} <= set(fam) else next(v for k, v in ETIQUETA.items() if k in fam)
+        por = [next((a["por"] for a in g if a.get("por") and FAMILIA.get(a["id"].split("-")[0]) == x), TEXTO[x]) for x in fam]
+        por[0] = por[0][:1].upper() + por[0][1:]
+        out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {eti} · {jug} a {pag} en {casa}",
+                    "texto": (extra + mn)[3:] + " · " + " y ".join(por).replace("pinnacle", "Pinnacle") + (f" · {t}" if (t := next((a["tor"] for a in g if a.get("tor")), None)) else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos
