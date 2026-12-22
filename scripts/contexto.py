@@ -229,7 +229,7 @@ def categoria(torneo, tour):
 
 
 def puntos(cat, ronda, gano):
-    if not cat or not ronda or ronda.startswith("Q"):
+    if not cat or not ronda or ronda in ("Q1", "Q2", "Q3"):
         return 0
     t = TABLAS[cat]
     return t["W"] if (ronda == "Final" and gano) else t.get(ronda, 0)

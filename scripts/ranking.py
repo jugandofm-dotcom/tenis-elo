@@ -2,9 +2,9 @@
 
 Hombres (reglamento ATP 2026, cap. 9): Grand Slams + 8 Masters obligatorios + los 6 mejores del resto (18 en total), más las ATP Finals.
   Por cada Grand Slam o Masters que no jugó, cuenta uno más del resto. Hasta 3 Masters malos se pueden tapar con un ATP 500/250 mejor jugado después.
-Mujeres (WTA): Grand Slams + 6 WTA 1000 mixtos + 1 WTA 1000 solo femenino + los 7 mejores del resto (18), más las WTA Finals.
-Los puntos se suman el lunes siguiente al torneo (los ITF, un lunes después) y caducan a las 52 semanas.
-Lo que aquí se calcula sale de los resultados; no incluye sanciones con cero puntos ni las normas de compromiso de los de arriba."""
+Mujeres (reglamento WTA 2026, sec. VIII): Grand Slams + 6 WTA 1000 mixtos + 1 WTA 1000 solo femenino + los 7 mejores del resto (18), más las WTA Finals.
+Los puntos se suman el lunes siguiente al torneo (los ITF, un lunes después; los W50 o más, como los demás) y caducan a las 52 semanas.
+Quien entra directo en un Masters o Grand Slam y no lo juega carga con un cero. No sabemos las demás sanciones (retirarse de un 500, no cumplir los mínimos)."""
 import csv
 import glob
 import json
@@ -13,6 +13,7 @@ import unicodedata
 from collections import defaultdict
 from datetime import date, timedelta
 from functools import lru_cache
+from itertools import combinations
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -28,14 +29,15 @@ M = {"GS": (2000, 1300, 780, 430, 240, 130, 70, 10), "1000g": (1000, 650, 390, 2
      "500g": (500, 325, 195, 108, 60, 32, 1), "500": (500, 325, 195, 108, 60, 1), "250g": (250, 163, 98, 54, 30, 18, 1), "250": (250, 163, 98, 54, 30, 1),
      "125": (125, 81, 49, 27, 15, 1), "W100": (100, 65, 39, 21, 12, 1), "W75": (75, 49, 29, 16, 9, 1), "W60": (60, 39, 23, 13, 7, 1), "W50": (50, 33, 20, 11, 6, 1),
      "W35": (35, 23, 14, 8, 4, 1), "W15": (15, 10, 6, 3, 1, 0)}
-MQ = {"GS": (40, 30, 20), "1000g": (30, 20, 2), "1000": (30, 20, 2), "500g": (25, 13, 1), "500": (25, 13, 1), "250g": (18, 12, 1), "250": (18, 12, 1), "125": (6, 4, 1),
+MQ = {"GS": (40, 30, 20, 2), "1000g": (30, 20, 2), "1000": (30, 20, 2), "500g": (25, 13, 1), "500": (25, 13, 1), "250g": (18, 12, 1), "250": (18, 12, 1), "125": (6, 4, 1),
       "W100": (5, 3, 0), "W75": (3, 2, 0), "W60": (3, 2, 0), "W50": (2, 1, 0), "W35": (1, 0, 0), "W15": (0, 0, 0)}
+PREVIA = ("Q1", "Q2", "Q3")
 GS = ("australian open", "french open", "roland garros", "wimbledon", "us open")
 H1000 = {"indian wells", "miami", "madrid", "rome", "montreal", "toronto", "cincinnati", "shanghai", "paris"}   # obligatorios; Montecarlo va con el resto
 H500 = {"rotterdam", "dallas", "rio de janeiro", "acapulco", "dubai", "doha", "barcelona", "munich", "halle", "london", "hamburg", "washington", "beijing", "tokyo", "basel", "vienna"}
 W1000M = {"indian wells", "miami", "madrid", "rome", "montreal", "toronto", "cincinnati", "beijing"}
 W1000F = {"doha", "dubai", "wuhan"}
-W500 = {"adelaide", "brisbane", "abu dhabi", "linz", "charleston", "stuttgart", "strasbourg", "london", "berlin", "bad homburg", "washington", "monterrey", "guadalajara", "seoul", "singapore", "ningbo", "tokyo", "merida"}
+W500 = {"adelaide", "brisbane", "abu dhabi", "linz", "charleston", "stuttgart", "strasbourg", "london", "berlin", "bad homburg", "washington", "monterrey", "guadalajara", "singapore", "ningbo", "tokyo", "merida"}
 
 
 def llano(s):
@@ -67,6 +69,9 @@ def categoria(tour, torneo, ini):
     if "finals" in n or "cup" in n:
         return "NG" if "next gen" in n else "Finals" if "finals" in n and "cup" not in n else "UC" if "united" in n else None
     s = "h" if tour in ("atp", "challenger-men") else "m"
+    if tour == "wta" and c == "linz":   # Tick Tock lo tiene como 250 y es 500
+        return "500"
+    c = {"genova": "genoa", "st tropez": "saint tropez", "saint brieuc": "st  brieuc"}.get(c, c)
     for k in (0, -7, 7):
         for x in (n, c):
             v = _cat().get(f"{s}|{(lunes(ini) + timedelta(k)).isoformat()}|{x}")
@@ -114,6 +119,12 @@ def torneos():
     return out
 
 
+# en la base, los partidos de la edición de 2026 llevan el ranking de hoy; este es el de entonces
+UC26 = {"Fritz T.": 6, "Auger-Aliassime F.": 8, "Cobolli F.": 22, "De Minaur A.": 7, "Harris B.": 124, "Zverev A.": 3, "Bergs Z.": 43, "Rinderknech A.": 29, "Hurkacz H.": 75,
+        "Munar J.": 36, "Mensik J.": 19, "Tsitsipas S.": 34, "Mochizuki S.": 92, "Baez S.": 45, "Griekspoor T.": 25, "Wawrinka S.": 157, "Ruud C.": 12}
+UCM = {0: 1, 3: 150, 4: 325, 5: 500}   # WTA: por número de victorias (con una o dos, depende de si alguna fue en eliminatorias)
+
+
 def _uc(rank, fase="g"):
     try:
         n = int(rank)
@@ -133,7 +144,7 @@ def resultados():
         J = defaultdict(list)
         for r in L:
             for s, o in (("ganador", "perdedor"), ("perdedor", "ganador")):
-                J[r[s + "_id"]].append((r, s == "ganador", r[o + "_rank"]))
+                J[r[s + "_id"]].append((r, s == "ganador", UC26.get(r[o], r[o + "_rank"]) if c == "UC" and a.year == 2026 else r[o + "_rank"]))
         if c in ("NG", None):
             continue
         for j, P in J.items():
@@ -144,7 +155,11 @@ def resultados():
                 rd = P[-1][0]["ronda"]
             elif c == "UC":
                 fs = lambda r: (lambda k: "f" if k == 0 else "s" if k == 1 else "q" if k <= 4 else "g")((b - date.fromisoformat(r["fecha"])).days) if (b - a).days >= 8 else "g"
+                w = [fs(x[0]) for x in P if x[1]]
                 pts, rd = sum(_uc(x[2], fs(x[0])) for x in P if x[1]), ""
+                if muj:
+                    el = any(f != "g" for f in w)
+                    pts = (60 if el else 32) if len(w) == 1 else (108 if el else 90) if len(w) == 2 else UCM[min(len(w), 5)]
             else:
                 tab, tq = (M, MQ) if muj else (H, HQ)
                 k = c + ("g" if c in ("1000", "500", "250") and pr is not None and pr <= {"1000": 0, "500": 1, "250": 1}[c] else "")
@@ -160,19 +175,20 @@ def resultados():
                         pts = tab[k][0]
                     else:
                         i += u[1]   # ganó su último partido registrado: sigue vivo o se retiró después
-                        if not u[1] and len(main) == 1 and pr is not None and i > pr and i - pr <= 1:
-                            i -= 1   # exento en primera ronda y pierde: puntos de primera ronda
+                        if not u[1] and RONDAS.index(main[0][0]["ronda"]) == (pr or 0) + 1 and all(x[0]["estado"] == "walkover" for x in main[:-1]):
+                            i -= 1   # exento en primera ronda y pierde el primero que juega (aunque pasara otra sin jugar): puntos de una ronda menos
                         t = tab[k][1:]
                         d = len(RONDAS) - 1 - i
                         pts = t[d] if d < len(t) else 0
-                    if q and k in tq:
-                        pts += tq[k][0]
+                    if q and k in tq:   # en la WTA, la que viene de la previa y pierde su primer partido solo se lleva los de la previa
+                        pts = tq[k][0] + (0 if muj and not any(x[1] for x in main) else pts)
                 elif q:
                     n = max((x["ronda"] for x in L if x["ronda"] in ("Q1", "Q2", "Q3")), default="Q2")
                     if q[-1][1]:
                         pts = tq.get(k, (0, 0, 0))[0]
                     else:
-                        pts = tq.get(k, (0, 0, 0))[1 if q[-1][0]["ronda"] == n else 2]
+                        z = tq.get(k, (0, 0, 0))
+                        pts = z[1] if q[-1][0]["ronda"] == n else z[3] if len(z) > 3 and q[-1][0]["ronda"] == "Q1" else z[2]
                 elif not any(x["ronda"] for x in L):   # ITF sin rondas: se deduce por las victorias seguidas
                     w = sum(x[1] for x in P)
                     t = tab[k]
@@ -191,43 +207,75 @@ def resultados():
 
 def entra(x):
     """Lunes en que se suman los puntos."""
-    return lunes(x["fin"]) + timedelta(14 if x["tour"].startswith("itf") else 7)
+    return lunes(x["fin"]) + timedelta(14 if x["tour"].startswith("itf") and x["c"] not in ("W50", "W60", "W75", "W100") else 7)
 
 
-def cuenta(L, dia, arriba=False):
-    """(total, resultados que cuentan, los que se quedan fuera) en el ranking de ese lunes. arriba: top 30 de la ATP, a quien la United Cup le cuenta aparte."""
-    V = [x for x in L if entra(x) <= dia < entra(x) + timedelta(364)]
+@lru_cache(1)
+def _grandes():
+    """{sexo: [(nombre, categoría, día en que entra)]} de los Grand Slams y Masters obligatorios jugados."""
+    G = {False: [], True: []}
+    for c, tour, tor, a, b, _ in torneos():
+        k = re.sub(r" \d+$", "", llano(tor))
+        if tour in ("atp", "wta") and (c == "GS" or (c == "1000" and k in (H1000 if tour == "atp" else W1000M))):
+            G[tour == "wta"].append((k, c, lunes(b) + timedelta(7)))
+    return G
+
+
+def _tapa(mil, pool, libres, tope):
+    """Mejor suma tapando hasta `tope` Masters con un 500/250 mejor jugado después (reglamento ATP 9.03).
+    El que tapa deja su hueco libre entre los mejores del resto. Devuelve (Masters tapados, resto que cuenta)."""
+    pool = sorted(pool, key=lambda x: -x["pts"])
+    mejor = (sum(x["pts"] for x in mil) + sum(x["pts"] for x in pool[:libres]), (), pool[:libres])
+    malos = sorted(mil, key=lambda x: x["pts"])[:7]
+    for n in range(1, tope + 1):
+        for T in combinations(malos, n):
+            D = pool[:libres + n]
+            if len(D) < libres + n and len(D) < len(pool):
+                continue
+            usados = set()
+            for m in sorted(T, key=lambda x: x["ini"], reverse=True):   # primero el Masters más tardío, que tiene menos candidatos
+                q = [x for x in D if id(x) not in usados and x["c"] in ("500", "250") and x["ini"] > m["ini"] and x["pts"] > m["pts"]]
+                if not q:
+                    break
+                usados.add(id(min(q, key=lambda x: x["ini"])))
+            else:
+                s = sum(x["pts"] for x in mil) - sum(x["pts"] for x in T) + sum(x["pts"] for x in D)
+                if s > mejor[0]:
+                    mejor = (s, T, D)
+    return mejor[1], mejor[2]
+
+
+def cuenta(L, dia, puesto=None, todo=False):
+    """(total, resultados que cuentan, los que se quedan fuera) en el ranking de ese lunes.
+    puesto: su ranking si es del top 30 de la ATP; entraba directo en todo, así que un Masters o Grand Slam sin jugar le cuenta como cero.
+    La United Cup va con el resto: así salen los totales oficiales de noviembre de 2026 (9 de los 11 primeros, exactos). todo: sin mirar la caducidad (para la race)."""
+    V = [x for x in L if todo or entra(x) <= dia < entra(x) + timedelta(364)]
     if not V:
         return 0, [], []
     muj = V[0]["m"]
-    n = llano
     fijo, extra, resto = [], [], []
     for x in V:
-        c = re.sub(r" \d+$", "", n(x["t"]))
-        if x["c"] == "Finals" or (arriba and x["c"] == "UC"):
+        c = re.sub(r" \d+$", "", llano(x["t"]))
+        if x["c"] == "Finals":
             extra.append(x)
-        elif x["c"] == "GS" or (x["c"] == "1000" and not x["r"].startswith("Q") and (c in H1000 if not muj else c in W1000M)):
-            (fijo if not x["r"].startswith("Q") else resto).append(x)
+        elif x["r"] not in PREVIA and (x["c"] == "GS" or (x["c"] == "1000" and c in (W1000M if muj else H1000))):
+            fijo.append(x)
         else:
             resto.append(x)
+    gs, mil = [x for x in fijo if x["c"] == "GS"], sorted((x for x in fijo if x["c"] != "GS"), key=lambda x: -x["pts"])
     if muj:
-        gs = [x for x in fijo if x["c"] == "GS"]
-        mil = sorted((x for x in fijo if x["c"] != "GS"), key=lambda x: -x["pts"])
-        f = sorted((x for x in resto if x["c"] == "1000" and re.sub(r" \d+$", "", n(x["t"])) in W1000F), key=lambda x: -x["pts"])
-        fijo = gs + mil[:6] + f[:1]
-        usados = {id(x) for x in fijo}
-        resto = mil[6:] + [x for x in resto if id(x) not in usados]
-    libres = 18 - len(fijo)
-    resto.sort(key=lambda x: -x["pts"])
-    dentro, fuera = resto[:libres], resto[libres:]
-    for _ in range(3):   # un ATP 500 o 250 mejor, jugado después, tapa un Masters (en la WTA, desde 2027)
-        if muj and dia < date(2027, 1, 1):
-            break
-        mm = sorted((x for x in fijo if x["c"] == "1000"), key=lambda x: x["pts"])
-        ok = next(((a, b) for b in fuera if b["c"] in ("500", "250") for a in mm if b["pts"] > a["pts"] and b["ini"] > a["ini"]), None)
-        if not ok:
-            break
-        a, b = ok
-        fijo.remove(a); fuera.remove(b); dentro.append(b); fuera.append(a)
-    S = [x for x in fijo + dentro + extra]
-    return sum(x["pts"] for x in S), S, [x for x in fuera if x["pts"]]
+        f = sorted((x for x in resto if x["c"] == "1000" and x["r"] not in PREVIA and re.sub(r" \d+$", "", llano(x["t"])) in W1000F), key=lambda x: -x["pts"])[:1]
+        resto = mil[6:] + [x for x in resto if x not in f]
+        mil = mil[:6] + f
+        libres, tope = 18 - len(gs) - len(mil), 1 if dia >= date(2027, 1, 1) else 0   # 2027: un solo WTA 1000 se puede tapar
+    else:
+        libres, tope = 18 - len(fijo), 3
+        if puesto:
+            jug = {re.sub(r" \d+$", "", llano(x["t"])) for x in fijo}
+            d0 = min(entra(x) for x in V) if todo else dia - timedelta(364)
+            libres -= len({k for k, c, e in _grandes()[False] if d0 < e <= dia and k not in jug})
+    libres = max(libres, 0)
+    quita, dentro = _tapa(mil, resto, libres, tope)
+    q, d = {id(x) for x in quita}, {id(x) for x in dentro}
+    S = gs + [x for x in mil if id(x) not in q] + dentro + extra
+    return sum(x["pts"] for x in S), S, [x for x in list(quita) + [x for x in resto if id(x) not in d] if x["pts"]]

@@ -56,7 +56,14 @@ def tabla(hoy):
     d0 = RK.lunes(hoy)
     d1 = d0 + timedelta(7)
     ano = (hoy + timedelta(4)).year   # la temporada empieza con la semana de Año Nuevo
-    ini = RK.lunes(date(ano, 1, 1)) - timedelta(4)
+    ini = {"hombres": RK.lunes(date(ano, 1, 1)) - timedelta(4), "mujeres": RK.lunes(date(ano, 1, 1)) - timedelta(4)}
+    fin = {"hombres": date(ano + 1, 1, 1), "mujeres": date(ano + 1, 1, 1)}
+    for c, tour, _, a, _, _ in RK.torneos():   # en la WTA la race va de una semana antes de unas Finals a dos semanas antes de las siguientes
+        if c == "Finals" and tour == "wta":
+            if a.year == ano - 1:
+                ini["mujeres"] = a - timedelta(9)
+            elif a.year == ano:
+                fin["mujeres"] = a - timedelta(9)
     orden, T0 = totales(d0)
     out = {}
     for s in ("hombres", "mujeres"):
@@ -69,8 +76,8 @@ def tabla(hoy):
             base = -orden[s][min(o, len(orden[s])) - 1] if orden[s] else t0
             V.append((base + t1 - t0, -o, j, t0, t1))
             # la race de la WTA no cuenta WTA 125 ni ITF; ninguna de las dos cuenta las Finals del año anterior
-            Z = [x for x in L if x["fin"].year == ano and x["ini"] >= ini and x["c"] != "Finals" and not (s == "mujeres" and x["c"] not in ("GS", "1000", "500", "250", "UC"))]
-            C.append((RK.cuenta(Z, max((RK.entra(x) for x in Z), default=d1), arr(j))[0], -o, j))
+            Z = [x for x in L if ini[s] <= x["ini"] < fin[s] and x["c"] != "Finals" and not (s == "mujeres" and x["c"] not in ("GS", "1000", "500", "250", "UC"))]
+            C.append((RK.cuenta(Z, max((RK.entra(x) for x in Z), default=d1), arr(j), todo=True)[0], -o, j))
         V.sort(reverse=True); C.sort(reverse=True)
         race = {j: (i + 1, p) for i, (p, _, j) in enumerate(C) if p}
         for i, (_, o, j, t0, t1) in enumerate(V):
@@ -81,7 +88,7 @@ def tabla(hoy):
 
 def arr(j):
     o = oficiales().get(j)
-    return bool(o and o[1] == "hombres" and o[0] <= 30)
+    return o[0] if o and o[1] == "hombres" and o[0] <= 30 else None
 
 
 def txt(x):
@@ -155,7 +162,7 @@ def si_pasa(j, tour, torneo, ini, ronda, prev=()):
         o = RND[ronda] + g
         d = 7 - o
         pts = tab[0] if o == 8 else tab[1 + d] if 1 + d < len(tab) else 0
-        if any(p[5].startswith("Q") and p[10] for p in prev):   # viene de la previa: esos puntos también cuentan
+        if any(p[5] in RK.PREVIA and p[10] for p in prev):   # viene de la previa: esos puntos también cuentan
             pts += (RK.MQ if muj else RK.HQ).get(c, (0,))[0]
         x = {"c": c, "t": torneo, "tour": tour, "ini": RK.lunes(ini), "fin": fin, "pts": pts, "r": ronda, "g": g, "m": muj}
         n = RK.cuenta(base + [x], dia, arr(j))[0]

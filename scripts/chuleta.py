@@ -1385,7 +1385,7 @@ def contexto_html(f, id1, id2):
     for nombre, jid in ((f["A"]["nombre"], id1), (f["B"]["nombre"], id2)):
         for fe_, tor, tour, rd in CX.proximos_de(PROXIMOS, jid, f["torneo"])[:1]:
             nivel = {"atp": "ATP", "wta": "WTA", "challenger-men": "Challenger", "challenger-women": "WTA 125"}.get(tour, tour)
-            previa = " (previa)" if (rd or "").startswith("Q") or "qualif" in (rd or "").lower() else ""
+            previa = " (previa)" if rd in ("Q1", "Q2", "Q3") or "qualif" in (rd or "").lower() else ""
             sube = tour in ("atp", "wta") and f["r"].get("tour") in ("challenger-men", "challenger-women")
             notas.append(f"📅 {e(nombre)} ya está en el cuadro de {e(tor)} ({nivel}{previa}) el {fe_[8:10]}/{fe_[5:7]}"
                          + (": salta a un torneo de más nivel, puede tener la cabeza allí" if sube else ": ojo a su implicación aquí"))
