@@ -20,6 +20,7 @@ jobs:
     env:
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
       ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+      PINNFEED_KEY: ${{ secrets.PINNFEED_KEY }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
     steps:
@@ -31,6 +32,10 @@ jobs:
       - name: Prueba de Telegram (solo al lanzarlo a mano)
         if: github.event_name == 'workflow_dispatch'
         run: python scripts/telegram.py --prueba
+      - name: Prueba de PinnFeed (solo al lanzarlo a mano)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: python scripts/pinnfeed.py
       - name: Mirar cuotas
         run: |
           git config user.name "vigia"

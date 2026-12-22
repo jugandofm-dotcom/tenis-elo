@@ -190,8 +190,8 @@ def main():
         print("Vigía: aviso previsión:", ex)
     pins = {}
     try:
-        import pinnacle
-        pins = pinnacle.mirar({m: v for m, v in cerca.items() if any(x["matchId"] == m for x in datos)}, ahora)
+        import pinnfeed
+        pins = pinnfeed.pinnacle({m: v for m, v in cerca.items() if any(x["matchId"] == m for x in datos)}, ahora)
     except Exception as ex:
         print("Vigía: aviso Pinnacle:", ex)
     for x in datos:
