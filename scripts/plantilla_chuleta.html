@@ -359,7 +359,8 @@ __CUERPO__
 </div>
 <script src="comun.js?v=2"></script><script src="sync.js?v=3"></script><script src="notas.js?v=3"></script><script src="repaso.js?v=5"></script><script src="perfil.js?v=2"></script>
 <script>
-(function(){const VER='__VER__';if(/ejemplo/.test(location.pathname))return;
+const VERP='__VER__';
+(function(){const VER=VERP;if(/ejemplo/.test(location.pathname))return;
  fetch('datos/ver.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v>VER)location.replace(location.pathname+'?v='+d.v+location.hash)}).catch(()=>{})})();
 const q=document.getElementById('q'),cnt=document.getElementById('cnt');let dsel='',circ='Todos',mdia='Todos',fv=false,fe=false,fl=false,fp=false,fs=false;
 const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -374,11 +375,21 @@ function filtra(){const t=norm(q.value.trim());let n=0;
  document.getElementById('nada').style.display=n||!document.querySelector('details.pm')?'none':'block'}
 // ---- pantalla de partido: se abre encima de la lista y el botón de volver la cierra
 let abierto=null,propio=false;
+// cada partido se descarga al tocarlo (los que tienen aviso, por adelantado)
+const DIR=/ejemplo/.test(location.pathname)?'ej/':'m/';
+function carga(d){if(d._p)return d._p;
+ return d._p=fetch(DIR+d.id+'.html?v='+VERP).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(h=>{d.querySelectorAll('.car').forEach(x=>x.remove());d.querySelector('summary').insertAdjacentHTML('afterend',h);d._ok=1;pintaSeg();if(window.Notas)Notas.pinta();if(window.Perfil)Perfil.pinta(d);if(d.open)document.dispatchEvent(new Event('notas'))})
+ .catch(x=>{d._p=null;const c=d.querySelector('.car .vacio');if(c)c.innerHTML=x===404?'Este partido ya no está en la lista de hoy. <button type="button" class="bt" onclick="location.reload()">Actualizar la lista</button>':'No se ha podido cargar. Mira si tienes conexión. <button type="button" class="bt" onclick="reintenta()">Reintentar</button>'})}
+function espera(d){if(d._ok||d.querySelector('.car'))return;const n=[...d.querySelectorAll('summary .pl .nm')].map(x=>x.firstChild.textContent).join(' vs ');
+ d.insertAdjacentHTML('beforeend','<div class="det car"><div class="mb"><button type="button" class="atras" aria-label="Volver a la lista">‹</button><a></a></div><p class="vacio" role="status">Cargando el partido…</p></div>');d.querySelector('.car .mb a').textContent=n}
+function reintenta(){const d=abierto;if(!d)return;d.querySelector('.car .vacio').textContent='Cargando el partido…';prepara(d)}
+document.addEventListener('pointerdown',e=>{const s=e.target.closest('details.pm>summary');if(s)carga(s.parentElement)},{passive:true});
 function abre(id,tab,desdeHist){const d=document.getElementById(id);if(!d||!d.matches('details.pm'))return;if(abierto&&abierto!==d)abierto.open=false;
  abierto=d;d.open=true;d.scrollTop=0;document.body.classList.add('pa');if(!desdeHist){history.pushState({m:id},'','#'+id);propio=true}
- const nv=d.querySelector('nav.tb');if(nv){tab={f:'h',an:'j',m:'c'}[tab]||tab||'r';const b=nv.querySelector(`button[data-p="${tab}"]`);if(b)b.click()}
+ espera(d);const v=d.querySelector('.atras');if(v)v.focus({preventScroll:true});prepara(d,tab)}
+function prepara(d,tab){const ya=d._ok,ve=()=>{const nv=d.querySelector('nav.tb');if(!d._ok||!nv)return;tab={f:'h',an:'j',m:'c'}[tab]||tab||'r';const b=nv.querySelector(`button[data-p="${tab}"]`);if(b)b.click();
  if(!d._obs){d._obs=1;const h=d.querySelector('.hero');d.addEventListener('scroll',()=>d.classList.toggle('pasado',h&&d.scrollTop>h.offsetHeight-30),{passive:true})}
- const v=d.querySelector('.atras');if(v)v.focus({preventScroll:true})}
+ const v=d.querySelector('.atras');if(v&&!ya&&abierto===d)v.focus({preventScroll:true})};if(ya)ve();else carga(d).then(ve)}
 function cierra(){if(!abierto)return;const d=abierto;d.open=false;abierto=null;document.body.classList.remove('pa');d.querySelector('summary').focus({preventScroll:true})}
 function vuelve(){if(propio){history.back()}else{cierra();history.replaceState(null,'',location.pathname+location.search)}}
 function ir(id){abre(id)}
@@ -394,9 +405,9 @@ document.querySelectorAll('.chips button[data-c]').forEach(b=>{if(b.dataset.c===
  b.onclick=()=>{circ=b.dataset.c;document.querySelectorAll('.chips button[data-c]').forEach(x=>x.classList.toggle('on',x===b));filtra()}});
 document.querySelectorAll('.chips button[data-f]').forEach(b=>{b.onclick=()=>{if(b.dataset.f==='p')fp=!fp;else if(b.dataset.f==='l')fl=!fl;else if(b.dataset.f==='s')fs=!fs;b.classList.toggle('on');filtra()}});
 document.querySelectorAll('.md button').forEach(b=>{b.onclick=()=>{mdia=b.dataset.d;document.querySelectorAll('.md button').forEach(x=>x.classList.toggle('on',x===b));filtra()}});
-document.querySelectorAll('nav.tb').forEach(nv=>nv.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+document.addEventListener('click',ev=>{const b=ev.target.closest('nav.tb button');if(!b)return;const nv=b.parentElement;
  nv.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
- nv.parentElement.querySelectorAll(':scope>.pn').forEach(p=>p.hidden=p.dataset.p!==b.dataset.p);const D=nv.closest('details.pm'),h=D.querySelector('.hero'),y=h?h.offsetHeight:0;if(D.scrollTop>y)D.scrollTop=y}));
+ nv.parentElement.querySelectorAll(':scope>.pn').forEach(p=>p.hidden=p.dataset.p!==b.dataset.p);const D=nv.closest('details.pm'),h=D.querySelector('.hero'),y=h?h.offsetHeight:0;if(D.scrollTop>y)D.scrollTop=y});
 // los cuadros del resumen llevan a su tema, ya desplegado
 document.addEventListener('click',ev=>{const b=ev.target.closest('.tl2');if(!b)return;const [t,k]=b.dataset.ir.split('|'),D=b.closest('details.pm');D.querySelector(`nav.tb button[data-p="${t}"]`).click();const s=D.querySelector(`details.sx[data-k="${k}"]`);if(s){s.open=true;s.scrollIntoView({block:'start'});s.querySelector('summary').focus({preventScroll:true})}});
 const P=document.querySelectorAll('details.pm');
@@ -438,4 +449,5 @@ function pend(){const esc=Comun.esc,L=Comun.lee().filter(b=>!b.manual&&!b.combi&
 document.addEventListener('apuestas',pend);document.addEventListener('trasSync',pend);pend();
 if(!document.querySelector('details.pm')){document.querySelector('.bar').style.display='none';document.querySelector('.tools').style.display='none'}
 filtra();
+(window.requestIdleCallback||(f=>setTimeout(f,800)))(()=>[...P].filter(d=>d.dataset.s&&Date.parse(d.dataset.ini)>Date.now()).slice(0,8).forEach(carga));
 </script><script src="nav.js?v=4"></script></body></html>

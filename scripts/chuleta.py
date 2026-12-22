@@ -2684,12 +2684,17 @@ def cuota(x):
     return f"{x['cuota_minima']:.2f}".replace(".", ",") if x else "–"
 
 
+def circ_dia(t):
+    return {"atp": "ATP", "wta": "WTA", "challenger-men": "Challenger", "challenger-women": "WTA 125"}.get(t, t or "")
+
+
 def generar(filas):
     hoy = datetime.now(MADRID)
     (RAIZ / "datos" / "chuletas").mkdir(parents=True, exist_ok=True)
     (RAIZ / "docs").mkdir(exist_ok=True)
     csvf = []
     bloques = {}
+    fichas, dia = {}, []
     for f in filas:
         c, A, B = f["c"], f["A"]["nombre"], f["B"]["nombre"]
         gA, gB = buscar(c, "Ganador", A), buscar(c, "Ganador", B)
@@ -2986,15 +2991,18 @@ def generar(filas):
             hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
                 f"<details class='pm' id='{pid}' data-top='{e(top)}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-ids='{e(id1 or "")},{e(id2 or "")}' data-s='{e(sg["nombre"] + "|" + f"{sg['cuota']:.2f}".replace(".", ",") + "|" + sg["casa"] + "|" + " · ".join(re.sub(r"<[^>]+>", "", m) for m in sg["motivos"])) if sg else ""}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
-                f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}{f"<span class='pb'><i style='width:{pA * 100:.0f}%'></i></span>" if pA is not None else ""}</span>{marcas}"
-                f"</summary><div class='det'>"
+                f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}{f"<span class='pb'><i style='width:{pA * 100:.0f}%'></i></span>" if pA is not None else ""}</span>{marcas}</summary></details>")
+            # el contenido va en su propio archivo (docs/m/) y se carga al tocar el partido: así la lista abre enseguida
+            fichas[pid] = (
+                f"<div class='det'>"
                 f"<div class='mb'><button type='button' class='atras' aria-label='Volver a la lista'>‹</button><a href='torneo.html#{clave_torneo(torneo, f['r'].get('tour'))}'>{e(torneo)}<small>{e(f['hora'])}, {e(sup)}</small></a>"
                 f"<span class='mini' aria-hidden='true'><b>{e(f['A']['nombre'])}</b> {pct[0]}<i></i>{pct[1]} <b>{e(f['B']['nombre'])}</b></span></div>{cabp}"
                 f"<nav class='tb'>{''.join(f'<button data-p={chr(39)}{k}{chr(39)}{on}>{VI.ico(ic)}{n}</button>' for k, ic, n, on in TABS)}</nav>"
                 f"<div class='pn' data-p='r'>{precio_html(f, mk, sg)}{rps}{comparar}{accesos}{pistas_html(pis, ver)}{ntj}</div>"
                 f"<div class='pn' data-p='a' hidden>{pn_a}<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='j' hidden>{pn_j}<div class='acc'>{enlace}</div></div><div class='pn' data-p='h' hidden>{pn_h}</div><div class='pn' data-p='c' hidden>{pn_c}</div>"
-                f"</div></details>")
+                f"</div>")
+            dia.append({"mid": pid[1:], "ini": f["r"].get("startTime") or "", "a": f["A"]["nombre"], "b": f["B"]["nombre"], "tor": torneo, "c": circ_dia(f["r"].get("tour")), "top": top})
         partes.append("</section>")
     try:
         import info as IN
@@ -3046,6 +3054,14 @@ def generar(filas):
               .replace("__DIAS__", "".join(f"<button data-d='{d}'>{'Hoy' if d == f'{hoy:%d/%m}' else 'Mañana' if d == f'{hoy + timedelta(days=1):%d/%m}' else d}</button>" for d in dias_) if len(dias_) > 1 else "")
               .replace("__HERR__", herr).replace("__CHIPS__", chips).replace("__CUERPO__", cuerpo))
     (RAIZ / "docs" / "datos" / "ver.json").write_text(json.dumps({"v": f"{hoy:%Y%m%d%H%M%S}"}), encoding="utf-8")
+    carp = RAIZ / "docs" / "m"
+    carp.mkdir(exist_ok=True)
+    for x in carp.glob("*.html"):
+        if x.stem not in fichas:
+            x.unlink()
+    for k, h in fichas.items():
+        (carp / f"{k}.html").write_text(h, encoding="utf-8")
+    (RAIZ / "datos" / "dia.json").write_text(json.dumps({"hecho": hoy.isoformat(timespec="seconds"), "partidos": dia}, ensure_ascii=False), encoding="utf-8")
     (RAIZ / "docs" / "index.html").write_text(pagina.replace("__TITULO__", ""), encoding="utf-8")
     return len(filas)
 
