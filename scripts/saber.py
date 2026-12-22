@@ -96,6 +96,7 @@ def ronda_de(pa, pb, tour, torneo, ini):
     if not r:   # estreno de los dos: primera ronda del cuadro, si el cuadro ya ha empezado
         T = [RND[x["ronda"]] for x in RK.filas() if x["torneo"] == torneo and x["tour"] == tour and x["ronda"] in RND and 0 <= (ini - date.fromisoformat(x["fecha"])).days <= 14]
         r = min(T, default=0)
+        r = r if r <= 3 else 0
     return next((k for k, v in RND.items() if v == r), None) if r <= 7 else None
 
 
