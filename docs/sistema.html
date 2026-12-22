@@ -46,4 +46,4 @@ const tabla=(t,G)=>{const F=G.map(([n,L])=>[n,res(L)]).filter(x=>x[1].n).sort((a
  if(D&&D.length){const q=([a,b])=>b?`${Math.round(a/b*100)}%<small>${a} de ${b}</small>`:'–';h+=`<h2>¿Te da tiempo a cogerla?</h2><table><tr><th>La cuota sigue a los…</th><th class="n">15 min</th><th class="n">1 h</th><th class="n">3 h</th></tr>${D.map(o=>`<tr><td><b>${esc(o.casa)}</b><small>${o.n} aviso${o.n>1?'s':''}</small></td><td class="n">${q(o['15'])}</td><td class="n">${q(o['60'])}</td><td class="n">${q(o['180'])}</td></tr>`).join('')}</table>`}
  if(T.length)h+='<p class="nota"><a href="avisos.html#historial">Ver todos los avisos, uno por uno</a></p>';
  m.innerHTML=h})();
-</script><script src="nav.js?v=2"></script></body></html>
+</script><script src="nav.js?v=3"></script></body></html>

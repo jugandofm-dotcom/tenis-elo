@@ -311,4 +311,4 @@ function leeHash(){const m=location.hash.match(/add=([A-Za-z0-9_-]+)/);MODO_COMB
  if(m){try{P=deco(m[1]);P.gan=P.gan||{};P.s1=P.s1||{};P.s25=P.s25||{}}catch(e){P=null}}pintaForm()}
 window.addEventListener('hashchange',leeHash);leeHash();pintaBoleto();pinta();
 fetch('datos/cierres.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{CIERRES=j;pinta()}).catch(()=>{});
-</script><script src="nav.js?v=2"></script></body></html>
+</script><script src="nav.js?v=3"></script></body></html>

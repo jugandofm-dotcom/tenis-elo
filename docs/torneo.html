@@ -117,4 +117,4 @@ async function pinta(){const m=document.getElementById('m'),k=decodeURIComponent
  const ve=v=>{document.getElementById('v').innerHTML=V[v]();m.querySelectorAll('.tt button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));try{sessionStorage.setItem('tv'+k,v)}catch(e){}};
  m.querySelectorAll('.tt button').forEach(b=>b.onclick=()=>ve(b.dataset.v));let u;try{u=sessionStorage.getItem('tv'+k)}catch(e){}ve(V[u]?u:t.prox.length?'jugar':'res')}
 window.addEventListener('hashchange',pinta);pinta();
-</script><script src="nav.js?v=2"></script></body></html>
+</script><script src="nav.js?v=3"></script></body></html>

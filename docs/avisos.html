@@ -67,4 +67,4 @@ async function pinta(){const [A,U,TO]=await Promise.all([J('alertas.json'),J('da
   :`<div class="no"><b>Ahora no hay ningún aviso</b>${hay?'Aparecen aquí en cuanto una de tus casas paga más de lo que vale la apuesta. Lo normal son unos pocos al día, y algún día ninguno.':'Cuando vuelvan los partidos, saldrán aquí y te llegarán a Telegram.'}</div>`;
  m.innerHTML=h;if(vista==='historial'&&!HI)cargaH()}
 ve(['#historial','#mercado'].includes(location.hash)?location.hash.slice(1):'ahora');pinta().then(()=>{if(vista==='historial'&&HI)pintaH()});setInterval(()=>{pinta();if(vista==='mercado')pintaM()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pinta()});
-</script><script src="nav.js?v=2"></script></body></html>
+</script><script src="nav.js?v=3"></script></body></html>

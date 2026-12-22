@@ -37,4 +37,4 @@ function pinta(){const el=document.getElementById('r'),[A,B]=E.j;if(!A||!B){el.i
  <div class="c"><table><tr><th>${gl('justa','Cuotas justas')}</th><th>${esc(A[1])}</th><th>${esc(B[1])}</th></tr>${f('Gana el partido',p,1-p)}${f('Gana el primer set',s,1-s)}${f('Gana '+w,d,e)}</table></div>
  <p class="nota">Sale del ${gl('nivel')} de cada uno en esa pista. No tiene en cuenta la forma, las lesiones ni el cansancio: si el partido se juega de verdad, fíate más de las cuotas de su página.${A[15]||B[15]?' <b>Ojo: de uno de los dos hay pocos partidos.</b>':''}</p><p class="nota"><a href="jugadores.html#${esc(A[0])},${esc(B[0])}">Comparar sus fichas</a></p>`}
 fetch('jugadores/indice.json').then(r=>r.json()).then(d=>{L=d.jugadores}).catch(()=>{document.getElementById('r').innerHTML='<p class="nota">No se han podido cargar los jugadores. Comprueba la conexión y vuelve a entrar.</p>'});
-</script><script src="nav.js?v=2"></script></body></html>
+</script><script src="nav.js?v=3"></script></body></html>
