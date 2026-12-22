@@ -53,4 +53,17 @@ function jugar(x,hecho){const [vs,hora]=String(x.partido||'').split(' · '),N=vs
   try{localStorage.setItem(K,JSON.stringify([...lee(),b]))}catch(e){A.className='mn r';A.textContent='No se ha podido guardar en este dispositivo.';return}
   h.querySelector('div').innerHTML=`<h3>Guardada ✅</h3><p>${esc(x.jug)} a ${nf(o)} en ${esc(casa)}, ${String(s).replace('.',',')} unidad${s===1?'':'es'}. El resultado se pone solo al día siguiente.</p><div class="bs"><button type="button" onclick="location.href='apuestas.html'">Ver mis apuestas</button><button type="button" class="ok" data-x>Listo</button></div>`;
   document.dispatchEvent(new Event('apuestas'));if(hecho)hecho(b)}}
-window.Comun={hoja,cierra,gl,pais,jugar,jugada,lee,esc,nf}})();
+// «Ya había bajado»: el aviso llegó tarde. Se guarda la casa y la cuota que quedaba, para saber dónde da tiempo y dónde no
+const leeT=()=>{try{return JSON.parse(localStorage.getItem('llegadas')||'[]').filter(x=>!x.x)}catch(e){return []}},tardeDe=(mid,jug)=>leeT().find(x=>x.id===mid+'|'+jug);
+function guardaT(y){try{const L=JSON.parse(localStorage.getItem('llegadas')||'[]').filter(x=>x.id!==y.id);localStorage.setItem('llegadas',JSON.stringify([...L,y]));return true}catch(e){return false}}
+function tarde(x,hecho){const id=x.mid+'|'+x.jug,ya=tardeDe(x.mid,x.jug);let casa=ya?ya.casa:CASAS.includes(x.casa)?x.casa:'Winamax';
+ const h=hoja(`<h3>Ya había bajado</h3><p class="g">${esc(x.jug)}${x.min?`, mínimo ${nf(x.min)}`:''}</p><label>¿En qué casa miraste?</label><div class="cs">${CASAS.map(c=>`<button type="button" data-c="${c}" class="${c===casa?'on':''}">${c}</button>`).join('')}</div>
+  <div class="d2"><label>Cuota que viste (si te acuerdas)<input data-o inputmode="decimal" autocomplete="off" value="${ya&&ya.vista?nf(ya.vista):''}"></label></div><div data-av></div>
+  <div class="bs">${ya?'<button type="button" data-q>Quitar</button>':'<button type="button" data-x>Cancelar</button>'}<button type="button" class="ok" data-ok>Guardar</button></div>`);
+ const A=h.querySelector('[data-av]'),fin=y=>{if(!guardaT(y)){A.className='mn r';A.textContent='No se ha podido guardar en este dispositivo.';return}cierra();if(hecho)hecho(y.x?null:y)};
+ h.querySelector('.cs').onclick=e=>{const b=e.target.closest('button');if(!b)return;casa=b.dataset.c;h.querySelectorAll('.cs button').forEach(z=>z.classList.toggle('on',z===b))};
+ const q=h.querySelector('[data-q]');if(q)q.onclick=()=>fin({id,x:1,mod:Date.now()});
+ h.querySelector('[data-ok]').onclick=()=>{const v=h.querySelector('[data-o]').value.trim(),o=parseFloat(v.replace(',','.'));if(v&&!(o>1)){A.className='mn r';A.textContent='Escribe la cuota, por ejemplo 1,85, o déjala vacía.';return}
+  if(o&&x.min&&o>=x.min&&!A.dataset.visto){A.dataset.visto=1;A.className='mn v';A.textContent=`A ${nf(o)} todavía compensa: el mínimo es ${nf(x.min)}. Si ya no quieres entrar, pulsa Guardar otra vez.`;return}
+  fin({id,mid:x.mid,jug:x.jug,casa,vista:o||null,cuota:x.cuota||null,min:x.min||null,fam:x.fam||[],ini:x.ini||'',t:ya?ya.t:new Date().toISOString(),mod:Date.now()})}}
+window.Comun={tarde,tardeDe,leeT,hoja,cierra,gl,pais,jugar,jugada,lee,esc,nf}})();

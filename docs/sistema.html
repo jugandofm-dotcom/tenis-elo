@@ -17,7 +17,7 @@ ol,ul{margin:0;padding-left:20px}li{margin:7px 0}li:first-child{margin-top:0}li:
 <main><div id="m"></div>
 <h2>Las reglas</h2><div class="c"><ul>
 <li><b>2 € por apuesta, siempre igual.</b> Ni más después de perder ni más después de ganar.</li>
-<li><b>Máximo 5 al día</b> y una por partido.</li>
+<li><b>Una por partido</b>, y todas las que lleguen al mínimo: no hay tope al día.</li>
 <li><b>Solo quién gana el partido</b>, sin combinadas.</li>
 <li><b>Nunca por debajo de la mínima</b> del aviso.</li>
 <li><b>Parar y revisar</b> si pierdes 40 € (20 apuestas).</li>
@@ -26,7 +26,7 @@ ol,ul{margin:0;padding-left:20px}li{margin:7px 0}li:first-child{margin-top:0}li:
 <li>📉 <b>Modelo:</b> entre julio y diciembre de 2026 acertó hacia dónde iba la cuota 3 de cada 4 veces. Aún no está demostrado que dé dinero.</li>
 <li>📈 <b>Mercado:</b> cuando Pinnacle ya se ha movido, la cuota no suele seguir bajando. Solo sirve si tu casa aún paga la de antes.</li>
 <li>🔷 <b>Pinnacle:</b> en diciembre, Winamax tardaba unos 4 minutos en seguirla y bet365, unas 2 horas. Son pocos partidos.</li></ul></div></main>
-<script src="comun.js?v=2"></script>
+<script src="comun.js?v=3"></script>
 <script>
 const J=u=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null),{gl,esc}=Comun;
 const cog=x=>x.wmx&&x.wmx>=Math.max(x.min,.95*x.cuota)?[x.wmx,'Winamax']:[x.cuota,x.casa],sg=(x,d,u)=>(x>=0?'+':'−')+Math.abs(x).toFixed(d).replace('.',',')+u,cl=x=>x>=0?'pos':'neg';
@@ -43,6 +43,12 @@ const tabla=(t,G)=>{const F=G.map(([n,L])=>[n,res(L)]).filter(x=>x[1].n).sort((a
  h+=tabla('Por tipo de aviso',[['🔷 Pinnacle se mueve','🔷'],['📉 Modelo','📉'],['🏷️ Precio','🏷️'],['💸 Dinero','💸']].map(([n,f])=>[n,C.filter(x=>x.fam.includes(f))]));
  const Q={};for(const x of C)(Q[cog(x)[1]]=Q[cog(x)[1]]||[]).push(x);h+=tabla('Por casa',Object.entries(Q));
  if(D&&D.length){const q=([a,b])=>b?`${Math.round(a/b*100)}%<small>${a} de ${b}</small>`:'–';h+=`<h2>¿Te da tiempo a cogerla?</h2><table><tr><th>La cuota sigue a los…</th><th class="n">15 min</th><th class="n">1 h</th><th class="n">3 h</th></tr>${D.map(o=>`<tr><td><b>${esc(o.casa)}</b><small>${o.n} aviso${o.n>1?'s':''}</small></td><td class="n">${q(o['15'])}</td><td class="n">${q(o['60'])}</td><td class="n">${q(o['180'])}</td></tr>`).join('')}</table>`}
+ // lo que te ha pasado a ti: avisos en los que entraste y avisos en los que la cuota ya había bajado
+ const HK=Object.fromEntries(T.map(x=>[x.k,x])),B=Comun.lee().filter(b=>!b.combi&&(b.mot||[]).some(z=>/^a_/.test(z))),con=new Set(B.map(b=>b.mid)),X=Comun.leeT().filter(y=>!con.has(y.mid)),W={};
+ for(const b of B)(W[b.casa]=W[b.casa]||{s:0,n:0,t:[]}).s++;for(const y of X)(W[y.casa]=W[y.casa]||{s:0,n:0,t:[]}).n++;
+ for(const b of B){const a=HK[b.mid+'|'+String(b.lab).replace(/^Gana /,'')];if(a){const k=(Date.parse(b.creado)-Date.parse(a.v))/6e4;if(k>=0&&k<1440)W[b.casa].t.push(k)}}
+ const F=Object.entries(W).sort((a,b)=>b[1].s+b[1].n-a[1].s-a[1].n),nT=B.length+X.length,md=t=>{t.sort((a,b)=>a-b);const k=t[t.length>>1];return k<60?Math.round(k)+' min':(k/60).toFixed(1).replace('.',',')+' h'};
+ h+='<h2>¿Llegas tú a tiempo?</h2>'+(nT?`<table><tr><th></th><th class="n">Entraste</th><th class="n">Ya bajó</th><th class="n">Tardaste</th></tr>${F.map(([c,w])=>`<tr><td><b>${esc(c)}</b></td><td class="n">${w.s}</td><td class="n">${w.n}</td><td class="n">${w.t.length?md(w.t):'–'}</td></tr>`).join('')}</table><p class="nota">Has llegado a ${B.length} de ${nT}.${nT<30?' Con menos de 30 aún no dice mucho.':B.length/nT<.5?' Se te escapan más de la mitad: habría que avisarte antes o cambiar de casa.':''}</p>`:'<div class="c">En cada aviso, pulsa «He apostado» o «Ya había bajado». Aquí verás en qué casas te da tiempo a coger la cuota y en cuáles no.</div>');
  if(T.length)h+='<p class="nota"><a href="avisos.html#historial">Ver todos los avisos, uno por uno</a></p>';
  m.innerHTML=h})();
 </script><script src="nav.js?v=4"></script></body></html>

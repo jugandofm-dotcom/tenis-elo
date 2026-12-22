@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 0;border-top:1px sol
 </style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=3"></head><body><header><div><h1>Simular un partido</h1><p>Elige dos jugadores y mira cuál sería la cuota justa</p></div></header>
 <main><div class="c"><div class="bu"><label>Primer jugador<input data-l="0" placeholder="Escribe el apellido" autocomplete="off"></label></div><div class="bu"><label>Segundo jugador<input data-l="1" placeholder="Escribe el apellido" autocomplete="off"></label></div>
 <label style="margin:0">Pista</label><div class="cs" id="su"></div><label style="margin:12px 0 0">Partido</label><div class="cs" id="se"></div></div><div id="r"></div></main>
-<script src="comun.js?v=2"></script><script>
+<script src="comun.js?v=3"></script><script>
 const {gl,esc,nf}=Comun,norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 // índice: 0 id, 1 nombre, 3 sexo, 4 nivel, 5 ranking, 10 dura, 11 tierra, 12 hierba, 15 provisional
 const S=[['Dura',10],['Tierra',11],['Hierba',12]],E={j:[null,null],s:10,n:3};let L=[];

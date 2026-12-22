@@ -3,7 +3,7 @@
    Configuración en localStorage 'syncCfg' = {t: token con permiso solo para gists, g: id del gist}.
    El "código" para otro dispositivo es base64(token|gist). */
 (function(){
- const KEYS=['misApuestas','seguidos','unidadEur','notasJug','pronos'],API='https://api.github.com/gists',FILE='tenis.json';
+ const KEYS=['misApuestas','seguidos','unidadEur','notasJug','pronos','llegadas'],API='https://api.github.com/gists',FILE='tenis.json';
  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{_set.call(localStorage,k,v)}catch(e){}}};
  const _set=Storage.prototype.setItem;
  let cfg=null;try{cfg=JSON.parse(ls.get('syncCfg')||'null')}catch(e){}
@@ -29,12 +29,12 @@
    for(const k of ['seguidos','unidadEur']){const usaL=L.ts[k]>=(R.ts[k]||0)&&L[k]!=null;N[k]=usaL?L[k]:(R[k]??L[k]);N.ts[k]=Math.max(L.ts[k],R.ts[k]||0)}
    // notas de jugadores: se juntan las de los dos sitios; de cada una vale la última versión (también si se borró)
    // (de cada pronóstico vale el primero, para que no se pueda cambiar después de ver la cuota)
-   for(const k of ['notasJug','pronos']){const M={};for(const x of [...(R[k]||[]),...(L[k]||[])])if(!M[x.id]||(k==='pronos'?(x.mod||0)<(M[x.id].mod||0):(x.mod||0)>=(M[x.id].mod||0)))M[x.id]=x;
+   for(const k of ['notasJug','pronos','llegadas']){const M={};for(const x of [...(R[k]||[]),...(L[k]||[])])if(!M[x.id]||(k==='pronos'?(x.mod||0)<(M[x.id].mod||0):(x.mod||0)>=(M[x.id].mod||0)))M[x.id]=x;
     N[k]=Object.values(M).sort((a,b)=>a.id<b.id?-1:1);N.ts[k]=Math.max(L.ts[k]||0,R.ts[k]||0)}
    // guardar en este dispositivo (sin volver a disparar la sincronización)
    for(const k of KEYS)if(N[k]!=null){_set.call(localStorage,k,typeof N[k]==='string'?N[k]:JSON.stringify(N[k]));_set.call(localStorage,'syncTs_'+k,String(N.ts[k]||0))}
    _set.call(localStorage,'syncPrev',JSON.stringify(N.misApuestas.map(x=>x.id)));
-   const cambioR=JSON.stringify({a:N.misApuestas,s:N.seguidos,u:N.unidadEur,n:N.notasJug,p:N.pronos})!==JSON.stringify({a:R.misApuestas||[],s:R.seguidos,u:R.unidadEur,n:R.notasJug||[],p:R.pronos||[]});
+   const cambioR=JSON.stringify({a:N.misApuestas,s:N.seguidos,u:N.unidadEur,n:N.notasJug,p:N.pronos,l:N.llegadas||[]})!==JSON.stringify({a:R.misApuestas||[],s:R.seguidos,u:R.unidadEur,n:R.notasJug||[],p:R.pronos||[],l:R.llegadas||[]});
    if(cambioR){N.dispositivo=navigator.userAgent.slice(0,60);N.guardado=new Date().toISOString();
     const p=await fetch(API+'/'+cfg.g,{method:'PATCH',headers:hdr(),body:JSON.stringify({files:{[FILE]:{content:JSON.stringify(N)}}})});if(!p.ok)throw new Error('GitHub respondió '+p.status)}
    _set.call(localStorage,'syncUlt',new Date().toISOString());estado('Sincronizado '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}));
