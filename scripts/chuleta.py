@@ -1862,8 +1862,11 @@ def para_mirar(f, mk, sg, rA, rB, id1, id2):
     pv, g = PREVISION.get(f["r"].get("matchId")), mk.get("ganador")
     if pv and g and g[0] and g[1]:
         falta = (pv["p"] - PV.sin_margen(g[0], g[1])) * 100
-        if abs(falta) >= 2.5:
-            M.append((2, f"la cuota de {nom[0] if falta > 0 else nom[1]} debería bajar"))
+        lp = 0 if falta > 0 else 1
+        if abs(falta) >= 2.5 and op and r >= .955 and l != lp:
+            M.append((1, "pero espera: su cuota debería subir"))   # el valor está en el lado contrario al que irá el dinero
+        elif abs(falta) >= 2.5:
+            M.append((2, f"la cuota de {nom[lp]} debería bajar"))
     fav = 0 if q >= .6 else 1 if q <= .4 else None
     if fav is not None and fisico(f, (id1, id2)[fav], (rA, rB)[fav]):
         M.append((1, f"el favorito, {nom[fav]}, llega con dudas físicas"))
