@@ -4,21 +4,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--court:#1e4fa8;--ok:#138a5a;--ko:#c2412d;--num:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
-header{background:var(--ink);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13.5px;color:#a9b6c8}
-main{padding:12px 12px 24px}.c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
-label{display:block;font-size:13.5px;font-weight:600;color:var(--sub);margin-bottom:10px}input{width:100%;margin-top:4px;padding:12px;border:1px solid #c9d2dd;border-radius:11px;font:600 16px Barlow,sans-serif;color:var(--ink);background:#fff}
-.bu{position:relative}.li{position:absolute;left:0;right:0;top:100%;margin-top:-6px;z-index:5;background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 8px 24px rgba(18,32,51,.18);overflow:hidden}.li button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-top:1px solid #eef1f5;background:#fff;padding:12px;font:500 15.5px Barlow,sans-serif;color:var(--ink);text-align:left;cursor:pointer}.li button small{color:var(--sub);white-space:nowrap}.li button:hover,.li button:focus{background:#f3f6fb}
-.cs{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.cs button{border:1px solid #c9d2dd;background:#fff;color:var(--ink);border-radius:18px;padding:9px 14px;font:500 14.5px/1.2 Barlow,sans-serif;cursor:pointer}.cs button.on{background:var(--court);border-color:var(--court);color:#fff}
+header{background:var(--night);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13.5px;color:var(--gris)}
+main{padding:12px 12px 24px}.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+label{display:block;font-size:13.5px;font-weight:600;color:var(--sub);margin-bottom:10px}input{width:100%;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:11px;font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--card)}
+.bu{position:relative}.li{position:absolute;left:0;right:0;top:100%;margin-top:-6px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:11px;box-shadow:0 8px 24px rgba(18,32,51,.18);overflow:hidden}.li button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-top:1px solid var(--line2);background:var(--card);padding:12px;font:500 15.5px Barlow,sans-serif;color:var(--ink);text-align:left;cursor:pointer}.li button small{color:var(--sub);white-space:nowrap}.li button:hover,.li button:focus{background:var(--soft)}
+.cs{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.cs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:9px 14px;font:500 14.5px/1.2 Barlow,sans-serif;cursor:pointer}.cs button.on{background:var(--court);border-color:var(--court);color:var(--on)}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vs div:last-child{text-align:right}.vs span{display:block;font-weight:600;font-size:15.5px}.vs b{display:block;font:700 44px/1.05 var(--num)}.vs small{color:var(--sub);font-size:14px}
-.ba{height:10px;border-radius:5px;background:#b4bfce;overflow:hidden;margin:10px 0 4px}.ba i{display:block;height:100%;background:var(--court)}
-table{width:100%;border-collapse:collapse}td,th{padding:9px 0;border-top:1px solid #eef1f5;text-align:right}td:first-child,th:first-child{text-align:left}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td.q{font:700 19px/1.2 var(--num)}
+.ba{height:10px;border-radius:5px;background:var(--gris);overflow:hidden;margin:10px 0 4px}.ba i{display:block;height:100%;background:var(--court)}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 0;border-top:1px solid var(--line2);text-align:right}td:first-child,th:first-child{text-align:left}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td.q{font:700 19px/1.2 var(--num)}
 .nota{font-size:13.5px;color:var(--sub);margin:8px 4px}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--court);outline-offset:2px}a{color:var(--court)}
-</style></head><body><header><div><h1>Simular un partido</h1><p>Elige dos jugadores y mira cuál sería la cuota justa</p></div></header>
+</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=1"></head><body><header><div><h1>Simular un partido</h1><p>Elige dos jugadores y mira cuál sería la cuota justa</p></div></header>
 <main><div class="c"><div class="bu"><label>Primer jugador<input data-l="0" placeholder="Escribe el apellido" autocomplete="off"></label></div><div class="bu"><label>Segundo jugador<input data-l="1" placeholder="Escribe el apellido" autocomplete="off"></label></div>
 <label style="margin:0">Pista</label><div class="cs" id="su"></div><label style="margin:12px 0 0">Partido</label><div class="cs" id="se"></div></div><div id="r"></div></main>
-<script src="comun.js?v=1"></script><script>
+<script src="comun.js?v=2"></script><script>
 const {gl,esc,nf}=Comun,norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 // índice: 0 id, 1 nombre, 3 sexo, 4 nivel, 5 ranking, 10 dura, 11 tierra, 12 hierba, 15 provisional
 const S=[['Dura',10],['Tierra',11],['Hierba',12]],E={j:[null,null],s:10,n:3};let L=[];
@@ -37,4 +36,4 @@ function pinta(){const el=document.getElementById('r'),[A,B]=E.j;if(!A||!B){el.i
  <div class="c"><table><tr><th>${gl('justa','Cuotas justas')}</th><th>${esc(A[1])}</th><th>${esc(B[1])}</th></tr>${f('Gana el partido',p,1-p)}${f('Gana el primer set',s,1-s)}${f('Gana '+w,d,e)}</table></div>
  <p class="nota">Sale del ${gl('nivel')} de cada uno en esa pista. No tiene en cuenta la forma, las lesiones ni el cansancio: si el partido se juega de verdad, fíate más de las cuotas de su página.${A[15]||B[15]?' <b>Ojo: de uno de los dos hay pocos partidos.</b>':''}</p><p class="nota"><a href="jugadores.html#${esc(A[0])},${esc(B[0])}">Comparar sus fichas</a></p>`}
 fetch('jugadores/indice.json').then(r=>r.json()).then(d=>{L=d.jugadores}).catch(()=>{document.getElementById('r').innerHTML='<p class="nota">No se han podido cargar los jugadores. Comprueba la conexión y vuelve a entrar.</p>'});
-</script><script src="nav.js?v=3"></script></body></html>
+</script><script src="nav.js?v=4"></script></body></html>

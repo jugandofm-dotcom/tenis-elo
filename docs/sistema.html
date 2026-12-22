@@ -4,17 +4,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--court:#1e4fa8;--ok:#138a5a;--ko:#c2412d;--num:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
-header{background:var(--ink);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13.5px;color:#a9b6c8}
+header{background:var(--night);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13.5px;color:var(--gris)}
 main{padding:12px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:22px 2px 8px}
-.c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.c p{margin:0 0 8px}.c p:last-child{margin:0}.c b.g{display:block;font:700 23px/1.15 var(--num);margin-bottom:5px}
-.ba{height:12px;border-radius:6px;background:#dfe5ed;overflow:hidden;margin:12px 0 5px}.ba i{display:block;height:100%;background:var(--court);border-radius:6px}
-.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.k div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}.k span{display:block;font-size:13px;color:var(--sub);line-height:1.25}.k b{font:700 24px/1.2 var(--num)}
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}td,th{padding:10px;text-align:left;border-top:1px solid #eef1f5;vertical-align:top}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td small{display:block;color:var(--sub);font-size:13px}td.n,th.n{text-align:right;white-space:nowrap}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.c p{margin:0 0 8px}.c p:last-child{margin:0}.c b.g{display:block;font:700 23px/1.15 var(--num);margin-bottom:5px}
+.ba{height:12px;border-radius:6px;background:var(--pit);overflow:hidden;margin:12px 0 5px}.ba i{display:block;height:100%;background:var(--court);border-radius:6px}
+.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.k div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.k span{display:block;font-size:13px;color:var(--sub);line-height:1.25}.k b{font:700 24px/1.2 var(--num)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}td,th{padding:10px;text-align:left;border-top:1px solid var(--line2);vertical-align:top}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td small{display:block;color:var(--sub);font-size:13px}td.n,th.n{text-align:right;white-space:nowrap}
 .pos{color:var(--ok)}.neg{color:var(--ko)}.nota{font-size:13.5px;color:var(--sub);margin:8px 4px}
 ol,ul{margin:0;padding-left:20px}li{margin:7px 0}li:first-child{margin-top:0}li:last-child{margin-bottom:0}a{color:var(--court)}
-</style></head><body><header><div><h1>¿Funciona el sistema?</h1><p>Todos los avisos, como si apostaras 1 unidad en cada uno</p></div></header>
+</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=1"></head><body><header><div><h1>¿Funciona el sistema?</h1><p>Todos los avisos, como si apostaras 1 unidad en cada uno</p></div></header>
 <main><div id="m"></div>
 <h2>Las reglas</h2><div class="c"><ul>
 <li><b>2 € por apuesta, siempre igual.</b> Ni más después de perder ni más después de ganar.</li>
@@ -27,7 +26,7 @@ ol,ul{margin:0;padding-left:20px}li{margin:7px 0}li:first-child{margin-top:0}li:
 <li>📉 <b>Modelo:</b> entre julio y diciembre de 2026 acertó hacia dónde iba la cuota 3 de cada 4 veces. Aún no está demostrado que dé dinero.</li>
 <li>📈 <b>Mercado:</b> cuando Pinnacle ya se ha movido, la cuota no suele seguir bajando. Solo sirve si tu casa aún paga la de antes.</li>
 <li>🔷 <b>Pinnacle:</b> en diciembre, Winamax tardaba unos 4 minutos en seguirla y bet365, unas 2 horas. Son pocos partidos.</li></ul></div></main>
-<script src="comun.js?v=1"></script>
+<script src="comun.js?v=2"></script>
 <script>
 const J=u=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null),{gl,esc}=Comun;
 const cog=x=>x.wmx&&x.wmx>=Math.max(x.min,.95*x.cuota)?[x.wmx,'Winamax']:[x.cuota,x.casa],sg=(x,d,u)=>(x>=0?'+':'−')+Math.abs(x).toFixed(d).replace('.',',')+u,cl=x=>x>=0?'pos':'neg';
@@ -46,4 +45,4 @@ const tabla=(t,G)=>{const F=G.map(([n,L])=>[n,res(L)]).filter(x=>x[1].n).sort((a
  if(D&&D.length){const q=([a,b])=>b?`${Math.round(a/b*100)}%<small>${a} de ${b}</small>`:'–';h+=`<h2>¿Te da tiempo a cogerla?</h2><table><tr><th>La cuota sigue a los…</th><th class="n">15 min</th><th class="n">1 h</th><th class="n">3 h</th></tr>${D.map(o=>`<tr><td><b>${esc(o.casa)}</b><small>${o.n} aviso${o.n>1?'s':''}</small></td><td class="n">${q(o['15'])}</td><td class="n">${q(o['60'])}</td><td class="n">${q(o['180'])}</td></tr>`).join('')}</table>`}
  if(T.length)h+='<p class="nota"><a href="avisos.html#historial">Ver todos los avisos, uno por uno</a></p>';
  m.innerHTML=h})();
-</script><script src="nav.js?v=3"></script></body></html>
+</script><script src="nav.js?v=4"></script></body></html>

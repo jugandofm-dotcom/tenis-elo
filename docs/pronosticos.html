@@ -3,24 +3,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <script src="ava.js?v=2"></script><style>
-:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--court:#1e4fa8;--ok:#138a5a;--ko:#c2412d;--num:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
-header{background:var(--ink);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13.5px;color:#a9b6c8}
+header{background:var(--night);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13.5px;color:var(--gris)}
 main{padding:12px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:20px 2px 8px}
-.tt{display:grid;grid-template-columns:1fr 1fr;background:#dde3ea;border-radius:12px;padding:4px;gap:4px}.tt button{border:0;background:none;border-radius:9px;padding:11px;font:600 15px Barlow,sans-serif;color:var(--sub);cursor:pointer}.tt button.on{background:#fff;color:var(--ink)}
-.c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 10px}.c .cb{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--sub);margin-bottom:10px}
+.tt{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:12px;padding:4px;gap:4px}.tt button{border:0;background:none;border-radius:9px;padding:11px;font:600 15px Barlow,sans-serif;color:var(--sub);cursor:pointer}.tt button.on{background:var(--card);color:var(--ink)}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 10px}.c .cb{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--sub);margin-bottom:10px}
 .d{display:grid;grid-template-columns:1fr 1fr;gap:10px}.d>div{display:flex;align-items:center;gap:9px;min-width:0}.d>div:last-child{flex-direction:row-reverse;text-align:right}.d>div>span:not(.ava)>b{display:block;font-size:15.5px;line-height:1.2;overflow-wrap:anywhere}.d small{color:var(--sub);font-size:13px}
 .pp{display:flex;justify-content:space-between;font:700 30px/1 var(--num);margin:12px 0 2px}.pp span.no{color:#a9b3c0}
 input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--court);cursor:pointer}
-.bt{display:flex;gap:8px;margin-top:6px}.bt button,.bt a{flex:1;border-radius:10px;padding:12px 8px;font:600 15px/1.2 Barlow,sans-serif;text-align:center;text-decoration:none;cursor:pointer;border:1px solid var(--court);background:#fff;color:var(--court)}.bt button{background:var(--court);color:#fff}.bt button:disabled{background:#c9d2dd;border-color:#c9d2dd;cursor:default}
-.re{margin-top:10px;background:#eef1f5;border-radius:10px;padding:10px 12px;font-size:14.5px}.re b{font-weight:700}
-.mas{width:100%;border:1px solid var(--court);background:#fff;color:var(--court);border-radius:12px;padding:13px;font:600 15px Barlow,sans-serif;cursor:pointer}
-.no2{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--sub)}.no2 b{color:var(--ink);display:block;font-size:16.5px;margin-bottom:3px}
+.bt{display:flex;gap:8px;margin-top:6px}.bt button,.bt a{flex:1;border-radius:10px;padding:12px 8px;font:600 15px/1.2 Barlow,sans-serif;text-align:center;text-decoration:none;cursor:pointer;border:1px solid var(--court);background:var(--card);color:var(--court)}.bt button{background:var(--court);color:var(--on)}.bt button:disabled{background:var(--line);border-color:var(--line);cursor:default}
+.re{margin-top:10px;background:var(--line2);border-radius:10px;padding:10px 12px;font-size:14.5px}.re b{font-weight:700}
+.mas{width:100%;border:1px solid var(--court);background:var(--card);color:var(--court);border-radius:12px;padding:13px;font:600 15px Barlow,sans-serif;cursor:pointer}
+.no2{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--sub)}.no2 b{color:var(--ink);display:block;font-size:16.5px;margin-bottom:3px}
 .k{display:grid;grid-template-columns:1fr 1fr;gap:8px}.k .c{margin:0}.k span{display:block;font-size:13.5px;color:var(--sub);line-height:1.3}.k b{font:700 27px/1.15 var(--num)}
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}td,th{padding:9px 10px;text-align:left;border-top:1px solid #eef1f5;vertical-align:top}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td small{display:block;color:var(--sub);font-size:13px}td.n,th.n{text-align:right;white-space:nowrap}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}td,th{padding:9px 10px;text-align:left;border-top:1px solid var(--line2);vertical-align:top}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td small{display:block;color:var(--sub);font-size:13px}td.n,th.n{text-align:right;white-space:nowrap}
 .pos{color:var(--ok)}.neg{color:var(--ko)}.nota{font-size:13.5px;color:var(--sub);margin:8px 4px}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--court);outline-offset:2px}
-</style></head><body><header><div><h1>Tus pronósticos</h1><p id="up">Di qué probabilidad le das a cada uno. La cuota sale después de guardar.</p></div></header>
+</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=1"></head><body><header><div><h1>Tus pronósticos</h1><p id="up">Di qué probabilidad le das a cada uno. La cuota sale después de guardar.</p></div></header>
 <main><div class="tt" role="group" aria-label="Sección"><button data-v="hacer">Pronosticar</button><button data-v="ver">¿Aciertas?</button></div><div id="m"></div></main>
 <script src="sync.js?v=3"></script>
 <script>
@@ -72,4 +71,4 @@ function ve(v){vista=v;document.querySelectorAll('.tt button').forEach(b=>{b.cla
 document.querySelectorAll('.tt button').forEach(b=>b.onclick=()=>ve(b.dataset.v));
 document.addEventListener('trasSync',()=>{if(vista==='ver')ver()});
 carga().then(()=>ve('hacer'));
-</script><script src="nav.js?v=3"></script></body></html>
+</script><script src="nav.js?v=4"></script></body></html>
