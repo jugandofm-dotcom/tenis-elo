@@ -818,7 +818,7 @@ def mapa_html(puntos):
     botones = ("<div class='md'>" + "".join(f"<button data-d='{d}'{' class=on' if d == 'Todos' else ''}>{'Todos los días' if d == 'Todos' else d}</button>"
                                            for d in ["Todos"] + dias) + "</div>") if len(dias) > 1 else ""
     ley = ("<div class='ley'><b>Relleno = partidos esta semana:</b> " + "".join(f"<span><i style='background:{c}'></i>{t}</span>" for _, c, t in MUESTRA) + "</div>")
-    return (f"<details class='mapa' open><summary>🗺️ Mapa del día: mercado y forma (<span id='mapaN'>{len(puntos)}</span> jugadores)</summary>{botones}"
+    return (f"<details class='mapa' open><summary><span>🗺️ Mapa del día (<span id='mapaN'>{len(puntos)}</span> jugadores)</span></summary>{botones}"
             f"<p id='mapaVacio' class='vacio' hidden>No hay jugadores con cuotas de este circuito o de esta búsqueda para poner en el mapa.</p>"
             f"<div class='sc'>{''.join(g)}</div>{ley}<div class='nu'>Horizontal: cuántos puntos de probabilidad le ha dado (o quitado) el mercado desde la apertura. "
             f"Vertical: cómo está jugando esta semana frente a lo habitual en él. Arriba a la derecha: en forma y con el mercado a favor; abajo a la izquierda, lo contrario. "
@@ -1752,7 +1752,7 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
             if n and sc >= 0.9:
                 out.append(("🔥", f"<b>{e(nombre)}</b> está en gran momento esta semana", "forma_buena"))
             elif n and sc <= -0.9:
-                out.append(("📉", f"<b>{e(nombre)}</b> está en mal momento esta semana", "forma_mala"))
+                out.append(("🥶", f"<b>{e(nombre)}</b> está en mal momento esta semana", "forma_mala"))
     # mercado
     if mk.get("apertura") and mk.get("ganador"):
         d = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
@@ -1760,7 +1760,7 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
             out.append(("💸", f"El mercado se ha movido {abs(d):.0f} pts hacia <b>{e(A if d > 0 else B)}</b> desde la apertura", "mercado"))
     mc = mk.get("mov_casas")
     if mc and mc[2] >= 3 and max(mc[0], mc[1]) >= max(3, 0.7 * mc[2]):
-        out.append(("📉", f"{max(mc[0], mc[1])} de {mc[2]} casas han movido la cuota a la vez desde las {mc[3]}", "mercado"))
+        out.append(("💸", f"{max(mc[0], mc[1])} de {mc[2]} casas han movido la cuota a la vez desde las {mc[3]}", "mercado"))
     return out
 
 
@@ -1808,6 +1808,62 @@ def senal_partido(f, mk, rA=None, rB=None, extra_info=None):
     return {"lado": lado, "nombre": (f["A"]["nombre"], f["B"]["nombre"])[lado], "pmod": ph, "motivos": mot, "fuerza": 1, "casa": casa,
             "cuota": cuota, "minima": minima, "justa": 1 / p, "p": p, "ev": ph * cuota - 1, "extra": ph - p,
             "otras": sorted(((k, v[lado]) for k, v in casas.items()), key=lambda kv: -kv[1])}
+
+
+def sin_partidos():
+    """Pantalla de los días sin tenis: dice cuándo vuelve, si ya se sabe."""
+    fechas = sorted((x[0], x[1]) for v in PROXIMOS.values() for x in v if x and x[0])
+    if fechas:
+        d = date.fromisoformat(fechas[0][0])
+        mes = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")[d.month - 1]
+        t = f"El próximo es el {d.day} de {mes}, en {html.escape(fechas[0][1] or '')}."
+    else:
+        t = "Tampoco hay nada programado en los próximos 8 días: el circuito está parado."
+    return (f"<div class='rec'><h4>Hoy y mañana no hay partidos</h4><p>{t}</p><p>Mientras tanto puedes repasar <a href='apuestas.html'>tus apuestas</a> "
+            "o mirar <a href='jugadores.html'>las fichas de los jugadores</a>.</p></div>")
+
+
+def recorrido_html(f, mk):
+    """De dónde viene la cuota y adónde debería ir: cuota justa (sin margen) al abrir, ahora y al cierre previsto."""
+    g, ap = mk.get("ganador"), mk.get("apertura")
+    if not g or not g[0] or not g[1] or not ap or not all(ap):
+        return ""
+    e, nf = html.escape, lambda p: f"{1 / p:.2f}".replace(".", ",")
+    p0, p1 = PV.sin_margen(ap[0], ap[1]), PV.sin_margen(g[0], g[1])
+    pv = PREVISION.get(f["r"].get("matchId"))
+    p2 = pv["p"] if pv else None
+    A, B = f["A"]["nombre"], f["B"]["nombre"]
+    fila = lambda n, a, b, c: (f"<tr><td>{e(n)}</td><td>{nf(a)}</td><td>{nf(b)}</td>" + (f"<td class='fu{' ba' if c - b >= 0.015 else ''}'>{nf(c)}</td>" if c else "") + "</tr>")
+    d, q = (p1 - p0) * 100, ((p2 - p1) * 100 if p2 else 0)
+    hecho = "Apenas se ha movido desde que abrió." if abs(d) < 1.5 else f"El dinero ha ido hacia <b>{e(A if d > 0 else B)}</b>: {abs(d):.0f} pts desde que abrió."
+    falta = "" if not p2 else (" No se espera mucho más movimiento." if abs(q) < 1.5 else f" Debería {'ir' if abs(d) < 1.5 else 'seguir'} hacia <b>{e(A if q > 0 else B)}</b>, unos {abs(q):.0f} pts{'' if abs(d) < 1.5 else ' más'}."
+                               if d * q >= 0 or abs(d) < 1.5 else f" Se espera que se dé la vuelta hacia <b>{e(A if q > 0 else B)}</b>, unos {abs(q):.0f} pts.")
+    return (f"<div class='rec'><h4>Adónde va la cuota</h4><table><tr><th></th><th>Abrió</th><th>Ahora</th>{'<th>Cierre previsto</th>' if p2 else ''}</tr>"
+            + fila(A, p0, p1, p2) + fila(B, 1 - p0, 1 - p1, 1 - p2 if p2 else None) + f"</table><p>{hecho}{falta}</p>"
+            f"<div class='nu'>Cuotas justas, sin el margen de la casa. {'La previsión acierta la dirección 3 de cada 4 veces cuando espera 2 puntos o más; con menos, es orientativa.' if p2 else 'Sin previsión: faltan partidos de alguno de los dos.'}</div></div>")
+
+
+def casas_html(f, mk):
+    """Lo que paga cada casa y si es más o menos de lo justo (Pinnacle si la hay; si no, la media sin margen)."""
+    cs = {k: v for k, v in (mk.get("casas") or {}).items() if v and v[0] and v[1]}
+    g = mk.get("ganador")
+    if not cs or not g or not g[0] or not g[1]:
+        return ""
+    e, nf = html.escape, lambda x: f"{x:.2f}".replace(".", ",")
+    pin = mk.get("pinnacle")
+    hay = bool(pin and pin[0] and pin[1])
+    p = PV.sin_margen(pin[0], pin[1]) if hay else PV.sin_margen(g[0], g[1])
+    pc = lambda x: f"{x * 100:+.0f}%".replace("-", "−")
+    mias = sorted(((MIS_CASAS[k], v) for k, v in cs.items() if k in MIS_CASAS), key=lambda kv: -max(kv[1][0] * p, kv[1][1] * (1 - p)))
+    if not mias:
+        return ""
+    m0, m1 = max(v[0] for _, v in mias), max(v[1] for _, v in mias)
+    cel = lambda o, q, mejor: f"<td class='{'me' if mejor else ''}'><b>{nf(o)}</b><small>{pc(o * q - 1)}</small></td>"
+    fs = "".join(f"<tr><td>{e(k)}</td>{cel(v[0], p, v[0] == m0)}{cel(v[1], 1 - p, v[1] == m1)}</tr>" for k, v in mias)
+    if hay:
+        fs += f"<tr class='pin'><td>Pinnacle<small>referencia</small></td><td><b>{nf(pin[0])}</b></td><td><b>{nf(pin[1])}</b></td></tr>"
+    return (f"<div class='csa'><h4>Qué paga cada una de tus casas</h4><table><tr><th>Casa</th><th>{e(f['A']['nombre'])}</th><th>{e(f['B']['nombre'])}</th></tr>{fs}</table>"
+            f"<div class='nu'>El porcentaje es lo que ganas o pierdes de media frente al precio justo {'de Pinnacle' if hay else '(media de las casas, sin margen)'}. En verde, la que mejor paga.</div></div>")
 
 
 def senal_html(sg):
@@ -1868,7 +1924,7 @@ def analisis_html(f, id1, id2, mk, rk1, rk2):
     sexo = fa.get("sexo") or fb.get("sexo") or ("mujeres" if f["r"].get("tour") in ("wta", "challenger-women", "wta-125") else "hombres")
     nf = lambda x, d=2: f"{x:.{d}f}".replace(".", ",")
     chip = lambda n: (lambda t: f"<span class='fia {t[0]}'>{t[1]}</span>")(IN.fiabilidad(n))
-    tag_p = "<span class='evp2'>✅ probado</span>"
+    tag_p = "<span class='evp2'>ℹ️ ayuda, no basta</span>"
     tag_i = "<span class='evi2'>solo informativo</span>"
     out = []
     # --- proyección
@@ -2460,8 +2516,14 @@ def generar(filas):
                 pr = "" if pA is None else f"{(pA if lado == 0 else 1 - pA) * 100:.0f}%"
                 qj = mk.get("justa")
                 pj_ = (qj if lado == 0 else 1 - qj) if qj is not None else ((pA if lado == 0 else 1 - pA) if pA is not None else None)
+                sub, cls = ("justa" if qj is not None else "justa*"), ""
+                g_, a_ = mk.get("ganador"), mk.get("apertura")
+                if g_ and g_[0] and g_[1] and a_ and all(a_):
+                    mv = (PV.sin_margen(g_[0], g_[1]) - PV.sin_margen(a_[0], a_[1])) * 100 * (1 if lado == 0 else -1)
+                    if abs(mv) >= 2:
+                        sub, cls = (f"▼ {mv:.0f} pts", "dn") if mv > 0 else (f"▲ {-mv:.0f} pts", "up")
                 if pj_:
-                    od = f"<span class='od {'vj' if qj is not None else 'vn'}'><b>{nf(1 / pj_)}</b><i>{'justa' if qj is not None else 'justa*'}</i></span>"
+                    od = f"<span class='od {'vj' if qj is not None else 'vn'}'><b>{nf(1 / pj_)}</b><i class='{cls}'>{sub}</i></span>"
                 else:
                     od = "<span class='od vn'><b>–</b><i>sin datos</i></span>"
                 paisj = ((f["r"].get("player1") if lado == 0 else f["r"].get("player2")) or {}).get("country")
@@ -2529,11 +2591,11 @@ def generar(filas):
                 f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-ids='{e(id1 or "")},{e(id2 or "")}' data-s='{e(sg["nombre"] + "|" + f"{sg['cuota']:.2f}".replace(".", ",") + "|" + sg["casa"] + "|" + " · ".join(re.sub(r"<[^>]+>", "", m) for m in sg["motivos"])) if sg else ""}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
                 f"</summary><div class='det'>"
-                f"<nav class='tb'><button class='on' data-p='r'>Resumen</button><button data-p='a'>Cuotas</button><button data-p='an'>Análisis</button><button data-p='h'>Historial</button><button data-p='f'>Forma</button><button data-p='c'>Contexto</button><button data-p='j'>Jugadores</button><button data-p='m'>Más datos</button><button data-p='*' class='todo'>Todo</button></nav>"
-                f"<div class='pn' data-p='r'><h3 class='ptit'>Resumen</h3>{senal_html(sg)}{cabp}"
+                f"<nav class='tb'><button class='on' data-p='r'>Resumen</button><button data-p='a'>Cuotas</button><button data-p='an'>Análisis</button><button data-p='h'>Historial</button><button data-p='f'>Forma</button><button data-p='m'>Más</button></nav>"
+                f"<div class='pn' data-p='r'><h3 class='ptit'>Resumen</h3>{senal_html(sg)}{recorrido_html(f, mk)}{cabp}"
                 + pistas_html(pis)
                 + f"{ver}</div>"
-                f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la foto de las 14:17.</p>'}{pinnacle_html(f, mk)}{dire}"
+                f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{casas_html(f, mk)}{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la foto de las 14:17.</p>'}{pinnacle_html(f, mk)}{dire}"
                 f"<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='an' hidden><h3 class='ptit'>Análisis</h3>{anal or '<p class=vacio>No hay datos suficientes de estos jugadores.</p>'}</div>"
                 f"<div class='pn' data-p='h' hidden><h3 class='ptit'>Historial</h3>{hist}</div>"
@@ -2583,22 +2645,20 @@ def generar(filas):
     except Exception as ex:
         print("Aviso resumen papel:", ex)
         papel = ""
-    cuerpo = "".join(partes) or "<p class='vacio'>No hay partidos programados (o aún no se ha publicado el orden de juego).</p>"
+    cuerpo = "".join(partes) or sin_partidos()
     como = ("<details><summary>Cómo leer la chuleta</summary><div class='txt'>"
-            "<p><b>En cada partido</b> ves a los dos jugadores como en un marcador: su forma esta semana (🔥 gran momento, 👍 buena forma, "
-            "➖ en su nivel, 📉 mal momento), la probabilidad y la <b>mejor cuota de tus casas</b> con el nombre de la casa. "
-            "En verde, cuando esa cuota supera la mínima (un 2% sobre el precio justo del mercado). 🔔 = cumple una estrategia del cuaderno. 🚩 = alerta física.</p>"
-            "<p><b>Al abrirlo</b>, cuatro pestañas: <b>Apostar</b> (estrategias, todos los mercados con precio justo, cuota mínima y tus casas, y el botón para apuntar la apuesta), "
-            "<b>Forma</b> (movimiento de la cuota, forma, H2H y sus partidos de la semana), <b>Contexto</b> (lugar, tiempo, viaje y perfil de sets) y "
-            "<b>Más datos</b> (lectura, yield y nuestro modelo).</p>"
-            "<p><b>Regla sencilla:</b> si la cuota de tu casa está por debajo de la mínima, no la juegues. Si está por encima, decide con la forma, el movimiento y tu criterio. "
-            "La probabilidad parte del precio justo del mercado con un pequeño toque por forma: en el backtest de 2026 nuestros ajustes no mejoraron al mercado.</p>"
+            "<p><b>En la lista</b> ves la forma de cada jugador esta semana (🔥 gran momento, 👍 buena forma, ➖ en su nivel, 🥶 mal momento), su probabilidad y su "
+            "cuota justa. Debajo de la cuota, <b>▼</b> quiere decir que ha bajado desde que abrió (entra dinero en él) y <b>▲</b> que ha subido, en puntos de probabilidad. "
+            "🎯 = la cuota debería bajar y una de tus casas aún paga con valor. 👀 = pistas para mirar. 🚩 = alerta física.</p>"
+            "<p><b>Al abrir un partido</b>, el Resumen te enseña de dónde viene la cuota y adónde debería ir. En <b>Cuotas</b> está lo que paga cada casa y el botón para apuntar la apuesta.</p>"
+            "<p><b>Regla sencilla:</b> si te pagan menos que la cuota mínima, no entres.</p>"
             "</div></details>")
     herr = papel + mapa_html(puntos).replace("<details class='mapa' open>", "<details class='mapa'>") + como
     chips = "".join(f'<button data-c="{c}">{c}</button>' for c in ("Todos", "ATP", "Challenger", "WTA", "WTA 125"))
     plantilla = (RAIZ / "scripts" / "plantilla_chuleta.html").read_text(encoding="utf-8")
     pagina = (plantilla.replace("__ACT__", f"{hoy:%d/%m a las %H:%M}").replace("__VER__", f"{hoy:%Y%m%d%H%M%S}")
               .replace("__HERR__", herr).replace("__CHIPS__", chips).replace("__CUERPO__", cuerpo))
+    (RAIZ / "docs" / "datos" / "ver.json").write_text(json.dumps({"v": f"{hoy:%Y%m%d%H%M%S}"}), encoding="utf-8")
     (RAIZ / "docs" / "index.html").write_text(pagina.replace("__TITULO__", "").replace("__OPCIONES__", opciones(hoy, True)), encoding="utf-8")
     # Copia del día para poder volver a ella (chuleta-AAAA-MM-DD.html)
     (RAIZ / "docs" / f"chuleta-{hoy:%Y-%m-%d}.html").write_text(

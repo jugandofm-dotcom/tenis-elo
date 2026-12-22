@@ -19,7 +19,7 @@ def main():
             for r in csv.DictReader(fh):
                 res[r["match_id"]] = r
     tipos = {}
-    hechos = set()
+    hechos, hist = set(), []
     for a in csv.DictReader(open(ruta, newline="", encoding="utf-8")):
         if (a["match_id"], a["tipo"], a["lado"]) in hechos:  # el mismo aviso apuntado por el vigía y por la chuleta: cuenta el primero
             continue
@@ -46,6 +46,9 @@ def main():
         t["clv"] += c * (1 / cierre) / (1 / cierre + 1 / otro) - 1
         t["ben"] += (c - 1) if gana else -1
         t["ganados"] += gana
+        if a["tipo"] != "modelo" and a["visto"] >= "2026-12-22":  # los de antes eran de reglas ya cambiadas
+            hist.append({"fecha": r["fecha"], "jugador": a["jugador"], "nombre": NOMBRES[a["tipo"]], "casa": a["casa"], "cuota": c, "gana": bool(gana),
+                         "valor": round(c * (1 / cierre) / (1 / cierre + 1 / otro) - 1, 4)})
     for t in tipos.values():
         k = t["cerrados"] or 1
         t["pct_antes"] = round(t["antes"] / k, 3)
@@ -54,6 +57,7 @@ def main():
         t["ben"] = round(t["ben"], 2)
     (RAIZ / "docs" / "datos").mkdir(parents=True, exist_ok=True)
     (RAIZ / "docs" / "datos" / "avisos.json").write_text(json.dumps(list(tipos.values()), ensure_ascii=False), encoding="utf-8")
+    (RAIZ / "docs" / "datos" / "avisos_hist.json").write_text(json.dumps(sorted(hist, key=lambda x: x["fecha"], reverse=True)[:60], ensure_ascii=False), encoding="utf-8")
     print("Resumen de avisos:", {k: (v["cerrados"], v["clv"]) for k, v in tipos.items()})
 
 

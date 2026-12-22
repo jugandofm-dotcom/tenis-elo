@@ -86,11 +86,11 @@ const semana=f=>{const d=new Date(f.slice(0,10)+'T12:00');const l=new Date(d);l.
   <div class="card"><div class="kp">
    <div><span>Señales registradas</span><b>${S.length}</b><small>${n} ya jugadas</small></div>
    <div><span>Beneficio (1 u por señal)</span><b class="${ben>=0?'pos':'neg'}">${(ben>=0?'+':'')+nf(ben,2)} u</b><small>rentabilidad ${n?pc(ben/n):'–'}</small></div>
-   <div><span>Mejor precio que el cierre</span><b class="${clv>0?'pos':clv<0?'neg':''}">${pc(clv)}</b><small>${pos} de ${C.length} señales batieron al cierre</small></div>
+   <div><span>Mejor precio que el cierre</span><b class="${clv>0?'pos':clv<0?'neg':''}">${pc(clv)}</b><small>${pos} de ${C.length} ${C.length===1?'señal batió':'señales batieron'} al cierre</small></div>
    <div><span>Aciertos</span><b>${gan} de ${n}</b><small>esperados: modelo ${nf(esp,1)} · mercado ${nf(mer,1)}</small></div>
   </div>`;
  // veredicto honesto según tamaño de muestra
- const ver=n<50?`<b>Aún es muy pronto (${n} señales jugadas).</b> Con menos de 50, el resultado es casi todo suerte. Mira sobre todo el <b>precio frente al cierre</b>: si sale positivo de forma constante, vamos bien aunque el beneficio aún no acompañe.`
+ const ver=n<50?`<b>Aún es muy pronto (${n} ${n===1?'señal jugada':'señales jugadas'}).</b> Con menos de 50, el resultado es casi todo suerte. Mira sobre todo el <b>precio frente al cierre</b>: si sale positivo de forma constante, vamos bien aunque el beneficio aún no acompañe.`
   :n<300?`<b>Empieza a haber datos (${n} señales).</b> El precio frente al cierre ya es fiable; el beneficio todavía puede engañar. Hace falta llegar a unas 300 para fiarse del resultado.`
   :`<b>Ya hay muestra suficiente (${n} señales).</b> ${ben>0&&clv>0?'El sistema gana y bate al cierre: funciona.':clv>0?'Bate al cierre pero aún no gana: probablemente mala racha; vigílalo.':'No bate al cierre: el sistema no está funcionando, hay que revisarlo.'}`;
  h+=`<p class="vd" style="margin-top:12px">${ver}</p>
@@ -127,4 +127,4 @@ document.getElementById('avisos').innerHTML=`<div class="card"><h2>🔔 ¿Llegan
 (async()=>{let L;try{L=await (await fetch('datos/casas_lentas.json?'+Date.now())).json()}catch(e){return}
 const f=Object.entries(L).filter(([k,v])=>v.n>0).sort((a,b)=>b[1].tarde/b[1].n-a[1].tarde/a[1].n);if(!f.length)return;
 document.getElementById('lentas').innerHTML=`<div class="card"><h2>🐢 Casas que más tardan en mover la cuota</h2><p style="color:#5b6b80;font-size:14px">Cuando 3 o más de tus casas ya han movido la cuota de un jugador, qué parte de las veces esta casa aún no lo había hecho. Cuanto más arriba, más ocasiones de coger el precio antiguo.</p><table style="width:100%;border-collapse:collapse">${f.map(([k,v])=>`<tr><td style="padding:6px 0"><b>${k}</b></td><td style="width:55%"><div style="background:#e3e8ef;border-radius:6px;height:12px"><div style="width:${Math.round(100*v.tarde/v.n)}%;background:#1e4fa8;height:12px;border-radius:6px"></div></div></td><td style="text-align:right;padding-left:10px">${Math.round(100*v.tarde/v.n)}% <small style="color:#5b6b80">(${v.tarde} de ${v.n})</small></td></tr>`).join('')}</table></div>`})();
-</script></body></html>
+</script><script src="nav.js?v=1"></script></body></html>

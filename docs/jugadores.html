@@ -226,7 +226,7 @@ function formaNum(f){const ref=new Date().toISOString().slice(0,10),ps=f.partido
  let s=dif.length?Math.max(-2,Math.min(2,dif.reduce((a,b)=>a+b,0)/dif.length/.25)):0;
  if((f.mto||[]).some(x=>dias(x[0],ref)<=14))s-=.7;
  return {s:Math.max(-2,Math.min(2,s)),n:sem.length}}
-const etqForma=(s,n)=>!n?['⏸️','sin partidos esta semana','#888']:s>=.9?['🔥','en gran momento','#1e7b45']:s>=.35?['👍','en buena forma','#3f9d5d']:s>-.35?['➖','en su nivel','#b08a12']:['📉','en mal momento','#a8382a'];
+const etqForma=(s,n)=>!n?['⏸️','sin partidos esta semana','#888']:s>=.9?['🔥','en gran momento','#1e7b45']:s>=.35?['👍','en buena forma','#3f9d5d']:s>-.35?['➖','en su nivel','#b08a12']:['🥶','en mal momento','#a8382a'];
 const setsHTML=r=>esc(r||'').split(' ').map(x=>{const m=x.match(/^(\d+)-(\d+)/);return m?`<b class="${+m[1]>+m[2]?'W':'L'}">${x}</b>`:x}).join(' ');
 function lineaSemana(p){const rd=RONDA[p[P.ronda]]??p[P.ronda]??'';const c=p[18];
  return `${rd?'['+esc(rd)+'] ':''}${p[P.gana]?'Gana a':'Pierde con'} ${esc(p[P.rival])} ${setsHTML(p[P.res])}${p[P.estado]==='retirada'?' <span class="chip">ret.</span>':''}${c?' · a cuota '+n1(c,2):''}`}
@@ -339,8 +339,8 @@ function ficha(f,lado){
   <div class="kpis">
    <div class="kpi" style="background:#e5f4e4"><b>${f.val}</b><span>Valoración de mercado</span></div>
    ${['dura','tierra','hierba'].map((s,i)=>`<div class="kpi"><b>${es_[s]}</b><span>en ${s} · ${f.partidos_sup[i]} part.</span><div class="barra"><i style="width:${Math.max(5,(es_[s]-min)/(max-min)*100)}%"></i></div></div>`).join('')}
-   <div class="kpi"><b class="${t30>0?'pos':t30<0?'neg':''}">${t30==null?'–':(t30>0?'+':'')+t30}</b><span>últimos 30 días</span></div>
-   <div class="kpi"><b class="${t90>0?'pos':t90<0?'neg':''}">${t90==null?'–':(t90>0?'+':'')+t90}</b><span>últimos 90 días</span></div>
+   <div class="kpi"><b class="${t30>0?'pos':t30<0?'neg':''}">${t30==null?'–':(t30>0?'+':'')+t30}</b><span>cambio en 30 días</span></div>
+   <div class="kpi"><b class="${t90>0?'pos':t90<0?'neg':''}">${t90==null?'–':(t90>0?'+':'')+t90}</b><span>cambio en 90 días</span></div>
    <div class="kpi"><b style="color:#6b6a65">${f.elo}</b><span>Elo clásico (resultados)</span></div>
   </div></div>`;
  h+=vistazo(f);
@@ -474,5 +474,5 @@ function textoIA(A,B){
 }
 init();
 </script>
-</body>
+<script src="nav.js?v=1"></script></body>
 </html>

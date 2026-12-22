@@ -81,5 +81,5 @@ fetch('jugadores/indice.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{J=d
  $('sub').innerHTML=`Datos hasta el ${fmtF(d.actualizado)} · <a href="index.html">Chuleta</a> · <a href="jugadores.html">Fichas</a> · <a href="calculadora.html">Calculadora</a>`;pinta()})
  .catch(()=>{$('sub').textContent='No se pudo cargar el ranking.'});
 </script>
-</body>
+<script src="nav.js?v=1"></script></body>
 </html>
