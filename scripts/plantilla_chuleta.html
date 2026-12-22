@@ -343,7 +343,7 @@ details.sx>summary::after{content:"";width:9px;height:9px;flex:none;border:solid
 @media(prefers-reduced-motion:reduce){.mini,details.sx>summary::after{transition:none}}
 @media(max-width:350px){.acs{grid-template-columns:1fr 1fr}.hav>b{font-size:38px}}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom));z-index:80}
-</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=2"></head><body>__SPRITE__
+</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=3"></head><body>__SPRITE__
 <header class="app"><div class="in"><div><h1>Partidos__TITULO__</h1><span class="up">Actualizado el __ACT__</span></div>
 </div></header>
 <div class="wrap">
@@ -368,13 +368,16 @@ function filtra(){const t=norm(q.value.trim());let n=0;
  document.querySelectorAll('section.blq').forEach(s=>{let vis=0;const okc=(circ==='Todos'||s.dataset.circ===circ)&&(t||fs||dsel===''||s.dataset.dia===dsel);
   s.querySelectorAll('details.pm').forEach(r=>{const ok=okc&&(!t||norm(r.dataset.t).includes(t))&&(!fp||!!r.dataset.s)&&(!fs||r.classList.contains('seg'))&&(!fl||r.classList.contains('vivo')||r.classList.contains('fin'));
    r.style.display=ok?'':'none';if(ok){vis++;n++}});s.style.display=vis?'':'none'});
+ muestra();
  let nm=0;document.querySelectorAll('#mapa g.pt').forEach(g=>{const ok=(circ==='Todos'||g.dataset.circ===circ)&&(!t||norm(g.dataset.t).includes(t))&&(mdia==='Todos'||g.dataset.dia===mdia);g.style.display=ok?'':'none';if(ok)nm++});
  const mN=document.getElementById('mapaN'),mV=document.getElementById('mapaVacio');if(mN)mN.textContent=nm;if(mV){mV.hidden=nm>0;document.querySelector('.mapa .sc').style.display=nm?'':'none'}
  cnt.textContent=(t||circ!=='Todos'||fp||fl||fs)?n+(n===1?' partido con este filtro':' partidos con este filtro'):'';
  if(typeof construye==='function'&&typeof P!=='undefined')construye();
  document.getElementById('nada').style.display=n||!document.querySelector('details.pm')?'none':'block'}
 // ---- pantalla de partido: se abre encima de la lista y el botón de volver la cierra
-let abierto=null,propio=false;
+var abierto=null,propio=false;
+// el partido abierto se ve siempre, aunque sea de otro día o no pase el filtro de la lista
+function muestra(){if(abierto){abierto.style.display='';abierto.closest('section').style.display=''}}
 // cada partido se descarga al tocarlo (los que tienen aviso, por adelantado)
 const DIR=/ejemplo/.test(location.pathname)?'ej/':'m/';
 function carga(d){if(d._p)return d._p;
@@ -385,12 +388,12 @@ function espera(d){if(d._ok||d.querySelector('.car'))return;const n=[...d.queryS
 function reintenta(){const d=abierto;if(!d)return;d.querySelector('.car .vacio').textContent='Cargando el partido…';prepara(d)}
 document.addEventListener('pointerdown',e=>{const s=e.target.closest('details.pm>summary');if(s)carga(s.parentElement)},{passive:true});
 function abre(id,tab,desdeHist){const d=document.getElementById(id);if(!d||!d.matches('details.pm'))return;if(abierto&&abierto!==d)abierto.open=false;
- abierto=d;d.open=true;d.scrollTop=0;document.body.classList.add('pa');if(!desdeHist){history.pushState({m:id},'','#'+id);propio=true}
+ abierto=d;const dd=d.closest('section').dataset.dia;if(dsel&&dd!==dsel){const b=document.querySelector(`#seg button[data-d="${dd}"]`);if(b)b.click()}muestra();d.open=true;d.scrollTop=0;document.body.classList.add('pa');if(!desdeHist){history.pushState({m:id},'','#'+id);propio=true}
  espera(d);const v=d.querySelector('.atras');if(v)v.focus({preventScroll:true});prepara(d,tab)}
 function prepara(d,tab){const ya=d._ok,ve=()=>{const nv=d.querySelector('nav.tb');if(!d._ok||!nv)return;tab={f:'h',an:'j',m:'c'}[tab]||tab||'r';const b=nv.querySelector(`button[data-p="${tab}"]`);if(b)b.click();
  if(!d._obs){d._obs=1;const h=d.querySelector('.hero');d.addEventListener('scroll',()=>d.classList.toggle('pasado',h&&d.scrollTop>h.offsetHeight-30),{passive:true})}
  const v=d.querySelector('.atras');if(v&&!ya&&abierto===d)v.focus({preventScroll:true})};if(ya)ve();else carga(d).then(ve)}
-function cierra(){if(!abierto)return;const d=abierto;d.open=false;abierto=null;document.body.classList.remove('pa');d.querySelector('summary').focus({preventScroll:true})}
+function cierra(){if(!abierto)return;const d=abierto;d.open=false;abierto=null;document.body.classList.remove('pa');filtra();d.querySelector('summary').focus({preventScroll:true})}
 function vuelve(){if(propio){history.back()}else{cierra();history.replaceState(null,'',location.pathname+location.search)}}
 function ir(id){abre(id)}
 addEventListener('popstate',e=>{const m=(location.hash.match(/^#(m[A-Za-z0-9]+)$/)||[])[1];if(m&&document.getElementById(m)){propio=!!(e.state&&e.state.m);abre(m,null,true)}else{propio=false;cierra()}});

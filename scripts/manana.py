@@ -6,6 +6,7 @@ import base64
 import csv
 import json
 import os
+import re
 import sys
 import urllib.request
 from collections import Counter
@@ -77,6 +78,11 @@ def resuelta(b, P):
     return 1 if (b["a"] if b["k"] == "g0" else b["b"])[0] == r["ganador_id"] else -1
 
 
+def motivo(x):
+    """Solo la primera razón, sin cortar los nombres que acaban en punto («Smith T. N. está…»)."""
+    return re.split(r"\. (?=(?:El favorito|La favorita|Pero|Tienes|Se |Hay|Los|Las|Partido|Ha |Cara)\b)", x["top"].split("|", 1)[1])[0].rstrip(".")
+
+
 def mensaje(ahora, apuestas=None):
     """El texto, o None si hoy no hay nada que contar."""
     dia = lee("datos/dia.json", {"hecho": None, "partidos": []})
@@ -94,10 +100,10 @@ def mensaje(ahora, apuestas=None):
     av = [a for a in lee("docs/alertas.json", {}).get("dinero", []) if (a.get("d") or {}).get("min") and t(a["inicio"]) and ahora < t(a["inicio"]) <= fin]
     if av:
         out.append("🔔 Avisos abiertos\n" + "\n".join(f"• {a['d']['jug']}: mínimo {nf(a['d']['min'])}, empieza a las {hora(a['inicio'])}" for a in av[:6]) + ("\nMira la cuota antes de entrar: puede haber cambiado." if len(av) else ""))
-    top = sorted(((int(x["top"].split("|")[0]), x) for x in hoy if (x.get("top") or "0|").split("|")[0].isdigit()), key=lambda z: (-z[0], z[1]["ini"]))
+    top = sorted(((int((x.get("top") or "0|").split("|")[0]), x) for x in hoy if (x.get("top") or "0|").split("|")[0].isdigit()), key=lambda z: (-z[0], z[1]["ini"]))
     top = [x for n, x in top if n >= 2 and not any(x["mid"] == a["d"].get("mid") for a in av)][:3]
     if top:
-        out.append("👀 Para mirar primero\n" + "\n".join(f"• {hora(x['ini'])} {x['a']} vs {x['b']}. {x['top'].split('|', 1)[1].rstrip('.')}" for x in top))
+        out.append("👀 Para mirar primero\n" + "\n".join(f"• {hora(x['ini'])}: {x['a']} vs {x['b']}\n   {motivo(x)}" for x in top))
     if apuestas:
         B, u = apuestas
         pend = sorted((b for b in B if t(b.get("ini") or "") and ahora - timedelta(hours=3) < t(b["ini"]) and resuelta(b, P) is None), key=lambda b: b["ini"])
