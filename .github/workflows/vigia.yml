@@ -2,7 +2,7 @@ name: Vigía de cuotas
 
 on:
   schedule:
-    - cron: "7 * * * *"   # cada hora; con partidos a 3 h o menos, además cada 15 minutos (hasta 18 miradas extra al día)
+    - cron: "7 * * * *"   # cada hora; entre medias sigue a Pinnacle (rastreo.py) y mira tus casas cuando se mueve
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   vigia:
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 75
     env:
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
       ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
@@ -55,9 +55,12 @@ jobs:
               git rebase -q -X theirs origin/main || { git rebase --abort; sleep 5; }
             done
           }
+          fin=$(( $(date +%s) + 3420 ))   # 57 minutos: la siguiente pasada espera a que acabe esta
           mirar
-          for n in 1 2 3; do
-            grep -q "partidos mirados" /tmp/salida.txt || exit 0
-            sleep 840
-            mirar --extra
+          # entre medias se sigue a Pinnacle gratis y solo se miran tus casas cuando se mueve (o a ciegas, menos veces)
+          while :; do
+            python scripts/rastreo.py $fin | tee /tmp/rastreo.txt
+            if grep -q "^TOCA pin" /tmp/rastreo.txt; then mirar --pin
+            elif grep -q "^TOCA extra" /tmp/rastreo.txt; then mirar --extra
+            else break; fi
           done

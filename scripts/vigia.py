@@ -43,6 +43,53 @@ def gasto_mes():
         return 0
 
 
+def ritmo_ok(ahora):
+    """¿El gasto de Apify va por debajo de lo que toca a estas alturas del mes de facturación? (tope 4,2 $, con 0,15 $ de margen)"""
+    try:
+        with urllib.request.urlopen(f"https://api.apify.com/v2/users/me/limits?token={os.environ['APIFY_TOKEN']}", timeout=60) as r:
+            d = json.load(r)["data"]
+        t = lambda k: datetime.fromisoformat(d["monthlyUsageCycle"][k].replace("Z", "+00:00"))
+        parte = (ahora - t("startAt")) / (t("endAt") - t("startAt"))
+        return d["current"]["monthlyUsageUsd"] <= 4.2 * parte + .15
+    except Exception as ex:
+        print("Vigía: no pude comprobar el ritmo de gasto:", type(ex).__name__)
+        return False
+
+
+def pin_permitida(ahora):
+    """Miradas porque Pinnacle se ha movido: como mucho 40 al día y solo si el gasto del mes va a ritmo."""
+    dia = datetime.now(MADRID).strftime("%Y-%m-%d") + "p"
+    try:
+        u = json.loads(USO.read_text(encoding="utf-8"))
+    except Exception:
+        u = {}
+    if u.get(dia, 0) >= 40 or not ritmo_ok(ahora):
+        return False
+    USO.write_text(json.dumps({**{k: v for k, v in u.items() if k[:10] == dia[:10]}, dia: u.get(dia, 0) + 1}), encoding="utf-8")
+    return True
+
+
+def apunta_rastreo(datos, cerca):
+    """Qué pagaban tus casas justo después de moverse Pinnacle: datos/papel/rastreo.csv, para saber si llegamos a tiempo."""
+    try:
+        mv = json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / "rastreo_toca.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    ruta = RAIZ / "datos" / "papel" / "rastreo.csv"
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    por, nuevo = {x["matchId"]: x for x in datos}, not ruta.exists()
+    with open(ruta, "a", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        if nuevo:
+            w.writerow(["visto", "match_id", "inicio", "jugador", "lado", "pts_pinnacle", "minutos", "prob_pinnacle", "casa", "cuota", "valor"])
+        for m in mv:
+            _, casas = leer(por.get(m["mid"]) or {})
+            if casas and m["mid"] in cerca:
+                casa, c = max(casas.items(), key=lambda kv: kv[1][m["lado"]])
+                w.writerow([datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), m["mid"], cerca[m["mid"]][0], cerca[m["mid"]][1 + m["lado"]], m["lado"], m["pts"], m["min"],
+                            m["p"], casa, c[m["lado"]], round(c[m["lado"]] * m["p"] - 1, 4)])
+
+
 def extra_permitida(ahora):
     """Miradas extra cada 15 min: solo con algún partido que empiece en 3 h o menos y como mucho MAX_EXTRA al día."""
     dia = datetime.now(MADRID).strftime("%Y-%m-%d")
@@ -53,7 +100,7 @@ def extra_permitida(ahora):
     n = u.get(dia, 0)
     if n >= MAX_EXTRA or not proximos(ahora, 3):
         return False
-    USO.write_text(json.dumps({dia: n + 1}), encoding="utf-8")
+    USO.write_text(json.dumps({**{k: v for k, v in u.items() if k[:10] == dia}, dia: n + 1}), encoding="utf-8")
     return True
 
 
@@ -77,7 +124,7 @@ def proximos(ahora, horas=8):
     return out
 
 
-def descargar(dias, winamax=True):
+def descargar(dias, winamax=True, siempre=False):
     tk = os.environ["APIFY_TOKEN"]
     url = (f"https://api.apify.com/v2/acts/crawlplant~flashscore-tennis/run-sync-get-dataset-items"
            f"?token={tk}&format=json&clean=1&timeout=280&maxTotalChargeUsd=0.02")
@@ -91,7 +138,7 @@ def descargar(dias, winamax=True):
             x = json.load(r)
         datos += x if isinstance(x, list) else []
         # Winamax no está en la lista española: se añade la suya de la alemana (Winamax.de), cada 2 horas para ahorrar
-        if not winamax or datetime.now(MADRID).hour % 2:
+        if not winamax or (datetime.now(MADRID).hour % 2 and not siempre):
             continue
         try:
             ent_de = dict(ent, oddsCountry="DE")
@@ -144,13 +191,16 @@ def apunta(fila):
 
 def main():
     ahora = datetime.now(timezone.utc)
-    es_extra = "--extra" in sys.argv
+    es_extra, es_pin = "--extra" in sys.argv, "--pin" in sys.argv
+    if es_pin and not pin_permitida(ahora):
+        print("Vigía: Pinnacle se ha movido, pero el gasto del mes va justo; no se mira")
+        return
     if es_extra and not extra_permitida(ahora):
         print("Vigía: mirada extra no necesaria")
         return
     # cada 3 horas mira también todos los de mañana, para pillar las líneas recién abiertas
-    lejos = not es_extra and datetime.now(MADRID).hour % 3 == 0
-    cerca = proximos(ahora, 48 if lejos else 8)
+    lejos = not es_extra and not es_pin and datetime.now(MADRID).hour % 3 == 0
+    cerca = proximos(ahora, 48 if lejos else 16 if es_pin else 8)
     if not cerca:
         print("Vigía: no hay partidos en las próximas 8 horas; no se mira nada")
         return
@@ -160,7 +210,7 @@ def main():
     hoy = datetime.now(MADRID).date()
     dias = sorted({"today" if datetime.fromisoformat(i.replace("Z", "+00:00")).astimezone(MADRID).date() == hoy else "+1"
                    for i, *_ in cerca.values()})
-    datos = [x for x in descargar(dias, winamax=not es_extra) if x.get("matchId") in cerca]
+    datos = [x for x in descargar(dias, winamax=not es_extra, siempre=es_pin) if x.get("matchId") in cerca]
     try:
         est = json.loads(ESTADO.read_text(encoding="utf-8"))
     except Exception:
@@ -313,6 +363,13 @@ def main():
     for mid, pin in pins.items():
         if mid in est:
             est[mid]["pin"] = (1 / pin[0]) / (1 / pin[0] + 1 / pin[1])
+    try:
+        if es_pin:
+            apunta_rastreo(datos, cerca)
+        import duracion
+        duracion.actualizar(crudo, {x["matchId"]: leer(x)[1] for x in datos}, {m: (v[1], v[2]) for m, v in cerca.items()}, ahora)
+    except Exception as ex:
+        print("Vigía: aviso duración:", ex)
     # se olvidan los partidos ya empezados
     est = {k: v for k, v in est.items() if datetime.fromisoformat(v["ini"].replace("Z", "+00:00")) > ahora}
     ESTADO.write_text(json.dumps(est, separators=(",", ":")), encoding="utf-8")

@@ -21,7 +21,7 @@ td small{display:block;color:var(--sub)}td.n{text-align:right;font:700 17px/1.2 
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),n2=x=>Number(x).toFixed(2).replace('.',',');
 const FAM={m:'📉 Debería bajar',t:'💸 Entra dinero',v:'💸 Entra dinero',d:'💸 Entra dinero',r:'🏷️ Se ha quedado atrás',p:'🏷️ Paga más que Pinnacle',k:'🏷️ Paga más que Pinnacle'};
 const J=u=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
-async function pinta(){const [A,H,U]=await Promise.all([J('alertas.json'),J('datos/avisos_hist.json'),J('datos/vigia_ult.json')]);const m=document.getElementById('m'),ya=Date.now();
+async function pinta(){const [A,H,U,DU]=await Promise.all([J('alertas.json'),J('datos/avisos_hist.json'),J('datos/vigia_ult.json'),J('datos/duracion.json')]);const m=document.getElementById('m'),ya=Date.now();
  const hace=t=>{const k=Math.round((ya-Date.parse(t))/6e4);return k<60?`hace ${k} min`:k<1440?`hace ${Math.round(k/60)} h`:'el '+new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'long'})};
  document.getElementById('up').textContent=U&&U.t?`Última mirada a las cuotas: ${hace(U.t)}`:'El vigía aún no ha mirado ningún partido';
  const V=((A||{}).dinero||[]).filter(a=>Date.parse(a.inicio)>ya),cr=(A||{}).dinero_crudo||[],G={};
@@ -35,6 +35,9 @@ async function pinta(){const [A,H,U]=await Promise.all([J('alertas.json'),J('dat
   :'<div class="no"><b>Ahora no hay ningún aviso</b>Aparecen aquí en cuanto una de tus casas paga más de lo que vale la apuesta. Lo normal son unos pocos al día.</div>';
  if(H&&H.length){h+=`<h2>Ya jugados</h2><table><tr><th>Aviso</th><th class="n">Cuota</th><th class="n">Valor</th></tr>${H.map(x=>`<tr><td><b>${x.gana?'✅':'❌'} ${esc(x.jugador)}</b><small>${esc(x.fecha.slice(8,10))}/${esc(x.fecha.slice(5,7))} · ${esc(x.nombre)}</small></td><td class="n">${n2(x.cuota)}<small style="font:500 12.5px Barlow">${esc(x.casa)}</small></td><td class="n ${x.valor>=0?'pos':'neg'}">${(x.valor>=0?'+':'')+(x.valor*100).toFixed(1).replace('.',',')}%</td></tr>`).join('')}</table>
   <p class="nota">Valor: cuánto mejor era la cuota que el precio justo al cierre. En verde llegaste antes que el mercado, ganara o perdiera el jugador.</p>`}
+ if(DU&&DU.length){const q=([a,b])=>b?`${Math.round(a/b*100)}%<small style="font:500 12.5px Barlow">${a} de ${b}</small>`:'–';
+  h+=`<h2>¿Te da tiempo?</h2><table><tr><th>La cuota sigue a los…</th><th class="n">15 min</th><th class="n">1 h</th><th class="n">3 h</th></tr>${DU.map(o=>`<tr><td><b>${esc(o.casa)}</b><small>${o.n} aviso${o.n>1?'s':''}</small></td><td class="n">${q(o['15'])}</td><td class="n">${q(o['60'])}</td><td class="n">${q(o['180'])}</td></tr>`).join('')}</table>
+  <p class="nota">De cuántos avisos la casa seguía pagando la mínima pasado ese tiempo. Con menos de 20 avisos por casa, tómalo solo como una idea.</p>`}
  m.innerHTML=h}
 pinta();setInterval(pinta,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pinta()});
 </script><script src="nav.js?v=2"></script></body></html>
