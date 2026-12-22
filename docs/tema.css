@@ -26,3 +26,4 @@ input::placeholder,textarea::placeholder{color:var(--sub)}
 header.cv{display:flex;align-items:center;gap:2px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px 4px!important}header.cv button{width:46px;height:46px;border:0;background:none;color:#fff;font:400 38px/1 var(--tx);padding:0 0 6px;cursor:pointer}
 .hc{max-width:736px;margin:0 auto}button:disabled{background:var(--pit)!important;color:var(--sub)!important;opacity:1}
 .com{border-color:var(--line)!important}
+.pmi+.rec,#pend+*{margin-top:14px}#pend:empty{display:none}

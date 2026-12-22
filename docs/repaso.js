@@ -21,7 +21,7 @@ function pasos(D,l,q,ed,el){const o=1-l,n=D.n[l],P=[],mal=t=>P.push(['r',t,K]),o
  if(m<=-8&&D.sx)mal(`El dinero va en su contra (${Math.round(-m)} pts) y no sabemos por qué. Mira las noticias antes.`);
  else if(m<=-5)ojo(`El dinero va en su contra: ${Math.round(-m)} pts desde que abrió.`);
  else if(m>=5)ok(`El dinero va a su favor: ${Math.round(m)} pts desde que abrió.`);else ok('El dinero no va en su contra.');
- K='Físico';D.fi[l].length?ojo(esc(D.fi[l].join('; ').replace(/^./,c=>c.toUpperCase()))+'.'):ok('Sin alertas físicas.');
+ K='Físico';D.fi[l].length?ojo(esc(D.fi[l].join('; ').replace(/(\d)\.(\d)/g,'$1,$2').replace(/^./,c=>c.toUpperCase()))+'.'):ok('Sin alertas físicas.');
  const da=[...D.da[l].map(x=>`${D.n[l]}: ${x}`),...D.da[o].map(x=>`${D.n[o]}: ${x}`)];K='Datos';da.length?ojo(`Hay pocos datos. ${esc(da.join('; '))}.`):ok('Hay datos suficientes de los dos.');
  K='Tus notas';if(window.Notas)for(const [i,j] of [[l,1],[o,-1]])for(const x of Notas.de(D.j[i],Notas.DIAS).slice(0,2)){const s=x.s*j,t=`Tu nota de ${esc(D.n[i])} (${Notas.cuando(x.f)}): ${esc(Notas.txt(x))}.`;s<0?ojo(t):s>0?ok(t):P.push(['n',t,K])}
  const pr=mio(el);if(pr!=null&&q>1){const p=l?1-pr:pr;K='Pronóstico';P.push(['n',`Tu pronóstico: le dabas un ${Math.round(p*100)}%. ${q*p>=1?'A esa cuota también te saldría a favor a ti.':'Con ese porcentaje, a esa cuota no te compensaría.'}`,K])}
