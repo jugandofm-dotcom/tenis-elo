@@ -8,7 +8,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from combinar import WEB
+from combinar import WEB as SITIO
 
 RAIZ = Path(__file__).resolve().parent.parent
 WEB, COPIA = RAIZ / "docs" / "datos" / "mercado.json", RAIZ / "datos" / "pinn_hist.json"
@@ -88,7 +88,7 @@ def mirar(M, pins, cerca, ts, torneos, manda):
             M["dia"][1] += 1
             i = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
             manda(f"📈 MERCADO · va hacia {x['jug']}\n\nPinnacle: {nf(x['de'])} → {nf(x['a'])} en {x['min']} min\nSolo vale a {nf(x['justa'])} o más: míralo ya\n\n"
-                  + (f"{x['tor']}\n" if x["tor"] else "") + f"{x['vs']}\n{i:%d/%m %H:%M}\n\nVer el partido: {WEB}index.html#m{m}")
+                  + (f"{x['tor']}\n" if x["tor"] else "") + f"{x['vs']}\n{i:%d/%m %H:%M}\n\nVer el partido: {SITIO}index.html#m{m}")
         M["mov"].append(x)
         n += 1
     M["mov"] = [x for x in M["mov"] if ts - x["t"] < 86400][-150:]
