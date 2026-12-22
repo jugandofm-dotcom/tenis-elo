@@ -244,9 +244,11 @@ header.app{padding:12px 16px 10px}header.app h1{font-size:26px}
 .seg{display:flex;gap:4px;background:#dfe5ed;border-radius:11px;padding:3px;margin:0 0 8px}.seg:empty{display:none}
 .seg button{flex:1;font:600 15px Barlow,sans-serif;color:var(--sub);background:none;border:0;border-radius:9px;padding:7px 4px;cursor:pointer}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(18,32,51,.14)}
 .chips{padding-top:8px}
-.pre .wmx{margin:6px 0 0;font-weight:600}.pmi{margin:14px 0 0}.pmi[hidden],.ppr[hidden]{display:none}.pmi h2{margin:0 2px 6px;font:700 19px var(--num)}#pmil{background:#fff;border:1px solid var(--line,#dde3ea);border-radius:14px;overflow:hidden}
-#pmil a{display:grid;grid-template-columns:48px 1fr;gap:2px 8px;padding:11px 14px;color:inherit;text-decoration:none}#pmil a+a{border-top:1px solid #eef1f5}#pmil i{grid-row:1/3;font:600 16px/1.4 var(--num);color:#5b6778;font-style:normal}#pmil b{font-size:15.5px;line-height:1.3}#pmil span{font-size:14px;line-height:1.35;color:#45546a}
-.ppr{display:block;margin:12px 0 0;background:#fff;border:1px solid #1e4fa8;border-radius:14px;padding:11px 14px;color:#1e4fa8;text-decoration:none}.ppr b{display:block;font-size:16px}.ppr span{font-size:13.5px;color:#45546a}
+.vac p{margin:0 0 6px}.vac p:last-child{margin:0}.vac a{color:var(--court);font-weight:600}.fin2 a{display:block;padding:9px 0;border-top:1px solid #eef1f5;color:var(--ink);font-weight:400;text-decoration:none}.fin2 a:first-child{border-top:0;padding-top:0}.fin2 small{display:block;color:var(--sub);font-size:13.5px}
+.pre .wmx{margin:6px 0 0;font-weight:600}.pmi{margin:14px 0 0}.pmi[hidden],.ppr[hidden]{display:none}.pmi h2{margin:0 2px 6px;font:700 19px var(--num)}#pmil,.pnd{background:#fff;border:1px solid var(--line,#dde3ea);border-radius:14px;overflow:hidden}
+#pmil a,.pnd a{display:grid;grid-template-columns:48px 1fr;gap:2px 8px;padding:11px 14px;color:inherit;text-decoration:none}#pmil a+a,.pnd a+a{border-top:1px solid #eef1f5}#pmil i{grid-row:1/3;font:600 16px/1.4 var(--num);color:#5b6778;font-style:normal}#pmil b,.pnd b{font-size:15.5px;line-height:1.3}#pmil span,.pnd span{font-size:14px;line-height:1.35;color:#45546a}
+
+.pnd a{grid-template-columns:1fr}.ppr{display:block;margin:12px 0 0;background:#fff;border:1px solid #1e4fa8;border-radius:14px;padding:11px 14px;color:#1e4fa8;text-decoration:none}.ppr b{display:block;font-size:16px}.ppr span{font-size:13.5px;color:#45546a}
 .dst{margin:10px 0 0}.dst[hidden]{display:none}.dst h2{margin:0 2px 6px;font:700 19px var(--num)}
 .dst .f{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px;padding:0 12px 4px;scrollbar-width:none}.dst .f::-webkit-scrollbar{display:none}
 .dst a{flex:0 0 min(270px,78%);scroll-snap-align:start;background:#0f5a3c;color:#fff;border-radius:14px;padding:12px 14px;text-decoration:none}
@@ -300,22 +302,22 @@ ul.clv,.cj2 .mas ul{list-style:none;margin:0;padding:0}.clv li,.cj2 .mas li{disp
 .hoy,.lst{display:none!important}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom));z-index:80}
 </style></head><body>
-<header class="app"><div class="in"><div><h1>Partidos</h1><span class="up">Actualizado el 22/12 a las 15:17</span></div>
+<header class="app"><div class="in"><div><h1>Partidos</h1><span class="up">Actualizado el 22/12 a las 18:00</span></div>
 </div></header>
 <div class="wrap">
 <div class="bar"><div class="seg" id="seg"></div><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo"></div>
-<div class="chips"><button data-c="Todos">Todos</button><button data-c="ATP">ATP</button><button data-c="Challenger">Challenger</button><button data-c="WTA">WTA</button><button data-c="WTA 125">WTA 125</button><span class="sep"></span><button class="f" data-f="p">Con precio</button><button class="l" data-f="l">En juego</button><button class="s" data-f="s">Siguiendo <span id="nseg"></span></button></div></div>
+<div class="chips"><button data-c="Todos">Todos</button><span class="sep"></span><button class="f" data-f="p">Con precio</button><button class="l" data-f="l">En juego</button><button class="s" data-f="s">Siguiendo <span id="nseg"></span></button></div></div>
 <div class="dst" id="dst" hidden><h2>Con precio ahora</h2><div class="f" id="dstf"></div></div>
 <div class="pmi" id="pmi" hidden><h2>Para mirar primero</h2><div id="pmil"></div></div>
 <a class="ppr" id="ppr" href="pronosticos.html" hidden><b>Haz tu pronóstico</b><span>Sin ver las cuotas, para saber si tu ojo acierta más que las casas</span></a>
 <div class="cnt" id="cnt"></div>
-<div class='rec'><h4>Hoy y mañana no hay partidos</h4><p>Tampoco hay nada programado en los próximos 8 días: el circuito está parado.</p><p>Mientras tanto puedes repasar <a href='apuestas.html'>tus apuestas</a> o mirar <a href='jugadores.html'>las fichas de los jugadores</a>.</p><p><a href='ejemplo.html'><b>Ver un día de ejemplo</b></a> para probar la app con partidos de la semana pasada.</p></div>
+<div class='rec vac'><h4>El tenis vuelve en 10 días</h4><p>El 1 de enero, con la United Cup. Los avisos empezarán a llegar la tarde anterior.</p></div><div id='pend'></div><div class='rec vac'><h4>Últimas finales</h4><div class='fin2'><a href='partido.html#6BsiXzTM|2026-12-06|hI2zuuMo'><b>Aboian V.</b> ganó a Kozlov S.<small>Bogota 2, Challenger · 7-6(3) 6-3</small></a><a href='partido.html#vgfc2Q2F|2026-12-06|K2SXhQ9n'><b>Faurel T.</b> ganó a Talan Lopatic L.<small>Chisinau 2, Challenger · 6-2 7-6(7)</small></a><a href='partido.html#QcUMcWQE|2026-12-06|E7o4KyVI'><b>Rottgering M.</b> ganó a Peniston R.<small>Hersonissos 5, Challenger · 6-2 2-6 7-6(3)</small></a><a href='partido.html#zsPR6kKa|2026-12-06|CfH4SF3G'><b>Gulin S.</b> ganó a Misolic F.<small>Soma Bay, Challenger · 7-5 6-4</small></a><a href='partido.html#SCQXS9So|2026-12-06|SATGSBer'><b>Gomez F. A.</b> ganó a Kicker N.<small>Temuco, Challenger · 7-5 7-5</small></a><a href='partido.html#OtDlHOfp|2026-12-06|002ZRofT'><b>Maxted L.</b> ganó a Young G.<small>Trnava, Challenger · 7-5 6-4</small></a></div></div><div class='rec vac'><h4>Mientras tanto</h4><p><a href='ejemplo.html'>Ver un día de ejemplo</a> para practicar con la app.</p><p><a href='pronosticos.html?ej'>Hacer pronósticos de prueba</a> con partidos de la semana pasada.</p></div>
 <div class="vacio-filtro" id="nada">Ningún partido cumple el filtro. Quita la búsqueda o elige «Todos».</div>
-<div class="tools"><h2>Más</h2><details><summary>Cómo leer esta página</summary><div class='txt'><p><b>En la lista</b>, a la derecha de cada jugador está su probabilidad y su cuota justa (sin el margen de la casa). <b>▼</b> quiere decir que ha bajado desde que abrió, porque entra dinero en él; <b>▲</b>, que ha subido. 🔥 llega en gran momento y 🥶 en mal momento.</p><p><b>Toca un partido</b> para abrirlo. Lo primero que verás es si alguna de tus casas paga lo suficiente y, si no, a partir de qué cuota compensa.</p><p><b>Toca el nombre de un torneo</b> para ver lo que queda por jugar, los resultados y los jugadores que siguen.</p></div></details><select id="dia" aria-label="Ver otro día"><option value='index.html' selected>Hoy</option><option value='chuleta-2026-12-22.html'>22/12/2026</option><option value='chuleta-2026-12-21.html'>21/12/2026</option><option value='chuleta-2026-12-20.html'>20/12/2026</option><option value='chuleta-2026-12-19.html'>19/12/2026</option><option value='chuleta-2026-12-18.html'>18/12/2026</option><option value='chuleta-2026-12-17.html'>17/12/2026</option><option value='chuleta-2026-12-16.html'>16/12/2026</option><option value='chuleta-2026-12-15.html'>15/12/2026</option><option value='chuleta-2026-12-14.html'>14/12/2026</option><option value='chuleta-2026-12-13.html'>13/12/2026</option><option value='chuleta-2026-12-12.html'>12/12/2026</option><option value='chuleta-2026-12-11.html'>11/12/2026</option></select></div>
+<div class="tools"><h2>Más</h2></div>
 </div>
-<script src="sync.js?v=3"></script><script src="notas.js?v=2"></script><script src="repaso.js?v=2"></script>
+<script src="comun.js?v=1"></script><script src="sync.js?v=3"></script><script src="notas.js?v=2"></script><script src="repaso.js?v=3"></script>
 <script>
-(function(){const VER='20261222151707';if(/chuleta-|ejemplo/.test(location.pathname))return;
+(function(){const VER='20261222180000';if(/ejemplo/.test(location.pathname))return;
  fetch('datos/ver.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v>VER)location.replace(location.pathname+'?v='+d.v+location.hash)}).catch(()=>{})})();
 const q=document.getElementById('q'),cnt=document.getElementById('cnt');let dsel='',circ='Todos',mdia='Todos',fv=false,fe=false,fl=false,fp=false,fs=false;
 const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -352,7 +354,6 @@ document.querySelectorAll('.md button').forEach(b=>{b.onclick=()=>{mdia=b.datase
 document.querySelectorAll('nav.tb').forEach(nv=>nv.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
  nv.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const todo=b.dataset.p==='*';nv.parentElement.classList.toggle('todo',todo);
  nv.parentElement.querySelectorAll(':scope>.pn').forEach(p=>p.hidden=!({m:['c','j','m'],h:['f','h']}[b.dataset.p]||[b.dataset.p]).includes(p.dataset.p));nv.parentElement.classList.toggle('todo','mh'.includes(b.dataset.p));const D=nv.closest('details.pm');if(D.scrollTop>nv.offsetTop)D.scrollTop=nv.offsetTop}));
-document.getElementById('dia').onchange=e=>{if(e.target.value)location.href=e.target.value};
 const P=document.querySelectorAll('details.pm');
 // ⭐ jugadores seguidos: se guardan en este dispositivo y se pasan a la app para los avisos
 const leeSeg=()=>{try{return JSON.parse(localStorage.getItem('seguidos')||'{}')}catch(e){return {}}};
@@ -385,5 +386,11 @@ function construye(){const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','
  const oc=fp||fl||fs||!!q.value.trim();document.getElementById('pmi').hidden=!T.length||oc;document.getElementById('ppr').hidden=!V.length||oc;if(/ejemplo/.test(location.pathname))document.getElementById('ppr').href='pronosticos.html?ej';
  document.getElementById('pmil').innerHTML=T.map(({d,R,nm})=>`<a href="#${d.id}" onclick="abre('${d.id}');return false"><i>${esc(d.querySelector('summary .h').firstChild.textContent)}</i><b>${esc(nm.join(' vs '))}</b><span>${esc(R.map(x=>x.replace(/\.$/,'')).join('. '))}</span></a>`).join('')}
 document.addEventListener('notas',()=>construye());
+// tus apuestas pendientes, en la portada
+function pend(){const L=Comun.lee().filter(b=>!b.manual&&!b.combi&&Date.parse(b.ini||0)>Date.now()-2*864e5&&!(b.res)),el=document.getElementById('pend')||(()=>{const d=document.createElement('div');d.id='pend';document.getElementById('dst').before(d);return d})();
+ const V=L.filter(b=>Date.parse(b.ini)+3*36e5>Date.now()).sort((a,b)=>a.ini<b.ini?-1:1);
+ el.innerHTML=V.length&&!/ejemplo/.test(location.pathname)?`<div class="pmi"><h2>Tus apuestas pendientes</h2><div class="pnd">${V.slice(0,5).map(b=>`<a href="${document.getElementById('m'+b.mid)?'#m'+esc(b.mid):'apuestas.html'}"${document.getElementById('m'+b.mid)?` onclick="abre('m${esc(b.mid)}');return false"`:''}><b>${esc(b.lab)}</b><span>${Comun.nf(b.cuota)} en ${esc(b.casa)}, ${new Date(b.ini).toLocaleString('es-ES',{weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></a>`).join('')}</div></div>`:''}
+document.addEventListener('apuestas',pend);document.addEventListener('trasSync',pend);pend();
+if(!document.querySelector('details.pm'))document.querySelector('.bar').style.display='none';
 filtra();
 </script><script src="nav.js?v=2"></script></body></html>

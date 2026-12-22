@@ -139,7 +139,7 @@ function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML=
  <div><label>Unidades</label><input id="fs" type="number" step="0.5" min="0.5" value="1" inputmode="decimal"></div></div>
  <div class="g2"><div><label>Confianza</label><select id="fk"><option value="1">★ Baja</option><option value="2" selected>★★ Media</option><option value="3">★★★ Alta</option></select></div>
  <div><label>Nota (opcional)</label><input id="fn" placeholder="Por qué la juegas"></div></div>
- <label>¿Por qué la juegas? <span style="font-weight:500">(toca uno o varios)</span></label><div class="mot" id="fmot">${MOTIVOS.map(([k,t])=>`<button type="button" data-k="${k}" onclick="this.classList.toggle('on')">${t}</button>`).join('')}</div>
+ <label>¿Por qué la juegas? <span style="font-weight:500">(toca uno o varios)</span></label><div class="mot" id="fmot">${MOTIVOS.filter(x=>!x[0].startsWith('a_')).map(([k,t])=>`<button type="button" data-k="${k}" onclick="this.classList.toggle('on')">${t}</button>`).join('')}</div>
  <div id="fv"></div>
  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button onclick="guardar()">Guardar apuesta</button> <button class="sec" onclick="cancelar()">Cancelar</button></div>
  <div class="nota">Pon la cuota que te han dado de verdad.</div></div>`;

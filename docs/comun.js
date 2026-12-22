@@ -9,7 +9,7 @@ const css=document.createElement('style');css.textContent=`
 .hoja h3{margin:0 0 6px;font:700 22px/1.15 "Barlow Condensed","Arial Narrow",sans-serif}.hoja p{margin:0 0 10px}.hoja .g{color:#5b6778;font-size:14px}
 .hoja .cs{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}.hoja .cs button{border:1px solid #c9d2dd;background:#fff;color:#122033;border-radius:18px;padding:9px 13px;font:500 14.5px/1.2 Barlow,system-ui,sans-serif;cursor:pointer}.hoja .cs button.on{background:#1e4fa8;border-color:#1e4fa8;color:#fff}
 .hoja .d2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hoja label{font-size:13.5px;font-weight:600;color:#5b6778;display:block}.hoja input{width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #c9d2dd;border-radius:10px;font:700 21px/1.1 "Barlow Condensed",sans-serif;color:#122033;background:#fff;text-align:center}
-.hoja .av{border-radius:10px;padding:9px 12px;margin:12px 0 0;font-size:14.5px;font-weight:600}.hoja .av.v{background:#e2f3ea;color:#0d5c3a}.hoja .av.r{background:#fbe3de;color:#8f2615}
+.hoja .mn{border-radius:10px;padding:9px 12px;margin:12px 0 0;font-size:14.5px;font-weight:600}.hoja .mn.v{background:#e2f3ea;color:#0d5c3a}.hoja .mn.r{background:#fbe3de;color:#8f2615}
 .hoja .bs{display:flex;gap:8px;margin-top:14px}.hoja .bs button{flex:1;border-radius:11px;padding:13px 8px;font:600 16px/1.2 Barlow,system-ui,sans-serif;cursor:pointer;border:1px solid #1e4fa8;background:#fff;color:#1e4fa8}.hoja .bs button.ok{background:#1e4fa8;color:#fff}
 .hoja button:focus-visible,.hoja input:focus-visible,.gl:focus-visible{outline:3px solid #1e4fa8;outline-offset:2px}`;document.head.appendChild(css);
 let vuelve=null;
@@ -45,12 +45,12 @@ function jugar(x,hecho){const [vs,hora]=String(x.partido||'').split(' · '),N=vs
   <div class="d2"><label>Cuota que te dieron<input data-o inputmode="decimal" autocomplete="off" value="${x.cuota?nf(x.cuota):''}"></label><label>Unidades (1 = ${String(u).replace('.',',')} €)<input data-u inputmode="decimal" autocomplete="off" value="1"></label></div><div data-av></div>
   <div class="bs"><button type="button" data-x>Cancelar</button><button type="button" class="ok" data-ok>Guardar</button></div>`);
  const O=h.querySelector('[data-o]'),S=h.querySelector('[data-u]'),A=h.querySelector('[data-av]'),num=e=>parseFloat(String(e.value).replace(',','.'));
- const mira=()=>{const o=num(O);A.className=o>1&&x.min?'av '+(o>=x.min?'v':'r'):'';A.textContent=o>1&&x.min?(o>=x.min?`Bien: la mínima era ${nf(x.min)}.`:`Ojo: por debajo de la mínima (${nf(x.min)}).`):''};O.oninput=mira;mira();
+ const mira=()=>{const o=num(O);A.className=o>1&&x.min?'mn '+(o>=x.min?'v':'r'):'';A.textContent=o>1&&x.min?(o>=x.min?`Bien: la mínima era ${nf(x.min)}.`:`Ojo: por debajo de la mínima (${nf(x.min)}).`):''};O.oninput=mira;mira();
  h.querySelector('.cs').onclick=e=>{const b=e.target.closest('button');if(!b)return;casa=b.dataset.c;h.querySelectorAll('.cs button').forEach(z=>z.classList.toggle('on',z===b))};
- h.querySelector('[data-ok]').onclick=()=>{const o=num(O),s=num(S);if(!(o>1)||!(s>0)){A.className='av r';A.textContent=o>1?'Escribe cuántas unidades.':'Escribe la cuota que te dieron.';return}
+ h.querySelector('[data-ok]').onclick=()=>{const o=num(O),s=num(S);if(!(o>1)||!(s>0)){A.className='mn r';A.textContent=o>1?'Escribe cuántas unidades.':'Escribe la cuota que te dieron.';return}
   const b={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),creado:new Date().toISOString(),mod:Date.now(),mid:x.mid,ini:x.ini||'',hora:(hora||'').slice(-5),t:I.t||'',c:I.c||'',s:I.s||'',a:[ids[0],N[0]],b:[ids[1],N[1]||''],tipo:'Ganador',k:l===1?'g1':'g0',jid:ids[l<0?0:l]||null,sel:null,lin:null,
    lab:'Gana '+x.jug,casa,cuota:o,stake:s,conf:2,nota:'',pj:null,pq:x.q??null,min:x.min??null,manual:null,mot:[...new Set((x.fam||[]).map(f=>MOT[f]).filter(Boolean))]};
-  try{localStorage.setItem(K,JSON.stringify([...lee(),b]))}catch(e){A.className='av r';A.textContent='No se ha podido guardar en este dispositivo.';return}
+  try{localStorage.setItem(K,JSON.stringify([...lee(),b]))}catch(e){A.className='mn r';A.textContent='No se ha podido guardar en este dispositivo.';return}
   h.querySelector('div').innerHTML=`<h3>Guardada ✅</h3><p>${esc(x.jug)} a ${nf(o)} en ${esc(casa)}, ${String(s).replace('.',',')} unidad${s===1?'':'es'}. El resultado se pone solo al día siguiente.</p><div class="bs"><button type="button" onclick="location.href='apuestas.html'">Ver mis apuestas</button><button type="button" class="ok" data-x>Listo</button></div>`;
   document.dispatchEvent(new Event('apuestas'));if(hecho)hecho(b)}}
 window.Comun={hoja,cierra,gl,pais,jugar,jugada,lee,esc,nf}})();

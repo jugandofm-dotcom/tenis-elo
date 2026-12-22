@@ -72,7 +72,7 @@ details.cmpd>summary{cursor:pointer;font-size:16px;font-weight:700}
 .vz .tile b{display:block;font-size:17px;margin:3px 0}.vz .tile em{font-style:normal;font-size:13px}.vz .tile small{color:var(--mute);font-size:12px}
 .gauge{position:relative;height:8px;border-radius:4px;margin-top:6px;background:linear-gradient(90deg,#c0392b,#e0b53c 50%,#1e7b45)}
 .gauge i{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;background:#1b1b1b;border-radius:2px}
-.gl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute)}
+.gll{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute)}
 .bolas{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding-bottom:2px}
 .bo{display:flex;flex-direction:column;align-items:center;gap:3px}
 .bo .bar{width:14px;height:44px;background:#f0efec;border-radius:3px;position:relative;display:block}
@@ -261,7 +261,7 @@ function vistazo(f){
   perfil=`<h3>Saque y resto en ${sup}, frente a la media</h3>${bar('Saque',ds)}${bar('Resto',dr_)}`}
  const sem=f.partidos.filter(p=>p[P.estado]!=='walkover'&&dias(p[P.fecha],new Date().toISOString().slice(0,10))<=7);
  return `<div class="card vz"><h2>De un vistazo</h2><div class="tiles">
-  <div class="tile" style="border-color:${co}"><span>Forma esta semana</span><b style="color:${co}">${ic} ${tx}</b><small>${fo.n?fo.n+' partido'+(fo.n>1?'s':''):''}</small><div class="gauge"><i style="left:${pos}%"></i></div><div class="gl"><span>peor</span><span>su nivel</span><span>mejor</span></div></div>
+  <div class="tile" style="border-color:${co}"><span>Forma esta semana</span><b style="color:${co}">${ic} ${tx}</b><small>${fo.n?fo.n+' partido'+(fo.n>1?'s':''):''}</small><div class="gauge"><i style="left:${pos}%"></i></div><div class="gll"><span>peor</span><span>su nivel</span><span>mejor</span></div></div>
   <div class="tile" style="border-color:${peor[2]}"><span>Estado físico</span><b style="color:${peor[2]}">${peor[0]} ${peor[1]}</b><small>${es.ult7} partidos y ${n1(es.m7/60)} h en 7 días</small></div>
   <div class="tile"><span>Racha</span><b>${esc(es.racha)}</b><small>${es.d!=null?'último partido '+hd(es.d):''}</small></div></div>
   <h3>Últimos 10 partidos (la barra es el ${Comun.gl('dominio','dominio')})</h3><div class="bolas">${bol}</div>
@@ -276,7 +276,7 @@ function duelo(A,B){
   return `<div class="ti"><div class="tl"><b style="color:var(--A)">${fmt(a)}</b><span>${t}</span><b style="color:var(--B)">${fmt(b)}</b></div><div class="tb"><i style="width:${pa}%;background:var(--A)"></i><i style="width:${100-pa}%;background:var(--B)"></i></div></div>`};
  const [ia,ta,ca]=etqForma(fA.s,fA.n),[ib,tb,cb]=etqForma(fB.s,fB.n);
  return `<div class="card vz"><h2>Duelo${sup?' en '+sup:''}</h2>
-  <div class="tiles"><div class="tile"><span>Para el mercado</span><b><span style="color:var(--A)">${pct(p,0)}</span> - <span style="color:var(--B)">${pct(1-p,0)}</span></b><small>según la valoración${sup?' en '+sup:''}</small></div>
+  <div class="tiles"><div class="tile"><span>Para el mercado</span><b><span style="color:var(--A)">${pct(p,0)}</span> - <span style="color:var(--B)">${pct(1-p,0)}</span></b><small>según su nivel${sup?' en '+sup:''}</small></div>
   <div class="tile"><span>Forma esta semana</span><b style="font-size:14px"><span style="color:var(--A)">${ia} ${ta}</span><br><span style="color:var(--B)">${ib} ${tb}</span></b></div>
   <div class="tile"><span>Cara a cara</span><b><span style="color:var(--A)">${g}</span> - <span style="color:var(--B)">${h2h.length-g}</span></b><small>desde 2025</small></div></div>
   ${tira('Probabilidad según su nivel',p,1-p,x=>pct(x,0))}

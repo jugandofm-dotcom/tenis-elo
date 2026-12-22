@@ -15,7 +15,7 @@ function pasos(D,l,q,ed,el){const o=1-l,n=D.n[l],P=[],mal=t=>P.push(['❌',t]),o
  else if(!ed&&D.h&&Date.now()-D.h>72e5)ojo(`${nf(q)} en ${esc(D.mej[l][1])} compensa, pero es una cuota de hace ${Math.round((Date.now()-D.h)/36e5)} h. Mira la de ahora y escríbela arriba.`);
  else ok(`${nf(q)} compensa: el mínimo es ${nf(D.min[l])}.`);
  if(D.pin==null)P.push(['➖','Sin precio de Pinnacle todavía: el precio justo sale de la media de las casas.']);
- else if(q>1){const p=l?1-D.pin:D.pin,v=q*p-1,t=`Pinnacle le da un ${Math.round(p*100)}%`;v>=0?ok(`${t}: a tu cuota sale a favor.`):v>=-.04?ojo(`${t}: a tu cuota perderías un ${nf(-v*100).replace(/,?0+$/,'')}% de media.`):mal(`${t}: pagan bastante menos de lo que vale.`)}
+ else if(q>1){const p=l?1-D.pin:D.pin,v=q*p-1,t=`Pinnacle le da un ${Math.round(p*100)}%`;v>=0?ok(`${t}: a tu cuota sale a favor.`):v>=-.04?ojo(`${t}: a tu cuota perderías un ${(-v*100).toFixed(1).replace('.',',')}% de media.`):mal(`${t}: pagan bastante menos de lo que vale.`)}
  const m=l?-D.mv:D.mv;
  if(m<=-8&&D.sx)mal(`El dinero va en su contra (${Math.round(-m)} pts) y no sabemos por qué. Mira las noticias antes.`);
  else if(m<=-5)ojo(`El dinero va en su contra: ${Math.round(-m)} pts desde que abrió.`);

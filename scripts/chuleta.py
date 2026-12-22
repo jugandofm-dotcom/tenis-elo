@@ -1850,7 +1850,7 @@ def repaso_html(f, mk, sg, rA, rB, id1, id2):
         h = None
     D = {"n": [f["A"]["nombre"], f["B"]["nombre"]], "j": [id1, id2], "l": sg["lado"] if sg else (0 if ev[0] >= ev[1] else 1), "min": mn, "mej": mej,
          "pin": round(PV.sin_margen(pin[0], pin[1]), 4) if pin and all(pin[:2]) else None, "mv": round(d, 1),
-         "sx": bool(abs(d) >= 5 and not porque_se_mueve(f, d, rA, rB, id1, id2)), "fi": [fisico(f, id1, rA), fisico(f, id2, rB)], "da": datos, "h": h, "q": round(q, 4), "f": f"{_hoy(f):%d/%m} {f['hora']}", "i": COMB.info(f["r"]) or {"ids": [id1, id2], "c": f["circ"], "s": f.get("sup_txt") or f["sup"], "t": f["torneo"]}}
+         "sx": bool(abs(d) >= 5 and not porque_se_mueve(f, d, rA, rB, id1, id2)), "fi": [fisico(f, id1, rA), fisico(f, id2, rB)], "da": datos, "h": h, "q": round(q, 4), "f": f["hora"], "i": COMB.info(f["r"]) or {"ids": [id1, id2], "c": f["circ"], "s": f.get("sup_txt") or f["sup"], "t": f["torneo"]}}
     return f"<div class='rp' data-rp='{html.escape(json.dumps(D, ensure_ascii=False, separators=(',', ':')), quote=True)}'></div>"
 
 
@@ -2055,7 +2055,18 @@ def sin_partidos():
     F = []
     for p in sorted((RAIZ / "datos" / "partidos").glob("*.csv"))[-2:]:
         with open(p, newline="", encoding="utf-8") as fh:
-            F += [r for r in csv.DictReader(fh) if r["ronda"] == "Final" and r["estado"] != "walkover"]
+            R = list(csv.DictReader(fh))
+        # la fuente no siempre dice la ronda: también es final el único partido del último día de un torneo ya acabado
+        ult = {}
+        for r in R:
+            ult[(r["torneo"], r["tour"])] = max(ult.get((r["torneo"], r["tour"]), ""), r["fecha"])
+        n = {}
+        for r in R:
+            n[(r["torneo"], r["tour"], r["fecha"])] = n.get((r["torneo"], r["tour"], r["fecha"]), 0) + 1
+        for r in R:
+            k = (r["torneo"], r["tour"])
+            if r["estado"] != "walkover" and r["fecha"] < hoy.isoformat() and (r["ronda"] == "Final" or (not r["ronda"] and r["fecha"] == ult[k] and n[(*k, r["fecha"])] == 1)):
+                F.append(r)
     CIR = {"atp": "ATP", "wta": "WTA", "challenger-men": "Challenger", "challenger-women": "WTA 125"}
     F = sorted(F, key=lambda r: r["fecha"], reverse=True)[:6]
     fin = "".join(f"<a href='partido.html#{e(r['ganador_id'])}|{r['fecha']}|{e(r['perdedor_id'])}'><b>{e(r['ganador'])}</b> ganó a {e(r['perdedor'])}<small>{e(r['torneo'])}, {CIR.get(r['tour'], '')} · {e(r['resultado'])}</small></a>" for r in F)
