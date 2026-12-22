@@ -2,15 +2,15 @@
 <title>Avisos de cuotas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<style>
+<script src="ava.js?v=1"></script><style>
 :root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--court:#1e4fa8;--ok:#138a5a;--ko:#c2412d;--num:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
 header{background:var(--ink);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13px;color:#a9b6c8}
 main{padding:14px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:22px 2px 8px}
-.av{display:grid;grid-template-columns:1fr auto;gap:4px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;color:inherit;text-decoration:none}
+.av{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:4px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;color:inherit;text-decoration:none}
 .av .j{font-weight:700;font-size:17px;line-height:1.2}.av .p{color:var(--sub);font-size:13.5px}
 .av .c{text-align:right;font:700 28px/1 var(--num)}.av .c small{display:block;font:600 12.5px Barlow,sans-serif;color:var(--sub);margin-top:3px}
-.av .m{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.av .m span{background:#eef1f5;border-radius:7px;padding:3px 9px;font-size:13.5px}.av .m .min{background:#e3f4ec;color:#0c6540;font-weight:600}
+.av .ms{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.av .ms span{background:#eef1f5;border-radius:7px;padding:3px 9px;font-size:13.5px}.av .ms .min{background:#e3f4ec;color:#0c6540;font-weight:600}
 .ojo{background:#fbf3df;border:1px solid #ecd9a6;border-radius:14px;padding:12px 14px;margin:0 0 8px}.ojo b{display:block}
 .no{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--sub)}.no b{color:var(--ink);display:block;font-size:16.5px;margin-bottom:3px}
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}td,th{padding:9px 10px;text-align:left;border-top:1px solid #eef1f5;vertical-align:top}tr:first-child th{border-top:0}th{font-size:12.5px;color:var(--sub);font-weight:600}
@@ -30,8 +30,8 @@ async function pinta(){const [A,H,U]=await Promise.all([J('alertas.json'),J('dat
  h+=O.map(a=>`<div class="ojo"><b>${esc(a.titulo)}</b>${esc(a.texto)}</div>`).join('');
  h+='<h2>Ahora</h2>';
  h+=L.length?L.map(g=>{const b=g.reduce((x,y)=>y.cuota>x.cuota?y:x),mp=g.filter(a=>a.id.startsWith('m-')&&a.min),mn=Math.max(...(mp.length?mp:g).map(a=>a.min||0));
-  return `<a class="av" href="index.html#m${esc(b.mid)}"><div><div class="j">${esc(b.jug)}</div><div class="p">${esc(b.partido||'')}</div></div><div class="c">${n2(b.cuota)}<small>${esc(b.casa)}</small></div>
-  <div class="m">${mn>1?`<span class="min">Entra solo a ${n2(mn)} o más</span>`:''}${[...new Set(g.map(a=>FAM[a.id.split('-')[0]]).filter(Boolean))].map(t=>`<span>${t}</span>`).join('')}</div></a>`}).join('')
+  return `<a class="av" href="index.html#m${esc(b.mid)}">${ava(b.jug,'','','m')}<div><div class="j">${esc(b.jug)}</div><div class="p">${esc(b.partido||'')}</div></div><div class="c">${n2(b.cuota)}<small>${esc(b.casa)}</small></div>
+  <div class="ms">${mn>1?`<span class="min">Entra solo a ${n2(mn)} o más</span>`:''}${[...new Set(g.map(a=>FAM[a.id.split('-')[0]]).filter(Boolean))].map(t=>`<span>${t}</span>`).join('')}</div></a>`}).join('')
   :'<div class="no"><b>Ahora no hay ningún aviso</b>Aparecen aquí en cuanto una de tus casas paga más de lo que vale la apuesta. Lo normal son unos pocos al día.</div>';
  if(H&&H.length){h+=`<h2>Ya jugados</h2><table><tr><th>Aviso</th><th class="n">Cuota</th><th class="n">Valor</th></tr>${H.map(x=>`<tr><td><b>${x.gana?'✅':'❌'} ${esc(x.jugador)}</b><small>${esc(x.fecha.slice(8,10))}/${esc(x.fecha.slice(5,7))} · ${esc(x.nombre)}</small></td><td class="n">${n2(x.cuota)}<small style="font:500 12.5px Barlow">${esc(x.casa)}</small></td><td class="n ${x.valor>=0?'pos':'neg'}">${(x.valor>=0?'+':'')+(x.valor*100).toFixed(1).replace('.',',')}%</td></tr>`).join('')}</table>
   <p class="nota">Valor: cuánto mejor era la cuota que el precio justo al cierre. En verde llegaste antes que el mercado, ganara o perdiera el jugador.</p>`}

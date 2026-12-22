@@ -1475,9 +1475,7 @@ def veredicto(f, mk, pts, rA, rB, id1, id2):
         v = CX.viaje(AN.ficha(jid), f["torneo"], g, hoy)
         if v and not v["mismo"] and v.get("km", 0) >= 5000 and v["dias"] <= 4:
             out.append(f"✈️ {e(nombre)} llega de un viaje largo ({v['km']:,} km) con poco descanso.".replace(",", "."))
-    if not out:
-        return ""
-    return "<div class='ver'><h4>En pocas palabras</h4><ul>" + "".join(f"<li>{x}</li>" for x in out) + "</ul></div>"
+    return [x for x in out if not x.startswith(("Las casas ven", "Forma esta semana", "🚩"))]  # eso ya se ve en la cabecera, la comparación o las pistas
 
 
 def jugadores_html(f, id1, id2):
@@ -1562,6 +1560,17 @@ def bandera(pais):
     if not c:
         return "<img src='banderas/mundo.svg' alt='' title='Internacional'>" if pais in ("World", "Europe") else ""
     return f"<img src='banderas/{c.lower()}.svg' alt='{c}' title='{html.escape(pais)}'>"
+
+
+def ava(nombre, pais, jid, cls=""):
+    """Círculo con iniciales y bandera; igual que docs/ava.js."""
+    n = (nombre or "").strip().split()
+    ini = next((x for x in n if x.endswith(".") or ".-" in x), "")
+    ap = next((x for x in n if x != ini), "")
+    h = 0
+    for c in (jid or nombre or ""):
+        h = (h * 31 + ord(c)) % 12
+    return f"<span class='ava a{h} {cls}' aria-hidden='true'>{html.escape(((ini[:1]) + (ap[:1])).upper() or '?')}{bandera(pais)}</span>"
 
 
 # Qué dice el histórico de cada pista (scripts/backtest_pistas.py, 2025-26). Solo las "probadas" cuentan en "Para mirar".
@@ -1820,7 +1829,7 @@ def sin_partidos():
     else:
         t = "Tampoco hay nada programado en los próximos 8 días: el circuito está parado."
     return (f"<div class='rec'><h4>Hoy y mañana no hay partidos</h4><p>{t}</p><p>Mientras tanto puedes repasar <a href='apuestas.html'>tus apuestas</a> "
-            "o mirar <a href='jugadores.html'>las fichas de los jugadores</a>.</p></div>")
+            "o mirar <a href='jugadores.html'>las fichas de los jugadores</a>.</p><p><a href='ejemplo.html'><b>Ver un día de ejemplo</b></a> para probar la app con partidos de la semana pasada.</p></div>")
 
 
 def recorrido_html(f, mk):
@@ -2058,59 +2067,99 @@ def analisis_html(f, id1, id2, mk, rk1, rk2):
     return "".join(out)
 
 
-def pistas_html(pis):
-    if not pis:
-        return ""
-    e = html.escape
+def pistas_html(pis, extra=()):
+    """Lo más importante para entender el partido, en frases cortas. Primero lo que avisa de datos incompletos."""
     orden = {"aviso": 0, "probada": 1, None: 2, "sin efecto": 3}
     pis = sorted(pis, key=lambda x: orden[EVIDENCIA.get(x[2], (None,))[0]])
-    li = []
-    for ic, tx, k in pis:
-        ev = EVIDENCIA.get(k)
-        if ev and ev[0] == "probada":
-            b = f"<em class='evp' title='{e(ev[1])}'>ℹ️ ayuda, no basta</em><small>{e(ev[1])}</small>"
-        elif ev and ev[0] == "aviso":
-            b = f"<em class='eva'>⚠️ datos incompletos</em><small>{e(ev[1])}</small>"
-        elif ev:
-            b = f"<em class='evn' title='{e(ev[1])}'>sin efecto probado</em><small>{e(ev[1])}</small>"
-        else:
-            b = "<em class='evs'>sin datos para probarla</em>"
-        li.append(f"<li class='{'pr' if ev and ev[0] == 'probada' else 'np'}'><span>{ic}</span><span><span class='tx'>{tx}</span> {b}</span></li>")
-    return "<div class='pis'><h4>👀 Para mirar</h4><ul>" + "".join(li) + "</ul></div>"
+    li = [f"<li><span>{ic}</span><span>{tx}</span></li>" for ic, tx, _ in pis] + [f"<li><span>•</span><span>{x}</span></li>" for x in extra]
+    if not li:
+        return ""
+    mas = f"<details class='mas'><summary>Ver {len(li) - 4} más</summary><ul>{''.join(li[4:])}</ul></details>" if len(li) > 5 else "".join(li[4:])
+    corte = li[:4]
+    dentro = "".join(corte) + (mas if len(li) <= 5 else "")
+    return (f"<div class='cj2'><h4>Claves del partido</h4><ul class='clv'>{dentro}</ul>{mas if len(li) > 5 else ''}"
+            "<p class='nu'>Ayudan a entender el partido. Por sí solas no dan beneficio: lo que decide es el precio.</p></div>")
 
 
 def cabecera_partido(f, id1, id2, rA, rB, mk, pA):
-    """Dos tarjetas de jugador: bandera, nombre, ranking, valoración, mano, forma y cuota justa."""
-    import perfil as PF
-    e = html.escape
-    nf = lambda x: f"{x:.2f}".replace(".", ",")
-    out = []
+    """Los dos jugadores frente a frente con su probabilidad."""
+    e, nf = html.escape, lambda x: f"{x:.2f}".replace(".", ",")
     q = mk.get("justa")
-    for lado, (nombre, jid, r_, pj) in enumerate(((f["A"]["nombre"], id1, rA, f["r"].get("player1") or {}),
-                                                  (f["B"]["nombre"], id2, rB, f["r"].get("player2") or {}))):
+    q = q if q is not None else pA
+    lados = []
+    for lado, (nombre, jid, pj) in enumerate(((f["A"]["nombre"], id1, f["r"].get("player1") or {}), (f["B"]["nombre"], id2, f["r"].get("player2") or {}))):
         fi = AN.ficha(jid) or {}
-        p = (q if lado == 0 else 1 - q) if q is not None else ((pA if lado == 0 else 1 - pA) if pA is not None else None)
-        sc, n = AN.forma_num(r_)
-        fo = "🎾 viene de jugar ITF" if (r_ or {}).get("itf_n") else AN.etiqueta_forma(sc, n)
-        ult = sorted([x for x in fi.get("partidos", []) + fi.get("itf", []) if x[12] != "walkover"], key=lambda x: x[0], reverse=True)[:6]
-        bolas = "".join(f"<i class='{'g' if x[10] else 'p'}' title='{e(x[0])} {e(x[7] or '')} {e(x[11] or '')}'></i>" for x in reversed(ult))
-        mano = PF.manos().get(jid)
-        datos = []
-        if pj.get("rank") or fi.get("ranking"):
-            datos.append(f"Ranking <b>{pj.get('rank') or fi.get('ranking')}</b>")
-        if fi.get("val"):
-            datos.append(f"Valoración <b>{fi['val']}</b>")
-        if mano:
-            datos.append("<b>zurdo</b>" if mano == "L" else "diestro")
-        drt = ((r_ or {}).get("dr") or {}).get("temporada")
-        if drt:
-            datos.append(f"DR <b>{drt:.2f}</b>".replace(".", ","))
-        out.append(f"<div class='jc'><div class='jt'><span class='fl'>{bandera(pj.get('country') or fi.get('pais'))}</span>"
-                   f"<a href='jugadores.html#{e(jid)}'>{e(nombre)}</a><button type='button' class='st' data-id='{e(jid or '')}' data-n='{e(nombre)}' title='Seguir a este jugador'>☆</button></div>"
-                   f"<div class='jd'>{' · '.join(datos)}</div><div class='jf'>{e(fo)}</div>"
-                   f"<div class='jb'>{bolas}<span>últimos {len(ult)}</span></div>"
-                   + (f"<div class='jq'><b>{p:.0%}</b><span>cuota justa <b>{nf(1 / p)}</b></span></div>" if p else "") + "</div>")
-    return "<div class='jcs'>" + out[0] + "<div class='vs'>vs</div>" + out[1] + "</div>"
+        rk = pj.get("rank") or fi.get("ranking")
+        p = None if q is None else (q if lado == 0 else 1 - q)
+        lados.append(f"<div class='hj'>{ava(nombre, pj.get('country') or fi.get('pais'), jid, 'g')}<a href='jugadores.html#{e(jid)}'>{e(nombre)}</a>"
+                     f"<small>{f'n.º {rk}' if rk else 'sin ranking'}<button type='button' class='st' data-id='{e(jid or '')}' data-n='{e(nombre)}' aria-label='Seguir a {e(nombre)}'>☆</button></small>"
+                     + (f"<b class='{'fav' if p >= .5 else ''}'>{p:.0%}</b><i>cuota justa {nf(1 / p)}</i>" if p else "") + "</div>")
+    barra = f"<div class='hb'><i style='width:{q * 100:.0f}%'></i></div>" if q is not None else ""
+    return f"<div class='hero'><div class='hjs'>{lados[0]}<span class='vs'>{e(f['hora'][6:])}</span>{lados[1]}</div>{barra}</div>"
+
+
+def precio_html(f, mk, sg):
+    """La respuesta corta: ¿alguna de tus casas paga lo suficiente? Si no, a partir de qué cuota."""
+    e, nf = html.escape, lambda x: f"{x:.2f}".replace(".", ",")
+    A, B = f["A"]["nombre"], f["B"]["nombre"]
+    if sg:
+        return (f"<div class='pre si'><span>📉 Debería bajar</span><h4>{e(sg['nombre'])} a {nf(sg['cuota'])} en {e(sg['casa'])}</h4>"
+                f"<p>Entra solo si te pagan <b>{nf(sg['minima'])} o más</b>. Se espera que cierre cerca de {nf(1 / sg['pmod'])}.</p>"
+                "<small>Regla en prueba: acierta hacia dónde va la cuota 3 de cada 4 veces, pero aún no está demostrado que gane dinero.</small></div>")
+    q = mk.get("justa")
+    cs = [(MIS_CASAS[k], v) for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[0] and v[1]]
+    if q is None or not cs:
+        return "<div class='pre'><h4>Aún no hay cuotas de tus casas</h4><p>Aparecerán aquí en cuanto las publiquen.</p></div>"
+    pin = mk.get("pinnacle") and all(mk["pinnacle"][:2])
+    mej = [max(((v[l], c) for c, v in cs), key=lambda x: x[0]) for l in (0, 1)]
+    val = [mej[0][0] * q - 1, mej[1][0] * (1 - q) - 1]
+    l = 0 if val[0] >= val[1] else 1
+    if pin and val[l] >= 0.03 and 1.3 <= mej[l][0] <= 4:
+        return (f"<div class='pre si'><span>🏷️ Paga de más</span><h4>{e((A, B)[l])} a {nf(mej[l][0])} en {e(mej[l][1])}</h4>"
+                f"<p>Es un {val[l]:.0%} más de lo que marca Pinnacle. Entra solo a <b>{nf(1.01 / (q if l == 0 else 1 - q))} o más</b>.</p>"
+                "<small>Regla en prueba. Comprueba la cuota en tu casa: puede haber cambiado.</small></div>")
+    fila = lambda n, p, m: f"<tr><td>{e(n)}</td><td>{nf(m[0])}<small>{e(m[1])}</small></td><td>{nf(1.03 / p)}</td></tr>"
+    return (f"<div class='pre no'><h4>Ahora mismo no hay buen precio</h4><table><tr><th></th><th>Te pagan</th><th>Compensa desde</th></tr>"
+            f"{fila(A, q, mej[0])}{fila(B, 1 - q, mej[1])}</table></div>")
+
+
+def comparar_html(f, id1, id2, rA, rB):
+    """Comparación rápida en barras: valoración, saque, resto, dominio (DR), últimos partidos y cara a cara."""
+    import info as IN
+    fa, fb = AN.ficha(id1) or {}, AN.ficha(id2) or {}
+    if not fa or not fb:
+        return ""
+    e = html.escape
+    sup = {"dura": "hard", "dura (cubierta)": "hard", "tierra": "clay", "hierba": "grass"}.get(f["sup"], f["sup"])
+    k = {"clay": "tierra", "grass": "hierba"}.get(sup, "dura")
+    sa, sb = IN.sr_jugador(id1, fa.get("sexo"), sup) or {}, IN.sr_jugador(id2, fb.get("sexo"), sup) or {}
+    dr = lambda r_, c: ((r_ or {}).get("dr") or {}).get(c)
+    n1 = lambda x: f"{x:.0f}%"
+    n2 = lambda x: f"{x:.2f}".replace(".", ",")
+    va, vb = fa.get(f"val_{k}") or fa.get("val"), fb.get(f"val_{k}") or fb.get("val")
+    sq = lambda d, c: d.get(c)
+    M = [(f"Nivel en {k}", va, vb, str, None), ("Puntos ganados al saque", sq(sa, 'saque_' + k), sq(sb, 'saque_' + k), n1, (45, 75)),
+         ("Puntos ganados al resto", sq(sa, 'resto_' + k), sq(sb, 'resto_' + k), n1, (22, 52)),
+         ("Dominio (DR) esta semana", dr(rA, "semana"), dr(rB, "semana"), n2, (.5, 1.7)), ("Dominio (DR) temporada", dr(rA, "temporada"), dr(rB, "temporada"), n2, (.7, 1.5))]
+    out = []
+    for t, a, b, fm, esc in M:
+        if a is None or b is None:
+            continue
+        lo, hi = esc or (min(a, b) - 220, max(a, b) + 60)
+        w = lambda v: max(4, min(100, 100 * (v - lo) / (hi - lo)))
+        igual = fm(a) == fm(b)
+        out.append(f"<div class='cq'><b class='{'m' if a > b and not igual else ''}'>{fm(a)}</b><span>{t}</span><b class='{'m' if b > a and not igual else ''}'>{fm(b)}</b>"
+                   f"<div class='bb'><i class='{'m' if a > b and not igual else ''}'><u style='width:{w(a):.0f}%'></u></i><i class='{'m' if b > a and not igual else ''}'><u style='width:{w(b):.0f}%'></u></i></div></div>")
+    def bolas(fi, inv):
+        u = sorted([x for x in fi.get("partidos", []) + fi.get("itf", []) if x[12] != "walkover"], key=lambda x: x[0], reverse=True)[:6]
+        u = u if inv else u[::-1]
+        return "".join(f"<em class='{'g' if x[10] else 'p'}' title='{e(x[0])} {e(x[7] or '')} {e(x[11] or '')}'>{'G' if x[10] else 'P'}</em>" for x in u)
+    out.append(f"<div class='cq bo'><div>{bolas(fa, False)}</div><span>Últimos 6</span><div>{bolas(fb, True)}</div></div>")
+    h = [x for x in fa.get("partidos", []) if x[6] == id2]
+    if h:
+        g = sum(x[10] for x in h)
+        out.append(f"<div class='cq'><b class='{'m' if g > len(h) - g else ''}'>{g}</b><span>Cara a cara</span><b class='{'m' if g < len(h) - g else ''}'>{len(h) - g}</b></div>")
+    return f"<div class='cj2'><h4>Frente a frente</h4><div class='cqs'>{''.join(out)}</div><p class='nu'>DR: por encima de 1 gana más puntos de los que cede.</p></div>"
 
 
 def historial_html(f, id1, id2):
@@ -2193,11 +2242,19 @@ def escribir_torneos(filas):
         r = f["r"]
         k = clave_torneo(f["torneo"], r.get("tour"))
         t = T.setdefault(k, {"nombre": f["torneo"], "tour": r.get("tour"), "circ": f["circ"], "sup": f.get("sup_txt") or f["sup"],
-                             "pais": r.get("tournamentCountry") or "", "hechos": [], "prox": [], "_mid": set()})
+                             "pais": r.get("tournamentCountry") or "", "vel": f.get("vel"), "j": {}, "hechos": [], "prox": [], "_mid": set()})
         p1, p2 = r.get("player1") or {}, r.get("player2") or {}
         t["prox"].append({"mid": r.get("matchId"), "ini": r.get("startTime"), "fase": "previa" if "qualif" in (r.get("tournamentStage") or "").lower() else "cuadro",
                           "a": [p1.get("playerId"), f["A"]["nombre"], p1.get("country")], "b": [p2.get("playerId"), f["B"]["nombre"], p2.get("country")],
-                          "q": (f.get("mk") or {}).get("justa")})
+                          "q": (f.get("mk") or {}).get("justa"),
+                          "sg": [f["_sg"]["lado"], f["_sg"]["cuota"], f["_sg"]["casa"], f["_sg"]["minima"]] if f.get("_sg") else None})
+        k_ = {"tierra": "tierra", "hierba": "hierba"}.get(f["sup"], "dura")
+        for pj in (p1, p2):
+            jid = pj.get("playerId")
+            if jid and jid not in t["j"]:
+                fi = AN.ficha(jid) or {}
+                sc, n = AN.forma_num(rendimiento(jid))
+                t["j"][jid] = [pj.get("rank") or fi.get("ranking"), fi.get(f"val_{k_}") or fi.get("val"), AN.etiqueta_forma(sc, n) if n else ""]
     meses = sorted({hoy.strftime("%Y-%m"), (hoy - timedelta(days=20)).strftime("%Y-%m")})
     por = {(t["nombre"], t["tour"]): t for t in T.values()}
     for m in meses:
@@ -2377,10 +2434,8 @@ def generar(filas):
     for (dia, circ, torneo, sup, vel, fase, paist), lista in sorted(bloques.items(), key=lambda kv: (kv[0][0][3:5] + kv[0][0][:2], kv[0][1], kv[0][2], kv[0][5] == "previa")):
         velt = ("pista rápida" if vel >= 1.5 else "pista lenta" if vel <= -1.5 else "velocidad media") if vel is not None else ""
         supc = "cub" if "cubierta" in sup else {"tierra": "tie", "hierba": "hie"}.get(sup, "dur")
-        partes.append(f"<section class='blq' data-circ='{e(circ)}'><header class='th'><span class='td'>{e(dia)}</span>"
-                      f"<h2><a class='tlink' href='torneo.html#{clave_torneo(torneo, lista[0][0]['r'].get('tour'))}'><span class='fl'>{bandera(paist)}</span> {e(torneo)} <small>cuadro ›</small></a></h2>"
-                      f"<span class='fa {fase}'>{'Previa' if fase == 'previa' else 'Cuadro principal'}</span><span class='tc'>{e(circ)}</span><span class='sp {supc}'>{e(sup)}</span>"
-                      f"{f'<span class=tv>{velt}</span>' if velt else ''}</header>")
+        partes.append(f"<section class='blq' data-circ='{e(circ)}' data-dia='{e(dia)}'><a class='th' href='torneo.html#{clave_torneo(torneo, lista[0][0]['r'].get('tour'))}'><span class='fl'>{bandera(paist)}</span>"
+                      f"<span class='tn'><b>{e(torneo)}{' · previa' if fase == 'previa' else ''}</b><small>{e(circ)} · <i class='sp {supc}'></i>{e(sup)}{' · ' + velt if velt and velt != 'velocidad media' else ''}</small></span><span class='ch'>Ver torneo ›</span></a>")
         for f, gA, gB, hj, hA, hB, tj, tm, tn, pA in lista:
             nA, nB = e(f["A"]["nombre"]), e(f["B"]["nombre"])
             fx = lambda v: f"{v:+g}".replace(".", ",")
@@ -2529,10 +2584,12 @@ def generar(filas):
                 paisj = ((f["r"].get("player1") if lado == 0 else f["r"].get("player2")) or {}).get("country")
                 import perfil as PF_
                 zu = "<i class='zu' title='zurdo'>zurdo</i>" if PF_.manos().get(id1 if lado == 0 else id2) == "L" else ""
-                return (f"<span class='pl'><span class='nm'><span class='fl'>{bandera(paisj)}</span>{e(nombre)}{zu}</span><span class='fo' title='forma esta semana'>{ic}</span>"
+                ic = ic if ic in ("🔥", "🥶") else ""
+                tit = {"🔥": "en gran momento", "🥶": "en mal momento"}.get(ic, "")
+                return (f"<span class='pl'>{ava(nombre, paisj, id1 if lado == 0 else id2)}<span class='nm'>{e(nombre)}{f'<i title={chr(39)}{tit}{chr(39)}>{ic}</i>' if ic else ''}</span>"
                         f"<span class='pr'>{pr}</span>{od}</span>")
-            marcas = ("<span class='mk3'>" + ("<i class='sg' title='Señal: la cuota debería bajar y tu casa paga con valor'>🎯</i>" if sg else "") + (f"<i class='ojo' title='Pistas para mirar'>👀<sub>{npro}</sub></i>" if (npro := sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")) else "")
-                      + ("<i title='Alerta física'>🚩</i>" if alerta else "") + "</span>")
+            f["_sg"] = sg
+            marcas = (f"<span class='tip'>📉 {e(sg['nombre'])} a {nf(sg['cuota'])} en {e(sg['casa'])} · entra a {nf(sg['minima'])} o más</span>" if sg else "")
             try:
                 jgh = jugadores_html(f, id1, id2)
             except Exception as ex:
@@ -2581,25 +2638,29 @@ def generar(filas):
                 print("Aviso historial:", ex)
                 hist = ""
             try:
+                comparar = comparar_html(f, id1, id2, rA, rB)
+            except Exception as ex:
+                print("Aviso comparar:", ex)
+                comparar = ""
+            try:
                 ver = veredicto(f, mk, pts, rA, rB, id1, id2)
             except Exception as ex:
                 print("Aviso veredicto:", ex)
-                ver = ""
+                ver = []
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
             hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
                 f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-ids='{e(id1 or "")},{e(id2 or "")}' data-s='{e(sg["nombre"] + "|" + f"{sg['cuota']:.2f}".replace(".", ",") + "|" + sg["casa"] + "|" + " · ".join(re.sub(r"<[^>]+>", "", m) for m in sg["motivos"])) if sg else ""}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
                 f"</summary><div class='det'>"
-                f"<nav class='tb'><button class='on' data-p='r'>Resumen</button><button data-p='a'>Cuotas</button><button data-p='an'>Análisis</button><button data-p='h'>Historial</button><button data-p='f'>Forma</button><button data-p='m'>Más</button></nav>"
-                f"<div class='pn' data-p='r'><h3 class='ptit'>Resumen</h3>{senal_html(sg)}{recorrido_html(f, mk)}{cabp}"
-                + pistas_html(pis)
-                + f"{ver}</div>"
+                f"<div class='mb'><button type='button' class='atras' aria-label='Volver a la lista'>‹</button><a href='torneo.html#{clave_torneo(torneo, f['r'].get('tour'))}'>{e(torneo)}<small>{e(f['hora'])} · {e(sup)}</small></a></div>{cabp}"
+                f"<nav class='tb'><button class='on' data-p='r'>Resumen</button><button data-p='a'>Cuotas</button><button data-p='an'>Análisis</button><button data-p='h'>Partidos</button><button data-p='m'>Más</button></nav>"
+                f"<div class='pn' data-p='r'>{precio_html(f, mk, sg)}{f'<div class={chr(39)}acc ap1{chr(39)}>{bj}</div>' if sg and bj else ''}{comparar}{pistas_html(pis, ver)}{recorrido_html(f, mk)}</div>"
                 f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{casas_html(f, mk)}{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la foto de las 14:17.</p>'}{pinnacle_html(f, mk)}{dire}"
                 f"<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='an' hidden><h3 class='ptit'>Análisis</h3>{anal or '<p class=vacio>No hay datos suficientes de estos jugadores.</p>'}</div>"
-                f"<div class='pn' data-p='h' hidden><h3 class='ptit'>Historial</h3>{hist}</div>"
-                f"<div class='pn' data-p='f' hidden><h3 class='ptit'>Forma</h3>{visual}{avisos}"
+                f"<div class='pn' data-p='h' hidden><h3 class='ptit'>Todos sus partidos</h3>{hist}</div>"
+                f"<div class='pn' data-p='f' hidden><h3 class='ptit'>Cómo ha jugado cada uno</h3>{visual}{avisos}"
                 f"<div class='fds'>{forma_detalle(f['A']['nombre'], rA)}{forma_detalle(f['B']['nombre'], rB)}</div>"
                 f"<div class='nu'>DR (dominio) = puntos ganados al resto ÷ puntos perdidos al saque. Más de 1 = ganó más puntos de los que cedió; "
                 f"por encima de 1,3, dominio claro. En cada partido: saque y resto frente a su nivel habitual (entre paréntesis, la diferencia), y lo que hizo mejor 🟢 y peor 🔴.</div></div>"
@@ -2646,17 +2707,18 @@ def generar(filas):
         print("Aviso resumen papel:", ex)
         papel = ""
     cuerpo = "".join(partes) or sin_partidos()
-    como = ("<details><summary>Cómo leer la chuleta</summary><div class='txt'>"
-            "<p><b>En la lista</b> ves la forma de cada jugador esta semana (🔥 gran momento, 👍 buena forma, ➖ en su nivel, 🥶 mal momento), su probabilidad y su "
-            "cuota justa. Debajo de la cuota, <b>▼</b> quiere decir que ha bajado desde que abrió (entra dinero en él) y <b>▲</b> que ha subido, en puntos de probabilidad. "
-            "🎯 = la cuota debería bajar y una de tus casas aún paga con valor. 👀 = pistas para mirar. 🚩 = alerta física.</p>"
-            "<p><b>Al abrir un partido</b>, el Resumen te enseña de dónde viene la cuota y adónde debería ir. En <b>Cuotas</b> está lo que paga cada casa y el botón para apuntar la apuesta.</p>"
-            "<p><b>Regla sencilla:</b> si te pagan menos que la cuota mínima, no entres.</p>"
+    como = ("<details><summary>Cómo leer esta página</summary><div class='txt'>"
+            "<p><b>En la lista</b>, a la derecha de cada jugador está su probabilidad y su cuota justa (sin el margen de la casa). <b>▼</b> quiere decir que ha bajado desde que "
+            "abrió, porque entra dinero en él; <b>▲</b>, que ha subido. 🔥 llega en gran momento y 🥶 en mal momento.</p>"
+            "<p><b>Toca un partido</b> para abrirlo. Lo primero que verás es si alguna de tus casas paga lo suficiente y, si no, a partir de qué cuota compensa.</p>"
+            "<p><b>Toca el nombre de un torneo</b> para ver lo que queda por jugar, los resultados y los jugadores que siguen.</p>"
             "</div></details>")
+    dias_ = sorted({k[0] for k in bloques}, key=lambda d: d[3:5] + d[:2])
     herr = mapa_html(puntos).replace("<details class='mapa' open>", "<details class='mapa'>") + como
     chips = "".join(f'<button data-c="{c}">{c}</button>' for c in ("Todos", "ATP", "Challenger", "WTA", "WTA 125"))
     plantilla = (RAIZ / "scripts" / "plantilla_chuleta.html").read_text(encoding="utf-8")
     pagina = (plantilla.replace("__ACT__", f"{hoy:%d/%m a las %H:%M}").replace("__VER__", f"{hoy:%Y%m%d%H%M%S}")
+              .replace("__DIAS__", "".join(f"<button data-d='{d}'>{'Hoy' if d == f'{hoy:%d/%m}' else 'Mañana' if d == f'{hoy + timedelta(days=1):%d/%m}' else d}</button>" for d in dias_) if len(dias_) > 1 else "")
               .replace("__HERR__", herr).replace("__CHIPS__", chips).replace("__CUERPO__", cuerpo))
     (RAIZ / "docs" / "datos" / "ver.json").write_text(json.dumps({"v": f"{hoy:%Y%m%d%H%M%S}"}), encoding="utf-8")
     (RAIZ / "docs" / "index.html").write_text(pagina.replace("__TITULO__", "").replace("__OPCIONES__", opciones(hoy, True)), encoding="utf-8")

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Torneo · Modelo tenis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<style>
+<script src="ava.js?v=1"></script><style>
 :root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--card:#fff;--court:#1e4fa8;--court2:#e7eefb;
  --ok:#138a5a;--ok2:#e3f4ec;--ko:#c2412d;--ko2:#fbe9e5;--mid:#b7841a;--mid2:#fbf3df;--ball:#d4e43c;
  --dur:#2f6fd6;--tie:#c8653a;--hie:#3e9a4a;--num:"Barlow Condensed","Arial Narrow",sans-serif}
@@ -65,42 +65,56 @@ table.ls tr.yo{background:var(--court2)}
 .rm{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid #eef1f5;text-decoration:none;color:var(--ink);font-size:14px}
 .rm .g{font-weight:700}.rm .p{color:var(--sub)}.rm .r{font:600 15px var(--num);text-align:right;white-space:nowrap}.rm .x{text-align:right;font-size:12px;color:var(--sub)}
 .rm .sor{background:var(--ball);color:var(--ink);font-size:11px;font-weight:700;border-radius:5px;padding:0 5px;margin-left:4px}
+
+main{padding:0 12px 20px}.tc{background:var(--ink);color:#fff;margin:0 -12px;padding:calc(6px + env(safe-area-inset-top)) 14px 16px 4px;display:flex;align-items:center;gap:4px}
+.tc .atras{width:46px;height:46px;flex:none;border:0;background:none;color:#fff;font:400 38px/1 Barlow,sans-serif;padding:0 0 6px;cursor:pointer}
+.tc h1{margin:0;font:700 27px/1.05 var(--num);display:flex;align-items:center;gap:8px}.tc h1 .fl{margin:0}.tc p{margin:3px 0 0;font-size:14px;color:#a9b6c8}
+nav.tt{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-bottom:1px solid var(--line);margin:0 -12px 14px}
+nav.tt button{font:600 15px Barlow,sans-serif;color:var(--sub);background:none;border:0;border-bottom:3px solid transparent;padding:13px 4px 10px;min-height:48px;cursor:pointer}nav.tt button.on{color:var(--court);border-color:var(--court)}
+.gr{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:0 0 14px}.gd{font:700 18px var(--num);margin:0 2px 7px}
+.fp{display:grid;grid-template-columns:46px 1fr;gap:2px 8px;align-items:center;padding:11px 14px;text-decoration:none;color:var(--ink);border-top:1px solid #eef1f5}.gr>:first-child{border-top:0!important}
+.fp .h{font:600 16.5px var(--num);color:var(--sub)}.fp .l{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;align-items:center;min-height:36px;font-size:16px;font-weight:600}.fp .l span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp .l b{font:700 19px var(--num)}.fp .l.no{color:var(--sub);font-weight:500}.fp .tip{grid-column:1/-1;margin-top:7px;background:var(--ok2);color:#0c5a3a;font-size:14px;font-weight:600;border-radius:9px;padding:7px 10px}
+.fr{display:block;padding:11px 14px;text-decoration:none;color:var(--ink);border-top:1px solid #eef1f5}.fr .l{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;align-items:center;min-height:36px;font-size:16px}.fr .l.w{font-weight:700}.fr .l:not(.w){color:var(--sub)}.fr .st{display:flex;gap:9px;font:600 19px var(--num)}.fr .st i{font-style:normal;min-width:14px;text-align:center}.fr .st i.g{color:var(--ink)}.fr .st sup{font-size:10px}
+.fr small{display:block;font-size:13px;color:var(--sub);margin:3px 0 0 39px}.fr small b{background:var(--ball);color:var(--ink);border-radius:5px;padding:0 6px}
+.fj{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:11px 14px;text-decoration:none;color:var(--ink);border-top:1px solid #eef1f5}.fj b{font-size:16.5px}.fj small{display:block;font-size:13.5px;color:var(--sub)}.fj .v{text-align:right;font:700 22px/1 var(--num)}.fj .v small{font:400 12.5px Barlow,sans-serif;margin-top:2px}
+.fl img{height:18px}.vacio{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
 </style></head><body>
-<header class="top"><nav><a href="index.html">← Chuleta</a><a href="jugadores.html">Fichas</a><a href="apuestas.html">Mis apuestas</a></nav></header>
 <main id="m"><p class="vacio">Cargando torneo…</p></main>
 <script>
 const ISO={"Argentina":"AR","Australia":"AU","Austria":"AT","Belarus":"BY","Belgium":"BE","Bolivia":"BO","Bosnia and Herzegovina":"BA","Brazil":"BR","Bulgaria":"BG","Canada":"CA","Chile":"CL","China":"CN","Chinese Taipei":"TW","Taiwan":"TW","Colombia":"CO","Croatia":"HR","Cyprus":"CY","Czech Republic":"CZ","Czechia":"CZ","Denmark":"DK","Dominican Republic":"DO","Ecuador":"EC","Egypt":"EG","Estonia":"EE","Finland":"FI","France":"FR","Georgia":"GE","Germany":"DE","Great Britain":"GB","United Kingdom":"GB","Greece":"GR","Hong Kong":"HK","Hungary":"HU","India":"IN","Indonesia":"ID","Ireland":"IE","Israel":"IL","Italy":"IT","Japan":"JP","Kazakhstan":"KZ","Latvia":"LV","Lebanon":"LB","Lithuania":"LT","Luxembourg":"LU","Malaysia":"MY","Mexico":"MX","Moldova":"MD","Monaco":"MC","Morocco":"MA","Netherlands":"NL","New Zealand":"NZ","Norway":"NO","Paraguay":"PY","Peru":"PE","Philippines":"PH","Poland":"PL","Portugal":"PT","Qatar":"QA","Romania":"RO","Russia":"RU","Saudi Arabia":"SA","Serbia":"RS","Singapore":"SG","Slovakia":"SK","Slovenia":"SI","South Africa":"ZA","South Korea":"KR","Korea":"KR","Spain":"ES","Sweden":"SE","Switzerland":"CH","Thailand":"TH","Tunisia":"TN","Turkey":"TR","Ukraine":"UA","United Arab Emirates":"AE","Uruguay":"UY","USA":"US","United States":"US","Uzbekistan":"UZ","Venezuela":"VE","Vietnam":"VN","Armenia":"AM","Azerbaijan":"AZ","Montenegro":"ME","North Macedonia":"MK","Kenya":"KE","Nigeria":"NG","Pakistan":"PK","Iran":"IR","Algeria":"DZ","Jordan":"JO","Costa Rica":"CR","Guatemala":"GT","El Salvador":"SV","Puerto Rico":"PR","Barbados":"BB","Jamaica":"JM","Iceland":"IS","Malta":"MT","Andorra":"AD"};
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=(x,d=2)=>x==null?'–':Number(x).toFixed(d).replace('.',',');
 const flag=p=>{const c=ISO[p];return c?`<span class="fl"><img src="banderas/${c.toLowerCase()}.svg" alt="${c}" title="${esc(p)}"></span>`:(p==='World'||p==='Europe'?'<span class="fl"><img src="banderas/mundo.svg" alt=""></span>':'')};
+const EJ=location.search==='?ej',LISTA=EJ?'ejemplo.html':'index.html';
+window.flag=flag;
 const ORD=['Q1','Q2','Q3','1/64-finals','1/32-finals','1/16-finals','1/8-finals','Quarter-finals','Semi-finals','Final'];
 const RN={'Q1':'Previa · 1.ª ronda','Q2':'Previa · 2.ª ronda','Q3':'Previa · ronda final','1/64-finals':'1/64','1/32-finals':'1/32','1/16-finals':'1/16','1/8-finals':'Octavos','Quarter-finals':'Cuartos','Semi-finals':'Semifinales','Final':'Final'};
 const SUP={dura:'dura',tierra:'tierra',hierba:'hierba'};
 async function pinta(){const m=document.getElementById('m'),k=decodeURIComponent(location.hash.slice(1));
- let T;try{T=await (await fetch('datos/torneos.json?'+Math.floor(Date.now()/600000))).json()}catch(e){m.innerHTML='<div class="card">No se pudieron cargar los torneos.</div>';return}
- const t=T[k];
- if(!t){m.innerHTML='<div class="card"><h2>Torneos de hoy y mañana</h2>'+Object.entries(T).map(([k,t])=>`<p><a href="#${k}">${flag(t.pais)}${esc(t.nombre)}</a> <small>${esc(t.circ)}</small></p>`).join('')+'</div>';return}
- // carga de cada jugador en el torneo
- const J={};const add=(p,h,gana)=>{const j=J[p[0]]=J[p[0]]||{id:p[0],n:p[1],pais:p[2],pj:0,min:0,q:false,ult:null};j.pj++;j.min+=h.min||0;if(/^Q/.test(h.r||''))j.q=true;if(!j.ult||h.f>j.ult.f)j.ult={f:h.f,gana}};
- for(const h of t.hechos){add(h.g,h,true);add(h.p,h,false)}
- const vivos={};for(const p of t.prox)for(const x of [p.a,p.b]){if(!x[0])continue;const j=J[x[0]]||{id:x[0],n:x[1],pais:x[2],pj:0,min:0,q:p.fase==='previa'};vivos[x[0]]={...j,fase:p.fase,qj:p.a===x?p.q:p.q!=null?1-p.q:null}}
- const hm=x=>x?`${Math.floor(x/60)} h ${String(x%60).padStart(2,'0')}`:'0 h';
- let h=`<div class="card"><div class="tor"><h1>${flag(t.pais)}${esc(t.nombre)}</h1><span class="tag">${esc(t.circ)}</span><span class="tag">${esc(t.sup)}</span></div>
-  <div class="meta">${t.hechos.length} partidos jugados en estos días · ${t.prox.length} por jugar</div></div>`;
- const V=Object.values(vivos).sort((a,b)=>(b.qj??0)-(a.qj??0));
- if(V.length)h+=`<div class="card"><h2>🎾 Siguen vivos (${V.length})</h2><div class="vivos">${V.map(j=>`<div class="vv">${flag(j.pais)}<b><a href="jugadores.html#${esc(j.id)}">${esc(j.n)}</a></b>${j.q?'<span class="tq">de la previa</span>':''}
-   <small>${j.pj?`${j.pj} partido${j.pj>1?'s':''} aquí · ${hm(j.min)} en pista`:'aún no ha jugado aquí'}${j.qj!=null?` · ${Math.round(j.qj*100)}% en su próximo`:''}</small></div>`).join('')}</div>
-   <div class="nota">Ordenados por su probabilidad en el próximo partido (cuota justa del mercado). «De la previa» = llegó desde la fase previa: más partidos en las piernas, pero también más ritmo (en 2025-26 eso no les perjudicó).</div></div>`;
- if(t.prox.length)h+=`<div class="card"><h2>⏭️ Por jugar</h2>${t.prox.sort((a,b)=>(a.ini||'').localeCompare(b.ini||'')).map(p=>{const d=p.ini?new Date(p.ini):null;
-   return `<a class="pr" href="index.html#m${esc(p.mid)}"><div class="h">${d?d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):''}<div style="font:500 11px Barlow">${d?d.toLocaleDateString('es-ES',{day:'numeric',month:'numeric'}):''}${p.fase==='previa'?' · previa':''}</div></div>
-   <div class="js"><div>${flag(p.a[2])}${esc(p.a[1])}</div><div>${flag(p.b[2])}${esc(p.b[1])}</div></div>
-   <div class="q">${p.q!=null?`<div>${nf(1/p.q)}</div><div>${nf(1/(1-p.q))}</div>`:'<div>–</div>'}</div></a>`}).join('')}<div class="nota">A la derecha, la cuota justa de cada uno. Toca un partido para abrir su ficha en la chuleta.</div></div>`;
- const rondas={},fmax={};for(const x of t.hechos){const k=x.r?(RN[x.r]||x.r):'Partidos del '+x.f.slice(8,10)+'/'+x.f.slice(5,7);(rondas[k]=rondas[k]||[]).push(x);fmax[k]=fmax[k]&&fmax[k]>x.f?fmax[k]:x.f}
- const orden=Object.keys(rondas).sort((a,b)=>fmax[b].localeCompare(fmax[a])||a.localeCompare(b));
- if(orden.length)h+=`<div class="card rd"><h2>📋 Resultados</h2>${orden.map(r=>`<h3>${esc(r)}</h3>${rondas[r].map(x=>{const sor=x.q!=null&&x.q<0.4;
-   return `<a class="rm" href="partido.html#${esc(x.g[0])}|${esc(x.f)}|${esc(x.p[0])}"><div><div class="g">${flag(x.g[2])}${esc(x.g[1])}${sor?'<span class="sor">sorpresa</span>':''}</div><div class="p">${flag(x.p[2])}${esc(x.p[1])}</div></div>
-   <div><div class="r">${esc(x.res)}</div><div class="x">${x.q!=null?Math.round(x.q*100)+'% · ':''}ver ›</div></div></a>`}).join('')}`).join('')}
-   <div class="nota">El porcentaje es lo que daban las casas al ganador. Toca un partido para ver cómo fue.</div></div>`;
- m.innerHTML=h;document.title=t.nombre+' · Torneo';window.scrollTo(0,0)}
+ let T;try{T=await (await fetch((EJ?'datos/torneos_ejemplo.json?':'datos/torneos.json?')+Math.floor(Date.now()/600000))).json()}catch(e){m.innerHTML='<div class="card">No se pudieron cargar los torneos.</div>';return}
+ const t=T[k];window.scrollTo(0,0);
+ const vel=v=>v==null?'':v>=1.5?' · pista rápida':v<=-1.5?' · pista lenta':'';
+ const cab=(ti,su)=>`<div class="tc"><button class="atras" aria-label="Volver" onclick="history.length>1?history.back():location.href=LISTA">‹</button><div><h1>${ti}</h1><p>${su}</p></div></div>`;
+ if(!t){const L=Object.entries(T);document.title='Torneos';m.innerHTML=cab('Torneos','Los que se juegan hoy y mañana')+'<div style="height:14px"></div>'+(L.length?`<div class="gr">${L.map(([k,t])=>`<a class="fj" href="#${k}"><span class="fl" style="justify-content:center;margin:0">${flag(t.pais).replace(/<\/?span[^>]*>/g,'')}</span><div><b>${esc(t.nombre)}</b><small>${esc(t.circ)} · ${esc(t.sup)}</small></div><div class="v">${t.prox.length}<small>por jugar</small></div></a>`).join('')}</div>`:'<p class="vacio">Hoy y mañana no hay torneos.</p>');return}
+ const ini=p=>p.ini?new Date(p.ini):null,J={};
+ for(const h of t.hechos)for(const [p,g] of [[h.g,1],[h.p,0]]){const j=J[p[0]]=J[p[0]]||{id:p[0],n:p[1],pais:p[2],g:0,pj:0,min:0,fuera:false};j.pj++;j.g+=g;j.min+=h.min||0;if(!g)j.fuera=true}
+ for(const p of t.prox)[p.a,p.b].forEach((x,i)=>{if(!x[0])return;const j=J[x[0]]=J[x[0]]||{id:x[0],n:x[1],pais:x[2],g:0,pj:0,min:0};j.fuera=false;j.q=p.q==null?null:i?1-p.q:p.q;j.prox=true});
+ const dia=d=>{const h=new Date(),x=new Date(d);const n=Math.round((new Date(x.toDateString())-new Date(h.toDateString()))/864e5);return n===0?'Hoy':n===1?'Mañana':n===-1?'Ayer':x.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())};
+ const grupos=(L,f)=>{const G=[];for(const x of L){const k=f(x);if(!G.length||G[G.length-1][0]!==k)G.push([k,[]]);G[G.length-1][1].push(x)}return G};
+ const V={
+ jugar(){const L=[...t.prox].sort((a,b)=>(a.ini||'').localeCompare(b.ini||''));if(!L.length)return '<p class="vacio">No queda ningún partido programado por ahora.</p>';
+  return grupos(L,p=>p.ini?dia(p.ini):'Sin hora').map(([d,L])=>`<h2 class="gd">${d}</h2><div class="gr">${L.map(p=>{const li=(x,q)=>`<div class="l">${ava(x[1],x[2],x[0])}<span class="n">${esc(x[1])}</span><b>${q==null?'–':nf(1/q)}</b></div>`;const s=p.sg;
+   return `<a class="fp" href="${LISTA}#m${esc(p.mid)}"><span class="h">${p.ini?ini(p).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):''}</span><div>${li(p.a,p.q)}${li(p.b,p.q==null?null:1-p.q)}</div>${s?`<span class="tip">📉 ${esc((s[0]?p.b:p.a)[1])} a ${nf(s[1])} en ${esc(s[2])} · entra a ${nf(s[3])} o más</span>`:''}</a>`}).join('')}</div>`).join('')+'<p class="nota">A la derecha, la cuota justa de cada jugador.</p>'},
+ res(){const L=[...t.hechos].sort((a,b)=>b.f.localeCompare(a.f)||ORD.indexOf(b.r)-ORD.indexOf(a.r));if(!L.length)return '<p class="vacio">Aún no se ha jugado ningún partido.</p>';
+  return grupos(L,x=>dia(x.f+'T12:00')+(x.r?' · '+(RN[x.r]||x.r):'')).map(([d,L])=>`<h2 class="gd">${esc(d)}</h2><div class="gr">${L.map(x=>{const S=[...(x.res||'').matchAll(/(\d+)-(\d+)(?:\((\d+)\))?/g)];
+   const st=i=>S.map(s=>`<i class="${+s[i]>+s[3-i]?'g':''}">${s[i]}${s[3]&&+s[i]<+s[3-i]?`<sup>${s[3]}</sup>`:''}</i>`).join('');const sor=x.q!=null&&x.q<.4;
+   return `<a class="fr" href="partido.html#${esc(x.g[0])}|${esc(x.f)}|${esc(x.p[0])}"><div class="l w">${ava(x.g[1],x.g[2],x.g[0])}<span>${esc(x.g[1])}</span><span class="st">${st(1)}</span></div><div class="l">${ava(x.p[1],x.p[2],x.p[0])}<span>${esc(x.p[1])}</span><span class="st">${st(2)}</span></div>
+   ${sor||x.e==='retirada'||x.e==='walkover'?`<small>${sor?`<b>Sorpresa</b> las casas le daban un ${Math.round(x.q*100)}%`:''}${x.e==='retirada'?' Se retiró el rival':x.e==='walkover'?' No se jugó':''}</small>`:''}</a>`}).join('')}</div>`).join('')},
+ jug(){const D=t.j||{},L=Object.values(J).filter(j=>!j.fuera).sort((a,b)=>((D[b.id]||[])[1]||0)-((D[a.id]||[])[1]||0));if(!L.length)return '<p class="vacio">Aún no hay jugadores confirmados.</p>';
+  return `<h2 class="gd">Siguen en el torneo (${L.length})</h2><div class="gr">${L.map(j=>{const d=D[j.id]||[];return `<a class="fj" href="jugadores.html#${esc(j.id)}">${ava(j.n,j.pais,j.id,'m')}<div><b>${esc(j.n)}</b><small>${[d[0]?'n.º '+d[0]:'',j.pj?`${j.g} ganado${j.g===1?'':'s'} aquí`:'aún no ha jugado aquí',d[2]||''].filter(Boolean).map(esc).join(' · ')}</small></div><div class="v">${d[1]||'–'}<small>nivel</small></div></a>`}).join('')}</div><p class="nota">Ordenados por su nivel en ${esc(t.sup)}, según lo que han dicho las cuotas en los dos últimos años.</p>`}};
+ document.title=t.nombre;m.innerHTML=cab(flag(t.pais)+esc(t.nombre),`${esc(t.circ)} · ${esc(t.sup)}${vel(t.vel)}`)+`<nav class="tt"><button data-v="jugar">Por jugar</button><button data-v="res">Resultados</button><button data-v="jug">Jugadores</button></nav><div id="v"></div>`;
+ const ve=v=>{document.getElementById('v').innerHTML=V[v]();m.querySelectorAll('.tt button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));try{sessionStorage.setItem('tv'+k,v)}catch(e){}};
+ m.querySelectorAll('.tt button').forEach(b=>b.onclick=()=>ve(b.dataset.v));let u;try{u=sessionStorage.getItem('tv'+k)}catch(e){}ve(V[u]?u:t.prox.length?'jugar':'res')}
 window.addEventListener('hashchange',pinta);pinta();
 </script><script src="nav.js?v=1"></script></body></html>

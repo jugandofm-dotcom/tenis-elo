@@ -6,7 +6,7 @@
 <title>Fichas de jugadores · tenis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<style>
+<script src="ava.js?v=1"></script><style>
 :root{--bg:#eef1f5;--card:#fff;--ink:#122033;--mute:#5b6778;--line:#dde3ea;--acc:#1e4fa8;--ok:#138a5a;--bad:#c2412d;--warn:#b7841a;--A:#1e4fa8;--B:#c2412d;--num:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;font-family:Barlow,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
@@ -102,7 +102,7 @@ input,button,select{font-family:inherit}
 </head>
 <body>
 <header class="top">
- <h1>Fichas de jugadores</h1>
+ <h1>Jugadores</h1>
  <div class="sub" id="sub">Cargando…</div>
  <nav><a href="index.html">← Chuleta</a><a href="apuestas.html">Mis apuestas</a><a href="ranking.html">Ranking</a></nav>
 </header>
@@ -143,7 +143,7 @@ async function init(){
  try{const r=await fetch('jugadores/indice.json',{cache:'no-cache'});const d=await r.json();
   IDX.lista=d.jugadores;d.jugadores.forEach((j,i)=>IDX.por[j[0]]=j);
   const pos={hombres:0,mujeres:0};IDX.lista.forEach(j=>{j.pos=++pos[j[3]]});
-  $('sub').innerHTML=`${d.jugadores.length} jugadores y jugadoras (ATP, Challenger, WTA, WTA 125) · datos hasta el ${fmtF(d.actualizado)} · <a href="index.html">Chuleta</a> · <a href="ranking.html">Ranking</a> · <a href="calculadora.html">Calculadora</a>`;
+  $('sub').innerHTML=`${d.jugadores.length} jugadores y jugadoras (ATP, Challenger, WTA, WTA 125) · datos hasta el ${fmtF(d.actualizado)}`;
  }catch(e){$('sub').textContent='No se pudo cargar el índice.';return}
  buscador('qa','la','a');buscador('qb','lb','b');
  window.addEventListener('hashchange',desdeHash);desdeHash();
@@ -285,10 +285,11 @@ function perfilRadar(f){
   <div class="sub">Percentil frente a su circuito en el último año (50 = normal, 90 = de los mejores), basado en ${n} partidos${n<20?' — pocos: tómalo con pinzas':''}. Saque y resto corregidos por el nivel de sus rivales.</div></div>`}
 function pintar(){
  const A=FICHAS[EST.a],B=EST.b?FICHAS[EST.b]:null;
- const fil=`<div class="ia"><button id="iabtn">📋 Copiar para IA (ChatGPT, Gemini…)</button><span class="sub" id="iamsg">Copia todos los datos de ${B?'los dos jugadores':'este jugador'} con su explicación, para pegarlos en una IA gratuita.</span><textarea id="iatxt" readonly></textarea></div><div class="filtros">${['todas','dura','cubierta','tierra','hierba'].map(s=>`<button data-s="${s}" class="${EST.sup===s?'on':''}">${s==='todas'?'Todas las superficies':s==='cubierta'?'Dura cubierta':s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`;
+ const fil=`<div class="filtros">${['todas','dura','cubierta','tierra','hierba'].map(s=>`<button data-s="${s}" class="${EST.sup===s?'on':''}">${s==='todas'?'Todas las superficies':s==='cubierta'?'Dura cubierta':s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`;
  let h=fil;
  if(B){h+=duelo(A,B)+comparar(A,B)}
  h+=`<div class="cols ${B?'dos':''}">${[A,B].filter(Boolean).map((f,i)=>`<div>${ficha(f,B?(i?'B':'A'):'')}</div>`).join('')}</div>`;
+ h+=`<div class="ia"><button id="iabtn">📋 Copiar para IA (ChatGPT, Gemini…)</button><span class="sub" id="iamsg">Copia todos los datos de ${B?'los dos jugadores':'este jugador'} con su explicación, para pegarlos en una IA gratuita.</span><textarea id="iatxt" readonly></textarea></div>`;
  $('main').innerHTML=h;
  document.querySelectorAll('.filtros button').forEach(b=>b.onclick=()=>{EST.sup=b.dataset.s;pintar()});
  $('iabtn').onclick=async()=>{const t=textoIA(A,B);try{if(window.AndroidBridge){if(window.AndroidBridge.copy(t)!=='ok')throw 0}else await navigator.clipboard.writeText(t);$('iamsg').textContent='¡Copiado! Pégalo en ChatGPT o Gemini y hazle tu pregunta al final.'}catch(e){const x=$('iatxt');x.style.display='block';x.value=t;x.select();$('iamsg').textContent='Selecciona todo el texto de abajo y cópialo.'}};
@@ -334,7 +335,7 @@ function ficha(f,lado){
  const es_=eloSup(f),max=Math.max(...Object.values(es_),f.val),min=Math.min(...Object.values(es_),f.val)-150;
  const t30=tendencia(f,30),t90=tendencia(f,90);
  const sr=f.saque_resto,ms=f.media_saque||{};
- let h=`<div class="card"><div class="cab"><div><div class="nombre ${lado}">${flagJ(f.pais)}${esc(f.nombre)}<button class="st ${leeSeg()[f.id]?'on':''}" data-id="${f.id}" data-n="${esc(f.nombre)}" title="Seguir">${leeSeg()[f.id]?'★':'☆'}</button></div><div class="sub">${esc(f.pais)} · ${f.sexo==='mujeres'?'WTA / WTA 125':'ATP / Challenger'}${f.ranking?' · ranking '+esc(f.ranking):''}${f.provisional?' <span class="chip">valoración provisional</span>':''}</div></div>
+ let h=`<div class="card"><div class="cab"><div><div class="nombre ${lado}">${ava(f.nombre,flagJ(f.pais),f.id,"m")}<span style="margin-left:10px">${esc(f.nombre)}</span><button class="st ${leeSeg()[f.id]?'on':''}" data-id="${f.id}" data-n="${esc(f.nombre)}" title="Seguir">${leeSeg()[f.id]?'★':'☆'}</button></div><div class="sub">${esc(f.pais)} · ${f.sexo==='mujeres'?'WTA / WTA 125':'ATP / Challenger'}${f.ranking?' · ranking '+esc(f.ranking):''}${f.provisional?' <span class="chip">valoración provisional</span>':''}</div></div>
   <div class="sub" style="text-align:right">${ix.pos?`n.º <b>${ix.pos}</b> en valoración de mercado`:''}<br>${f.partidos_elo} partidos en 2025-26 (${f.partidos_con_cuota} con cuotas)</div></div>
   <div class="kpis">
    <div class="kpi" style="background:#e5f4e4"><b>${f.val}</b><span>Valoración de mercado</span></div>

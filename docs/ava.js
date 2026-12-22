@@ -1,0 +1,7 @@
+// Círculo con las iniciales y la bandera del jugador (no usamos fotos: no tenemos derechos sobre ellas)
+window.ava=(nombre,pais,id,cls)=>{const n=String(nombre||'').trim().split(/\s+/),ini=n.filter(x=>/\.$/.test(x)||/\.-/.test(x))[0]||'',ap=n.filter(x=>x!==ini)[0]||'';
+ const tx=((ini[0]||'')+(ap[0]||'')).toUpperCase()||'?';let h=0;for(const c of String(id||nombre||''))h=(h*31+c.charCodeAt(0))%12;
+ const f=typeof pais==='string'&&/^<|^$/.test(pais)?pais:(window.flag?window.flag(pais):'');const im=(f.match(/<img[^>]*>/)||[''])[0];
+ return `<span class="ava a${h} ${cls||''}" aria-hidden="true">${tx.replace(/[<>&]/g,'')}${im}</span>`};
+(()=>{const T=['#1e4fa8','#8a3b6b','#0f6e6a','#a3491f','#4b4fa3','#3a6b2c','#8b2f3a','#2c5f7c','#6b4a9c','#7a5c12','#14657f','#5a4636'];
+const s=document.createElement('style');s.textContent='.ava{position:relative;flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font:700 13px/1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.02em}.ava img{position:absolute;right:-4px;bottom:-2px;height:10.5px!important;width:auto!important;aspect-ratio:4/3;border-radius:2px;box-shadow:0 0 0 1.5px #fff}.ava.g{width:64px;height:64px;font-size:26px}.ava.g img{height:19px!important;right:-3px;bottom:0;box-shadow:0 0 0 2px #fff}.ava.m{width:42px;height:42px;font-size:18px}.ava.m img{height:13px!important}'+T.map((c,i)=>`.ava.a${i}{background:${c}}`).join('');document.head.appendChild(s)})();
