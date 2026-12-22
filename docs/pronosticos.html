@@ -8,7 +8,7 @@
 header{background:var(--ink);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13.5px;color:#a9b6c8}
 main{padding:12px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:20px 2px 8px}
 .tt{display:grid;grid-template-columns:1fr 1fr;background:#dde3ea;border-radius:12px;padding:4px;gap:4px}.tt button{border:0;background:none;border-radius:9px;padding:11px;font:600 15px Barlow,sans-serif;color:var(--sub);cursor:pointer}.tt button.on{background:#fff;color:var(--ink)}
-.c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 10px}.c .m{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--sub);margin-bottom:10px}
+.c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 10px}.c .cb{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--sub);margin-bottom:10px}
 .d{display:grid;grid-template-columns:1fr 1fr;gap:10px}.d>div{display:flex;align-items:center;gap:9px;min-width:0}.d>div:last-child{flex-direction:row-reverse;text-align:right}.d>div>span:not(.ava)>b{display:block;font-size:15.5px;line-height:1.2;overflow-wrap:anywhere}.d small{color:var(--sub);font-size:13px}
 .pp{display:flex;justify-content:space-between;font:700 30px/1 var(--num);margin:12px 0 2px}.pp span.no{color:#a9b3c0}
 input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--court);cursor:pointer}
@@ -42,7 +42,7 @@ function hacer(){const S=Object.fromEntries(lee().map(x=>[x.id,x])),L=lista();
  const T=L.sort((a,b)=>!!S[a.p.mid]-!!S[b.p.mid]),V=T.slice(0,N);
  M.innerHTML='<h2>Partidos</h2>'+V.map(({p,t})=>{const x=S[p.mid],r=i=>((t.j||{})[i]||[])[0],h=new Date(p.ini).toLocaleString('es-ES',{weekday:'short',hour:'2-digit',minute:'2-digit'});
   const J=z=>`<div>${ava(z[1],z[2],z[0],'m',r(z[0]))}<span><b>${esc(z[1])}</b><small>${r(z[0])?'n.º '+r(z[0]):'sin ranking'}</small></span></div>`;
-  return `<div class="c" data-m="${esc(p.mid)}"><div class="m"><span>${esc(t.nombre)}, ${esc(t.sup)}</span><span>${EJ?'':h}</span></div><div class="d">${J(p.a)}${J(p.b)}</div>
+  return `<div class="c" data-m="${esc(p.mid)}"><div class="cb"><span>${esc(t.nombre)}, ${esc(t.sup)}</span><span>${EJ?'':h}</span></div><div class="d">${J(p.a)}${J(p.b)}</div>
   ${x?`<div class="re">${dice(x)}</div>`:`<div class="pp"><span class="no">50%</span><span class="no">50%</span></div><input type="range" min="5" max="95" value="50" aria-label="Probabilidad de ${esc(p.a[1])}"><div class="bt"><a href="jugadores.html#${esc(p.a[0])},${esc(p.b[0])}">Comparar fichas</a><button disabled>Guardar</button></div>`}</div>`}).join('')+(T.length>N?`<button class="mas">Ver más partidos (${T.length-N})</button>`:'')+'<p class="nota">No se puede cambiar después de guardar: así la cuota no te influye. En las fichas hay cuotas de partidos anteriores, pero no la de hoy.</p>'}
 M.addEventListener('input',e=>{const c=e.target.closest('.c');if(!c)return;const v=+e.target.value,s=c.querySelectorAll('.pp span');s[0].textContent=v+'%';s[1].textContent=(100-v)+'%';s[0].className=v>=50?'':'no';s[1].className=v<=50?'':'no';c.querySelector('button').disabled=false;e.target.setAttribute('aria-valuetext',v+'%')});
 M.addEventListener('click',e=>{if(e.target.closest('.mas')){N+=15;return hacer()}const b=e.target.closest('.c button');if(!b)return;const c=b.closest('.c'),{p,t}=lista().find(z=>z.p.mid===c.dataset.m)||{};if(!p){b.disabled=true;b.textContent='Ya ha empezado';return}
