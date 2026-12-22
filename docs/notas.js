@@ -31,7 +31,7 @@ function forma(el,id){const n=(JSON.parse(el.dataset.j).find(x=>x[0]===id)||[])[
 const marca=(q,s)=>{q.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===s))};
 document.addEventListener('click',ev=>{const b=ev.target.closest('.ntj button');if(!b)return;const el=b.closest('.ntj'),q=el.firstElementChild,d=b.dataset;ev.preventDefault();
  if(d.nueva)return forma(el,d.nueva);if('cancela' in d)return pinta(el);
- if(d.c){b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));if(!q.dataset.man){const s=[...q.querySelectorAll('[data-c].on')].reduce((a,x)=>a+T[x.dataset.c][1],0);marca(q,q.querySelector('[data-c].on')?Math.sign(s):NaN)}return}
+ if(d.c){q.querySelector('.er').hidden=true;b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));if(!q.dataset.man){const s=[...q.querySelectorAll('[data-c].on')].reduce((a,x)=>a+T[x.dataset.c][1],0);marca(q,q.querySelector('[data-c].on')?Math.sign(s):NaN)}return}
  if(d.s!=null){q.dataset.man=1;return marca(q,+d.s)}
  if(d.borra){if(b.dataset.seg){guarda(todas().map(x=>x.id===d.borra?{id:x.id,j:x.j,x:1,mod:Date.now()}:x));return todo()}b.dataset.seg=1;b.textContent='Borrar';b.style.cssText='font-size:14px;color:#b3341f;font-weight:600';setTimeout(()=>{if(b.isConnected){delete b.dataset.seg;b.textContent='×';b.style.cssText=''}},3000);return}
  if('guarda' in d){const c=[...q.querySelectorAll('[data-c].on')].map(x=>x.dataset.c),t=q.querySelector('textarea').value.trim(),s=q.querySelector('[data-s].on');
