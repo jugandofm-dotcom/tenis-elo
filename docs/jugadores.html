@@ -6,7 +6,7 @@
 <title>Fichas de jugadores · tenis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<script src="ava.js?v=1"></script><style>
+<script src="ava.js?v=2"></script><style>
 :root{--bg:#eef1f5;--card:#fff;--ink:#122033;--mute:#5b6778;--line:#dde3ea;--acc:#1e4fa8;--ok:#138a5a;--bad:#c2412d;--warn:#b7841a;--A:#1e4fa8;--B:#c2412d;--num:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;font-family:Barlow,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
@@ -30,6 +30,7 @@ main{padding:6px 16px 40px;max-width:1150px;margin:0 auto;overflow-x:hidden}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 .card h2{font-size:16px;margin:0 0 10px}
 .card h3{font-size:14px;margin:14px 0 6px;color:var(--mute);font-weight:600}
+.enl{display:flex;gap:8px;margin-top:10px}.enl a{border:1px solid #1e4fa8;color:#1e4fa8;border-radius:8px;padding:9px 12px;font-size:14px;font-weight:600;line-height:1;text-decoration:none}
 .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .nombre{font-size:22px;font-weight:700}
 .nombre.A{color:var(--A)}.nombre.B{color:var(--B)}
@@ -327,6 +328,8 @@ function bloqueAnterior(f){
  const titulo=lista.length?`Partidos de esta semana <span class="chip">${lista.length}</span>`:'Partido anterior';
  const cuerpo=(lista.length?lista:[o0]).map(o=>detallePartido(f,o)).join('');
  return `<div class="card"><h2>${titulo}</h2>${cuerpo}<div style="font-size:14px;padding-top:8px;border-top:1px solid var(--line)">DR medio: semana ${drc(o0.drSem)} · temporada ${drc(o0.drTemp)} · histórico ${drc(o0.drHist)}</div></div>`}
+const enlaces=f=>{const x=f.enl;if(!x)return '';const m=f.sexo==='mujeres'?'w':'',A=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+ return `<div class="enl">${A(`https://www.tennisabstract.com/cgi-bin/${m}player.cgi?p=${encodeURIComponent(x[1])}`,'Tennis Abstract')}${x[0]?A(`https://tennistack.com/player/${esc(x[0])}`,'TenniStack'):''}</div>`};
 function ficha(f,lado){
  const ix=IDX.por[f.id]||[],es=estado(f),ps=filtrados(f),ult10=resumen(ps.slice(0,10)),ult25=resumen(ps.slice(0,25));
  const corte=new Date(Date.now()-365*864e5).toISOString().slice(0,10),c3=new Date(Date.now()-92*864e5).toISOString().slice(0,10);
@@ -335,7 +338,7 @@ function ficha(f,lado){
  const es_=eloSup(f),max=Math.max(...Object.values(es_),f.val),min=Math.min(...Object.values(es_),f.val)-150;
  const t30=tendencia(f,30),t90=tendencia(f,90);
  const sr=f.saque_resto,ms=f.media_saque||{};
- let h=`<div class="card"><div class="cab"><div><div class="nombre ${lado}">${ava(f.nombre,flagJ(f.pais),f.id,"m")}<span style="margin-left:10px">${esc(f.nombre)}</span><button class="st ${leeSeg()[f.id]?'on':''}" data-id="${f.id}" data-n="${esc(f.nombre)}" title="Seguir">${leeSeg()[f.id]?'★':'☆'}</button></div><div class="sub">${esc(f.pais)} · ${f.sexo==='mujeres'?'WTA / WTA 125':'ATP / Challenger'}${f.ranking?' · ranking '+esc(f.ranking):''}${f.provisional?' <span class="chip">valoración provisional</span>':''}</div></div>
+ let h=`<div class="card"><div class="cab"><div><div class="nombre ${lado}">${ava(f.nombre,flagJ(f.pais),f.id,"m",f.ranking)}<span style="margin-left:10px">${esc(f.nombre)}</span><button class="st ${leeSeg()[f.id]?'on':''}" data-id="${f.id}" data-n="${esc(f.nombre)}" title="Seguir">${leeSeg()[f.id]?'★':'☆'}</button></div><div class="sub">${esc(f.pais)} · ${f.sexo==='mujeres'?'WTA / WTA 125':'ATP / Challenger'}${f.ranking?' · ranking '+esc(f.ranking):''}${f.provisional?' <span class="chip">valoración provisional</span>':''}</div>${enlaces(f)}</div>
   <div class="sub" style="text-align:right">${ix.pos?`n.º <b>${ix.pos}</b> en valoración de mercado`:''}<br>${f.partidos_elo} partidos en 2025-26 (${f.partidos_con_cuota} con cuotas)</div></div>
   <div class="kpis">
    <div class="kpi" style="background:#e5f4e4"><b>${f.val}</b><span>Valoración de mercado</span></div>

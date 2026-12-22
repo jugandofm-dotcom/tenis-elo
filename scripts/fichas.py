@@ -183,6 +183,8 @@ def main():
                                      num(f.get("cuota_apertura_ganador" if gana else "cuota_apertura_perdedor")),
                                      f["match_id"], f.get("pais_torneo", "")])
     SALIDA.mkdir(parents=True, exist_ok=True)
+    import nombres
+    ENL = nombres.enlaces()
     indice, escritos = [], 0
     for pid, (sx, j) in actual.items():
         ps = partidos.get(pid, [])
@@ -191,7 +193,7 @@ def main():
         sr_j = sr.get(sx, {}).get("jugadores", {}).get(pid)
         cols = sr.get(sx, {}).get("columnas", [])
         ficha = {
-            "id": pid, "nombre": j["nombre"], "pais": j["pais"], "sexo": sx, "ranking": j["ranking"],
+            "id": pid, "enl": ENL.get(pid), "nombre": j["nombre"], "pais": j["pais"], "sexo": sx, "ranking": j["ranking"],
             "val": j["valoracion"], "val_dura": j["val_dura"], "val_tierra": j["val_tierra"], "val_hierba": j["val_hierba"],
             "partidos_con_cuota": j["partidos_con_cuota"],
             "elo": j["elo"], "elo_dura": j["elo_dura"], "elo_tierra": j["elo_tierra"], "elo_hierba": j["elo_hierba"],

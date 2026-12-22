@@ -3,7 +3,7 @@
 <title>Torneo · Modelo tenis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<script src="ava.js?v=1"></script><style>
+<script src="ava.js?v=2"></script><style>
 :root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--card:#fff;--court:#1e4fa8;--court2:#e7eefb;
  --ok:#138a5a;--ok2:#e3f4ec;--ko:#c2412d;--ko2:#fbe9e5;--mid:#b7841a;--mid2:#fbf3df;--ball:#d4e43c;
  --dur:#2f6fd6;--tie:#c8653a;--hie:#3e9a4a;--num:"Barlow Condensed","Arial Narrow",sans-serif}
@@ -104,7 +104,7 @@ async function pinta(){const m=document.getElementById('m'),k=decodeURIComponent
  const grupos=(L,f)=>{const G=[];for(const x of L){const k=f(x);if(!G.length||G[G.length-1][0]!==k)G.push([k,[]]);G[G.length-1][1].push(x)}return G};
  const V={
  jugar(){const L=[...t.prox].sort((a,b)=>(a.ini||'').localeCompare(b.ini||''));if(!L.length)return '<p class="vacio">No queda ningún partido programado por ahora.</p>';
-  return grupos(L,p=>p.ini?dia(p.ini):'Sin hora').map(([d,L])=>`<h2 class="gd">${d}</h2><div class="gr">${L.map(p=>{const li=(x,q)=>`<div class="l">${ava(x[1],x[2],x[0])}<span class="n">${esc(x[1])}</span><b>${q==null?'–':nf(1/q)}</b></div>`;const s=p.sg;
+  return grupos(L,p=>p.ini?dia(p.ini):'Sin hora').map(([d,L])=>`<h2 class="gd">${d}</h2><div class="gr">${L.map(p=>{const li=(x,q)=>`<div class="l">${ava(x[1],x[2],x[0],'',((t.j||{})[x[0]]||[])[0])}<span class="n">${esc(x[1])}</span><b>${q==null?'–':nf(1/q)}</b></div>`;const s=p.sg;
    return `<a class="fp" href="${LISTA}#m${esc(p.mid)}"><span class="h">${p.ini?ini(p).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):''}</span><div>${li(p.a,p.q)}${li(p.b,p.q==null?null:1-p.q)}</div>${s?`<span class="tip">📉 ${esc((s[0]?p.b:p.a)[1])} a ${nf(s[1])} en ${esc(s[2])} · entra a ${nf(s[3])} o más</span>`:''}</a>`}).join('')}</div>`).join('')+'<p class="nota">A la derecha, la cuota justa de cada jugador.</p>'},
  res(){const L=[...t.hechos].sort((a,b)=>b.f.localeCompare(a.f)||ORD.indexOf(b.r)-ORD.indexOf(a.r));if(!L.length)return '<p class="vacio">Aún no se ha jugado ningún partido.</p>';
   return grupos(L,x=>dia(x.f+'T12:00')+(x.r?' · '+(RN[x.r]||x.r):'')).map(([d,L])=>`<h2 class="gd">${esc(d)}</h2><div class="gr">${L.map(x=>{const S=[...(x.res||'').matchAll(/(\d+)-(\d+)(?:\((\d+)\))?/g)];
@@ -112,7 +112,7 @@ async function pinta(){const m=document.getElementById('m'),k=decodeURIComponent
    return `<a class="fr" href="partido.html#${esc(x.g[0])}|${esc(x.f)}|${esc(x.p[0])}"><div class="l w">${ava(x.g[1],x.g[2],x.g[0])}<span>${esc(x.g[1])}</span><span class="st">${st(1)}</span></div><div class="l">${ava(x.p[1],x.p[2],x.p[0])}<span>${esc(x.p[1])}</span><span class="st">${st(2)}</span></div>
    ${sor||x.e==='retirada'||x.e==='walkover'?`<small>${sor?`<b>Sorpresa</b> las casas le daban un ${Math.round(x.q*100)}%`:''}${x.e==='retirada'?' Se retiró el rival':x.e==='walkover'?' No se jugó':''}</small>`:''}</a>`}).join('')}</div>`).join('')},
  jug(){const D=t.j||{},L=Object.values(J).filter(j=>!j.fuera).sort((a,b)=>((D[b.id]||[])[1]||0)-((D[a.id]||[])[1]||0));if(!L.length)return '<p class="vacio">Aún no hay jugadores confirmados.</p>';
-  return `<h2 class="gd">Siguen en el torneo (${L.length})</h2><div class="gr">${L.map(j=>{const d=D[j.id]||[];return `<a class="fj" href="jugadores.html#${esc(j.id)}">${ava(j.n,j.pais,j.id,'m')}<div><b>${esc(j.n)}</b><small>${[d[0]?'n.º '+d[0]:'',j.pj?`${j.g} ganado${j.g===1?'':'s'} aquí`:'aún no ha jugado aquí',d[2]||''].filter(Boolean).map(esc).join(' · ')}</small></div><div class="v">${d[1]||'–'}<small>nivel</small></div></a>`}).join('')}</div><p class="nota">Ordenados por su nivel en ${esc(t.sup)}, según lo que han dicho las cuotas en los dos últimos años.</p>`}};
+  return `<h2 class="gd">Siguen en el torneo (${L.length})</h2><div class="gr">${L.map(j=>{const d=D[j.id]||[];return `<a class="fj" href="jugadores.html#${esc(j.id)}">${ava(j.n,j.pais,j.id,'m',d[0])}<div><b>${esc(j.n)}</b><small>${[d[0]?'n.º '+d[0]:'',j.pj?`${j.g} ganado${j.g===1?'':'s'} aquí`:'aún no ha jugado aquí',d[2]||''].filter(Boolean).map(esc).join(' · ')}</small></div><div class="v">${d[1]||'–'}<small>nivel</small></div></a>`}).join('')}</div><p class="nota">Ordenados por su nivel en ${esc(t.sup)}, según lo que han dicho las cuotas en los dos últimos años.</p>`}};
  document.title=t.nombre;m.innerHTML=cab(flag(t.pais)+esc(t.nombre),`${esc(t.circ)} · ${esc(t.sup)}${vel(t.vel)}`)+`<nav class="tt"><button data-v="jugar">Por jugar</button><button data-v="res">Resultados</button><button data-v="jug">Jugadores</button></nav><div id="v"></div>`;
  const ve=v=>{document.getElementById('v').innerHTML=V[v]();m.querySelectorAll('.tt button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));try{sessionStorage.setItem('tv'+k,v)}catch(e){}};
  m.querySelectorAll('.tt button').forEach(b=>b.onclick=()=>ve(b.dataset.v));let u;try{u=sessionStorage.getItem('tv'+k)}catch(e){}ve(V[u]?u:t.prox.length?'jugar':'res')}

@@ -6,6 +6,7 @@ de cada torneo. No busca cuotas de las casas: da la cuota mínima a partir de la
 Genera docs/index.html (la página que se ve en el móvil) y datos/chuletas/AAAA-MM-DD.csv
 Uso: APIFY_TOKEN=... python scripts/chuleta.py      |   python scripts/chuleta.py --archivo programados.json
 """
+import functools
 import csv, html, json, os, re, sys, urllib.request
 from urllib.parse import quote
 from datetime import date, datetime, timedelta, timezone
@@ -15,6 +16,7 @@ import modelo
 import analisis as AN
 from combinar import combinar, vale
 import prevision as PV
+import nombres as NB
 
 RAIZ = Path(__file__).resolve().parent.parent
 TOURS = ["atp", "wta", "challenger-men", "challenger-women"]
@@ -1562,15 +1564,24 @@ def bandera(pais):
     return f"<img src='banderas/{c.lower()}.svg' alt='{c}' title='{html.escape(pais)}'>"
 
 
-def ava(nombre, pais, jid, cls=""):
-    """Círculo con iniciales y bandera; igual que docs/ava.js."""
+def aro(rk):
+    """Aro del círculo: oro top 10, plata top 50, azul top 100."""
+    try:
+        rk = int(rk)
+    except (TypeError, ValueError):
+        return ""
+    return " r1" if rk <= 10 else " r2" if rk <= 50 else " r3" if rk <= 100 else ""
+
+
+def ava(nombre, pais, jid, cls="", rk=None):
+    """Círculo con la bandera de fondo, iniciales y aro por ranking; igual que docs/ava.js."""
     n = (nombre or "").strip().split()
     ini = next((x for x in n if x.endswith(".") or ".-" in x), "")
     ap = next((x for x in n if x != ini), "")
     h = 0
     for c in (jid or nombre or ""):
         h = (h * 31 + ord(c)) % 12
-    return f"<span class='ava a{h} {cls}' aria-hidden='true'>{html.escape(((ini[:1]) + (ap[:1])).upper() or '?')}{bandera(pais)}</span>"
+    return f"<span class='ava a{h} {cls}{aro(rk)}' aria-hidden='true'>{bandera(pais)}<b>{html.escape(((ini[:1]) + (ap[:1])).upper() or '?')}</b></span>"
 
 
 # Qué dice el histórico de cada pista (scripts/backtest_pistas.py, 2025-26). Solo las "probadas" cuentan en "Para mirar".
@@ -2081,6 +2092,11 @@ def pistas_html(pis, extra=()):
             "<p class='nu'>Ayudan a entender el partido. Por sí solas no dan beneficio: lo que decide es el precio.</p></div>")
 
 
+@functools.lru_cache(1)
+def NB_J():
+    return NB.enlaces()
+
+
 def cabecera_partido(f, id1, id2, rA, rB, mk, pA):
     """Los dos jugadores frente a frente con su probabilidad."""
     e, nf = html.escape, lambda x: f"{x:.2f}".replace(".", ",")
@@ -2091,8 +2107,9 @@ def cabecera_partido(f, id1, id2, rA, rB, mk, pA):
         fi = AN.ficha(jid) or {}
         rk = pj.get("rank") or fi.get("ranking")
         p = None if q is None else (q if lado == 0 else 1 - q)
-        lados.append(f"<div class='hj'>{ava(nombre, pj.get('country') or fi.get('pais'), jid, 'g')}<a href='jugadores.html#{e(jid)}'>{e(nombre)}</a>"
+        lados.append(f"<div class='hj'>{ava(nombre, pj.get('country') or fi.get('pais'), jid, 'g', rk)}<a href='jugadores.html#{e(jid)}'>{e(nombre)}</a>"
                      f"<small>{f'n.º {rk}' if rk else 'sin ranking'}<button type='button' class='st' data-id='{e(jid or '')}' data-n='{e(nombre)}' aria-label='Seguir a {e(nombre)}'>☆</button></small>"
+                     + (f"<span class='enl'>{enl}</span>" if (enl := "".join(f"<a href='{e(u)}' target='_blank' rel='noopener'>{w}</a>" for w, u in NB.urls(jid, fi.get("sexo"), NB_J()))) else "")
                      + (f"<b class='{'fav' if p >= .5 else ''}'>{p:.0%}</b><i>cuota justa {nf(1 / p)}</i>" if p else "") + "</div>")
     barra = f"<div class='hb'><i style='width:{q * 100:.0f}%'></i></div>" if q is not None else ""
     return f"<div class='hero'><div class='hjs'>{lados[0]}<span class='vs'>{e(f['hora'][6:])}</span>{lados[1]}</div>{barra}</div>"
@@ -2586,7 +2603,8 @@ def generar(filas):
                 zu = "<i class='zu' title='zurdo'>zurdo</i>" if PF_.manos().get(id1 if lado == 0 else id2) == "L" else ""
                 ic = ic if ic in ("🔥", "🥶") else ""
                 tit = {"🔥": "en gran momento", "🥶": "en mal momento"}.get(ic, "")
-                return (f"<span class='pl'>{ava(nombre, paisj, id1 if lado == 0 else id2)}<span class='nm'>{e(nombre)}{f'<i title={chr(39)}{tit}{chr(39)}>{ic}</i>' if ic else ''}</span>"
+                rkj = ((f["r"].get("player1") if lado == 0 else f["r"].get("player2")) or {}).get("rank")
+                return (f"<span class='pl'>{ava(nombre, paisj, id1 if lado == 0 else id2, '', rkj)}<span class='nm'>{e(nombre)}{f'<i title={chr(39)}{tit}{chr(39)}>{ic}</i>' if ic else ''}</span>"
                         f"<span class='pr'>{pr}</span>{od}</span>")
             f["_sg"] = sg
             marcas = (f"<span class='tip'>📉 {e(sg['nombre'])} a {nf(sg['cuota'])} en {e(sg['casa'])} · entra a {nf(sg['minima'])} o más</span>" if sg else "")
