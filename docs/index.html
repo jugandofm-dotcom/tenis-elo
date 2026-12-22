@@ -302,22 +302,22 @@ ul.clv,.cj2 .mas ul{list-style:none;margin:0;padding:0}.clv li,.cj2 .mas li{disp
 .hoy,.lst{display:none!important}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom));z-index:80}
 </style></head><body>
-<header class="app"><div class="in"><div><h1>Partidos</h1><span class="up">Actualizado el 22/12 a las 18:00</span></div>
+<header class="app"><div class="in"><div><h1>Partidos</h1><span class="up">Actualizado el 22/12 a las 17:55</span></div>
 </div></header>
 <div class="wrap">
 <div class="bar"><div class="seg" id="seg"></div><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo"></div>
-<div class="chips"><span class="sep"></span><button class="f" data-f="p">Con precio</button><button class="l" data-f="l">En juego</button><button class="s" data-f="s">Siguiendo <span id="nseg"></span></button></div></div>
+<div class="chips"><button data-c="Todos">Todos</button><button data-c="ATP">ATP</button><button data-c="Challenger">Challenger</button><button data-c="WTA">WTA</button><button data-c="WTA 125">WTA 125</button><span class="sep"></span><button class="f" data-f="p">Con precio</button><button class="l" data-f="l">En juego</button><button class="s" data-f="s">Siguiendo <span id="nseg"></span></button></div></div>
 <div class="dst" id="dst" hidden><h2>Con precio ahora</h2><div class="f" id="dstf"></div></div>
 <div class="pmi" id="pmi" hidden><h2>Para mirar primero</h2><div id="pmil"></div></div>
 <a class="ppr" id="ppr" href="pronosticos.html" hidden><b>Haz tu pronóstico</b><span>Sin ver las cuotas, para saber si tu ojo acierta más que las casas</span></a>
 <div class="cnt" id="cnt"></div>
 <div class='rec vac'><h4>El tenis vuelve en 10 días</h4><p>El 1 de enero, con la United Cup. Los avisos empezarán a llegar la tarde anterior.</p></div><div id='pend'></div><div class='rec vac'><h4>Últimas finales</h4><div class='fin2'><a href='partido.html#Auos4BEK|2026-12-20|SATGSBer'><b>Roca Batalla O.</b> ganó a Kicker N.<small>Blumenau, Challenger · 4-6 6-3 6-3</small></a><a href='partido.html#OvVukjgr|2026-12-20|zsPR6kKa'><b>Tabacco G.</b> ganó a Gulin S.<small>Guanzate, Challenger · 7-6(2) 6-7(5) 6-1</small></a><a href='partido.html#WpchB57t|2026-12-20|Ao5rMlse'><b>Ficovich J. P.</b> ganó a Alves M.<small>La Paz 2, Challenger · 3-6 6-3 6-2</small></a><a href='partido.html#GtQpXmDE|2026-12-20|AkljckX2'><b>Sharipov M.</b> ganó a Moriya H.<small>Nonthaburi 4, Challenger · 4-6 6-3 6-4</small></a><a href='partido.html#dzbgeEFF|2026-12-20|nLHKqCzb'><b>Alexandrova E.</b> ganó a Garland J.<small>Limoges, WTA 125 · 7-6(5) 4-6 6-3</small></a><a href='partido.html#AoOnGZEp|2026-12-13|67fP0sJ3'><b>Landaluce M.</b> ganó a Blanch Dar.<small>Next Gen Finals - Reggio Calabria, ATP · 4-0 4-2 3-4(4) 4-2</small></a></div></div><div class='rec vac'><h4>Mientras tanto</h4><p><a href='ejemplo.html'>Ver un día de ejemplo</a> para practicar con la app.</p><p><a href='pronosticos.html?ej'>Hacer pronósticos de prueba</a> con partidos de la semana pasada.</p></div>
 <div class="vacio-filtro" id="nada">Ningún partido cumple el filtro. Quita la búsqueda o elige «Todos».</div>
-<div class="tools"><h2>Más</h2></div>
+<div class="tools"><h2>Más</h2><details><summary>Cómo leer esta página</summary><div class='txt'><p><b>En la lista</b>, a la derecha de cada jugador está su probabilidad y su cuota justa (sin el margen de la casa). <b>▼</b> quiere decir que ha bajado desde que abrió, porque entra dinero en él; <b>▲</b>, que ha subido. 🔥 llega en gran momento y 🥶 en mal momento.</p><p><b>Toca un partido</b> para abrirlo. Lo primero que verás es si alguna de tus casas paga lo suficiente y, si no, a partir de qué cuota compensa.</p><p><b>Toca el nombre de un torneo</b> para ver lo que queda por jugar, los resultados y los jugadores que siguen.</p></div></details></div>
 </div>
 <script src="comun.js?v=1"></script><script src="sync.js?v=3"></script><script src="notas.js?v=2"></script><script src="repaso.js?v=3"></script>
 <script>
-(function(){const VER='20261222180000';if(/ejemplo/.test(location.pathname))return;
+(function(){const VER='20261222175554';if(/ejemplo/.test(location.pathname))return;
  fetch('datos/ver.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v>VER)location.replace(location.pathname+'?v='+d.v+location.hash)}).catch(()=>{})})();
 const q=document.getElementById('q'),cnt=document.getElementById('cnt');let dsel='',circ='Todos',mdia='Todos',fv=false,fe=false,fl=false,fp=false,fs=false;
 const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
