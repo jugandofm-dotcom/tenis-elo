@@ -444,11 +444,13 @@ def main():
         (LENTAS_RUTA.parent / "vigia_ult.json").write_text(json.dumps({"t": ahora.isoformat()}), encoding="utf-8")
     LENTAS_RUTA.write_text(json.dumps(LENTAS, ensure_ascii=False), encoding="utf-8")
     try:
-        from combinar import torneo
+        from combinar import info, torneo
         vis = {r.get("matchId"): r for r in json.loads((RAIZ / "datos" / "vistos.json").read_text(encoding="utf-8")).values()}
         for a in crudo:
             if a.get("mid") and not a.get("tor") and torneo(vis.get(a["mid"])):
                 a["tor"] = torneo(vis[a["mid"]])
+            if a.get("mid") and not a.get("i") and info(vis.get(a["mid"])):
+                a["i"] = info(vis[a["mid"]])
     except Exception as ex:
         print("Vigía: aviso torneo:", ex)
     al["dinero_crudo"] = crudo

@@ -39,34 +39,35 @@ td,th{padding:6px 7px;border-bottom:1px solid #eee;text-align:left;white-space:n
 .motl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.motl span{font-size:11.5px;background:#e7eefb;color:var(--court);border-radius:8px;padding:1px 7px}
 a.vpa{display:inline-block;margin-top:5px;font-size:13px;font-weight:600;color:var(--court);text-decoration:none}
 .rev{font-size:12.5px;color:var(--mute);margin-top:5px}
-.sem{border:2px solid var(--court)}.tips{margin:10px 0 0;padding-left:18px}.tips li{margin:5px 0;font-size:14px}
+.plg>summary{font:700 19px/1.2 var(--num);cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}.plg>summary::-webkit-details-marker{display:none}.plg>summary::after{content:"+";font-size:24px;line-height:1;color:var(--court)}.plg[open]>summary::after{content:"–"}.plg[open]>summary{margin-bottom:10px}.plg h3{font-size:16px;margin:18px 0 4px}
+h2.t{font:700 20px/1.1 var(--num);margin:20px 2px 8px}
+.ap{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;display:grid;grid-template-columns:1fr auto;gap:2px 12px}.ap b.l{font-size:16.5px;line-height:1.25}.ap .q{font:700 22px/1.1 var(--num);text-align:right}.ap .m{grid-column:1/-1;color:var(--mute);font-size:13.5px}.ap .r{grid-column:1/-1;font-weight:600;font-size:14.5px}.ap .o{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ap .o button{padding:9px 11px;font-size:14px}.ap .o button.x{margin-left:auto;color:var(--ko);border-color:var(--line)}
+.ap .o a{font-size:14px;font-weight:600;color:var(--court);padding:9px 0;text-decoration:none}.sem{}.tips{margin:10px 0 0;padding-left:18px}.tips li{margin:5px 0;font-size:14px}
 @media(max-width:560px){.g3{grid-template-columns:1fr 1fr}
  #lista table,#lista tbody,#lista tr,#lista td{display:block;white-space:normal}#lista tr:first-child{display:none}
  #lista tr{border-bottom:1px solid var(--line);padding:8px 0;position:relative}#lista td{border:0;padding:2px 0}
  #lista td:first-child{font-size:12px;color:var(--mute)}#lista td:last-child{position:absolute;top:6px;right:0}}
 </style></head><body><div class="w">
-<div class="top"><a href="index.html">← Chuleta</a><a href="jugadores.html">Fichas</a></div>
-<h1>📒 Mis apuestas</h1>
-<div class="mute" style="font-size:13.5px">Apunta lo que juegas. Al día siguiente verás si ganaste y tu <b>CLV</b>: cuánto mejor fue tu cuota que el precio justo al cierre. El CLV dice en pocas semanas si tus decisiones son buenas; el beneficio necesita meses.</div>
-
-<div id="form"></div><div id="sem"></div>
-<div class="card"><h2>Resumen</h2><div class="kpis" id="kpis"></div>
- <div class="nota">Unidad = <input id="ueur" type="number" step="0.5" min="0.5" style="width:70px;display:inline-block;padding:3px 6px"> €. Datos guardados solo en este dispositivo.</div></div>
-<div class="card"><h2>¿Dónde aciertas?</h2><div class="nota" style="margin:-4px 0 8px">Empieza por <b>Motivo</b>: te dice qué razones para apostar te funcionan de verdad.</div><div class="tabs" id="tabs"></div><div class="tw" id="desg"></div>
- <div class="nota">Mira sobre todo el CLV con 20 o más apuestas: si es positivo de forma sostenida en un grupo, ahí tu criterio aporta.</div></div>
-<div class="card" id="mnot" hidden></div>
-<div class="card"><h2>Historial</h2><div class="tw" id="lista"></div></div>
-<div id="boleto"></div><div id="sync"></div>
-<div class="card"><h2>Copia de seguridad</h2>
- <div class="nota">Tus apuestas viven en este dispositivo (la app y el navegador guardan cada uno las suyas). Copia el texto para guardarlo o pásalo a otro dispositivo.</div>
- <div style="margin-top:8px"><button class="sec" onclick="exportar()">Copiar mis apuestas</button> <button class="sec" onclick="importar()">Pegar copia…</button></div>
- <textarea id="bk" rows="3" style="margin-top:8px;display:none"></textarea><button id="bkok" style="display:none;margin-top:6px" onclick="anadir()">Añadir esta copia</button></div>
+<h1>Mis apuestas</h1>
+<div id="form"></div>
+<div class="card"><div class="kpis" id="kpis"></div><div id="sem"></div></div>
+<div id="lista"></div>
+<details class="card plg"><summary>¿Dónde aciertas?</summary><div class="tabs" id="tabs"></div><div class="tw" id="desg"></div>
+ <div class="nota">Fíjate en el valor cuando haya 20 apuestas o más en un grupo. Antes, manda la suerte.</div></details>
+<details class="card plg" id="mnotd" hidden><summary>¿Aciertan tus notas?</summary><div id="mnot"></div></details>
+<div id="boleto"></div>
+<details class="card plg" id="aj"><summary>Ajustes: unidad, sincronizar y copia</summary>
+ <label for="ueur">Tu unidad, en euros</label><input id="ueur" type="number" step="0.5" min="0.5" inputmode="decimal" style="max-width:120px">
+ <div id="sync"></div>
+ <h3>Copia de seguridad</h3><div class="nota" style="margin:0 0 8px">Las apuestas se guardan en este dispositivo. La app y el navegador guardan cada uno las suyas, salvo que los sincronices.</div>
+ <button class="sec" onclick="exportar()">Copiar mis apuestas</button> <button class="sec" onclick="importar()">Pegar una copia</button>
+ <textarea id="bk" rows="3" style="margin-top:8px;display:none"></textarea><button id="bkok" style="display:none;margin-top:6px" onclick="anadir()">Añadir esta copia</button></details>
 </div>
-<script src="sync.js?v=3"></script><script src="notas.js?v=2"></script>
+<script src="comun.js?v=1"></script><script src="sync.js?v=3"></script><script src="notas.js?v=2"></script>
 <script>
 const K='misApuestas',KU='unidadEur';
 const MOTIVOS=[['forma','🔥 Forma'],['mercado','💸 El dinero entra'],['precio','💶 Buen precio'],['fisico','🔋 Físico / cansancio'],['motiv','🎯 Motivación / puntos'],
- ['cond','🌡️ Superficie / condiciones'],['h2h','⚔️ Cara a cara'],['estilo','🎾 Estilo de juego'],['zurdo','🫲 Zurdo'],['directo','📺 Lo vi en directo'],['nota','📝 Mi nota'],['intuicion','🤔 Intuición']];
+ ['cond','🌡️ Superficie / condiciones'],['h2h','⚔️ Cara a cara'],['estilo','🎾 Estilo de juego'],['zurdo','🫲 Zurdo'],['directo','📺 Lo vi en directo'],['nota','📝 Mi nota'],['a_pin','🔷 Aviso de Pinnacle'],['a_mod','📉 Aviso del modelo'],['a_mer','📈 Aviso de mercado'],['a_pre','🏷️ Aviso de precio'],['a_din','💸 Aviso de dinero'],['intuicion','🤔 Intuición']];
 const MOTN=Object.fromEntries(MOTIVOS);
 const CASAS=['bet365','Betfair','Betway','Codere','Sportium','Versus','Winamax','Solcasino'];
 const load=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}};
@@ -100,11 +101,11 @@ function mercados(p){const A=p.a[1],B=p.b[1],L=[],J=p.jq||{},inv=x=>x==null?null
 function checklist(m,o,casa){if(!(o>1)||m.k==='otra')return '';
  const it=[],ok=(b,t)=>it.push([b,t]);
  const SG=P&&P.sg&&((m.k==='g0'&&P.sg.l===0)||(m.k==='g1'&&P.sg.l===1));
- ok(SG?1:0,SG?'Hay señal 🎯 a favor de esta apuesta':'No hay señal 🎯 a favor de esta apuesta');
+ ok(SG?1:0,SG?'Hay aviso 📉 a favor':'No hay aviso 📉 a favor');
  if(m.cu){const v=CASAS.map(c=>[c,m.cu(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
   if(v.length)ok(o>=v[0][1]-.005?1:0,o>=v[0][1]-.005?'Es la mejor cuota de tus casas':`${v[0][0]} paga más (${n2(v[0][1])})`)}
  if(m.q!=null){const ev=(m.q+(SG?P.sg.x:0))*o-1;ok(ev>=0?1:(ev>=-.03?.5:0),ev>=0?'El precio da para ganar dinero':`El precio no llega (${pc(ev)})`)}
- ok(['g0','g1'].includes(m.k)?1:.5,['g0','g1'].includes(m.k)?'Mercado ganador (donde valen las señales)':'Mercado derivado: más difícil de acertar que el ganador');
+ ok(['g0','g1'].includes(m.k)?1:.5,['g0','g1'].includes(m.k)?'Mercado ganador (donde valen los avisos)':'Mercado derivado: más difícil de acertar que el ganador');
  if(P.ap&&P.ap[0]&&P.ap[1]&&P.jq&&P.jq.g!=null&&['g0','g1'].includes(m.k)){const pa=(1/P.ap[0])/(1/P.ap[0]+1/P.ap[1]);let mv=(P.jq.g-pa)*100;if(m.k==='g1')mv=-mv;
   ok(mv>=4?.5:1,mv>=4?`El mercado ya se ha movido ${Math.round(mv)} pts a su favor: queda menos precio`:mv<=-4?`El mercado se ha movido ${Math.round(-mv)} pts en su contra`:'El mercado apenas se ha movido desde la apertura')}
  const pts=it.reduce((a,x)=>a+x[0],0);
@@ -119,8 +120,8 @@ function semaforo(m,o){
   h=`<div class="sm-n"><div><span>Necesitas acertar</span><b>${Math.round(nec*100)}%</b></div><div><span>El mercado le da</span><b>${Math.round(m.q*100)}%</b></div><div><span>Cuota justa · mínima</span><b>${n2(1/m.q)} · ${n2(min)}</b></div></div>`;
   h+=cls==='mal'?`<p><b>🔴 Precio malo:</b> con ${n2(o)} pierdes de media un ${Math.round(-ev*100)}% de lo que apuestes. Necesitarías que acertara un ${Math.round(nec*100)}% de las veces y el mercado solo le da un ${Math.round(m.q*100)}%.</p>`
    :cls==='amb'?`<p><b>🟡 Precio justo o algo por debajo</b> (${pc(ev)}): solo compensa si tienes una razón clara que el mercado no está viendo.</p>`
-   :`<p><b>🟢 ${ev>=0?'Buen precio':'Sale a cuenta por la señal'}:</b> ${ev>=0?`pagan un ${pc(ev)} sobre el precio justo.`:`la cuota está un ${pc(-ev).replace('+','')} por debajo del precio justo del mercado, pero se espera que la cuota baje lo suficiente para compensarlo.`}</p>`;
-  if(SG)h+=`<p><b>🎯 Coincide con una señal</b> (${esc(SG.m)}). Si la cuota se mueve lo previsto (+${(SG.x*100).toFixed(1).replace('.',',')} pts), el valor de esta cuota es <b>${pc(ev2)}</b>. Aún en prueba.</p>`}
+   :`<p><b>🟢 ${ev>=0?'Buen precio':'Sale a cuenta por el aviso'}:</b> ${ev>=0?`pagan un ${pc(ev)} sobre el precio justo.`:`la cuota está un ${pc(-ev).replace('+','')} por debajo del precio justo del mercado, pero se espera que la cuota baje lo suficiente para compensarlo.`}</p>`;
+  if(SG)h+=`<p><b>📉 Coincide con un aviso</b> (${esc(SG.m)}). Si la cuota se mueve lo previsto (+${(SG.x*100).toFixed(1).replace('.',',')} pts), el valor de esta cuota es <b>${pc(ev2)}</b>. Aún en prueba.</p>`}
  else h=`<p>No tengo precio justo de este mercado para comparar.</p>`;
  // mejor de tus casas en este mercado
  if(m.cu){const v=CASAS.map(c=>[c,m.cu(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
@@ -130,7 +131,7 @@ function semaforo(m,o){
  return {cls,h,ev:m.q!=null?m.q*o-1:null}}
 function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML='';return}
  const M=mercados(P);
- f.innerHTML=`<div class="card"><h2>${MODO_COMBI?'➕ Nueva selección para la combinada':'🎯 Nueva apuesta'}</h2><div><b>${esc(P.a[1])}</b> vs <b>${esc(P.b[1])}</b> <span class="mute">· ${esc(P.hora)} · ${esc(P.c)} ${esc(P.t)} · ${esc(P.s)}</span></div>
+ f.innerHTML=`<div class="card"><h2>Nueva apuesta</h2><div><b>${esc(P.a[1])}</b> vs <b>${esc(P.b[1])}</b> <span class="mute">· ${esc(P.hora)} · ${esc(P.c)} ${esc(P.t)} · ${esc(P.s)}</span></div>
  <label>Apuesta</label><select id="fm">${M.map(m=>`<option value="${m.k}">${esc(m.t)} · ${esc(m.lab)}</option>`).join('')}</select>
  <div id="fotra" style="display:none"><label>Describe la apuesta</label><input id="fdesc" placeholder="Ej.: Alcaraz gana 2-1"></div>
  <div class="g3"><div><label>Casa</label><select id="fc">${CASAS.map(c=>`<option>${c}</option>`).join('')}</select></div>
@@ -140,8 +141,8 @@ function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML=
  <div><label>Nota (opcional)</label><input id="fn" placeholder="Por qué la juegas"></div></div>
  <label>¿Por qué la juegas? <span style="font-weight:500">(toca uno o varios)</span></label><div class="mot" id="fmot">${MOTIVOS.map(([k,t])=>`<button type="button" data-k="${k}" onclick="this.classList.toggle('on')">${t}</button>`).join('')}</div>
  <div id="fv"></div>
- <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${MODO_COMBI?'<button onclick="aCombi()">➕ Añadir a combinada</button> <button class="sec" onclick="guardar()">Guardar como simple</button>':'<button onclick="guardar()">Guardar como simple</button> <button class="sec" onclick="aCombi()">➕ Añadir a combinada</button>'} <button class="sec" onclick="cancelar()">Cancelar</button></div>
- <div class="nota">La cuota se rellena con la de tu casa en la chuleta (si la tenemos). Pon la cuota con la que apuestas de verdad. Para una combinada, añade cada selección (desde su partido en la chuleta) y guárdala al final en el boleto.</div></div>`;
+ <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button onclick="guardar()">Guardar apuesta</button> <button class="sec" onclick="cancelar()">Cancelar</button></div>
+ <div class="nota">Pon la cuota que te han dado de verdad.</div></div>`;
  const upd=(rellena)=>{const m=M.find(x=>x.k===fm.value);fotra.style.display=m.k==='otra'?'':'none';
   if(rellena){const c=m.cu?m.cu(fc.value):null;fo.value=c||''}
   const S=semaforo(m,parseFloat(String(fo.value).replace(',','.')));
@@ -178,7 +179,7 @@ function semCombi(B,o){const qs=B.map(x=>x.pq);if(!(o>1))return '';
  return `<div class="sm ${cls}"><div class="sm-n"><div><span>Necesitas acertar</span><b>${Math.round(nec*100)}%</b></div><div><span>Probabilidad real de todas</span><b>${Math.round(q*100)}%</b></div><div><span>Beneficio esperado</span><b>${pc(ev)}</b></div></div>
   <p>${cls==='mal'?'<b>🔴 Esta combinada nace perdiendo.</b> ':''}En una combinada se multiplican también los márgenes de las casas: ${B.length} selecciones con un ${Math.round((1-B.reduce((a,x)=>a*x.pq*x.cuota,1)**(1/B.length))*100)}% de margen medio cada una. Solo compensa si todas tienen buen precio por separado.</p></div>`}
 function quitaLeg(i){const B=loadB();B.splice(i,1);saveB(B);pintaBoleto()}
-function pintaBoleto(){const B=loadB(),el=document.getElementById('boleto');if(!B.length){el.innerHTML=P?'':`<div class="card"><h2>🧾 Combinadas</h2><div class="mute" style="font-size:14px">Para hacer una combinada, abre cada partido en la <a href="index.html">chuleta</a> y pulsa <b>«➕ Añadir a combinada»</b>. Las selecciones se van juntando aquí y al final la guardas con la cuota total.</div></div>`;return}
+function pintaBoleto(){const B=loadB(),el=document.getElementById('boleto');if(!B.length){el.innerHTML='';return}
  const prod=B.reduce((a,x)=>a*x.cuota,1);
  el.innerHTML=`<div class="card" style="border:2px solid var(--court)"><h2>🧾 Combinada en preparación · ${B.length} selección${B.length>1?'es':''}</h2>
  <table>${B.map((x,i)=>`<tr><td style="white-space:normal"><b>${esc(x.lab)}</b> @ <b>${n2(x.cuota)}</b><br><span class="mute" style="font-size:12px">${esc(x.a[1])} vs ${esc(x.b[1])} · ${esc(x.hora||'')} · ${esc(x.c)}</span></td><td><button class="mini sec" onclick="quitaLeg(${i})">Quitar</button></td></tr>`).join('')}</table>
@@ -232,49 +233,50 @@ function clvCombi(b,E){if(!E.every(e=>e.clv!=null))return null;const prod=b.legs
 function ben(b,res,E){return res==='W'?(cuotaEf(b,E)-1)*b.stake:res==='L'?-b.stake:0}
 /* ---------- pintar ---------- */
 let AGR='mot';
-const GRUPOS={mot:['Motivo',b=>(b.mot&&b.mot.length?b.mot:['sin']).map(k=>MOTN[k]||'Sin motivo')],rev:['¿Se cumplió?',b=>b.rev==='si'?'✔ tu motivo se cumplió':b.rev==='no'?'✖ no se cumplió':b.rev==='parte'?'◐ en parte':'sin revisar'],tipo:['Mercado',b=>b.tipo],c:['Circuito',b=>b.c],cuota:['Cuota',b=>b.cuota<1.5?'menos de 1,50':b.cuota<2?'1,50-2,00':b.cuota<3?'2,00-3,00':'3,00 o más'],
+const GRUPOS={mot:['Motivo',b=>(b.mot&&b.mot.length?b.mot:['sin']).map(k=>MOTN[k]||'Sin motivo')],tipo:['Mercado',b=>b.tipo],c:['Circuito',b=>b.c],cuota:['Cuota',b=>b.cuota<1.5?'menos de 1,50':b.cuota<2?'1,50-2,00':b.cuota<3?'2,00-3,00':'3,00 o más'],
  conf:['Confianza',b=>'★'.repeat(b.conf)],s:['Superficie',b=>b.s],casa:['Casa',b=>b.casa]};
 function pinta(){const l=load(),u=U();ueur.value=u;pintaSync();
  const ev=l.map(b=>({b,...evalua(b)}));document.getElementById('sem').innerHTML=semana(ev,u);const res=ev.filter(e=>e.res);const sumS=res.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0);
  const bn=res.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0);const cl=ev.filter(e=>e.clv!=null);const clv=cl.length?cl.reduce((a,e)=>a+e.clv,0)/cl.length:null;
  const ac=res.filter(e=>e.res==='W').length,fa=res.filter(e=>e.res==='L').length;
- kpis.innerHTML=[['Apuestas',`${l.length}`,`${l.length-res.length} pendientes`],['Aciertos',`${ac}-${fa}`,res.length?pc(ac/Math.max(1,ac+fa),0)+' acierto':''],
-  ['Beneficio',`<span class="${bn>=0?'pos':'neg'}">${(bn>=0?'+':'')+(bn*u).toFixed(2).replace('.',',')} €</span>`,`${(bn>=0?'+':'')+bn.toFixed(2).replace('.',',')} u`],
-  ['Yield',`<span class="${bn>=0?'pos':'neg'}">${sumS?pc(bn/sumS):'–'}</span>`,''],
-  ['CLV medio',`<span class="${clv>0?'pos':clv<0?'neg':''}">${pc(clv)}</span>`,`${cl.length} con cierre`]]
-  .map(([t,v,s])=>`<div class="kpi"><span>${t}</span><b>${v}</b><div class="mute" style="font-size:12px">${s}</div></div>`).join('');
+ const G=Comun.gl;kpis.innerHTML=[['Ganadas',`${ac} de ${ac+fa}`,`${l.length-res.length} pendiente${l.length-res.length===1?'':'s'}`],
+  ['Beneficio',`<span class="${bn>=0?'pos':'neg'}">${(bn>=0?'+':'')+(bn*u).toFixed(2).replace('.',',')} €</span>`,`${(bn>=0?'+':'')+bn.toFixed(2).replace('.',',')} unidades`],
+  [G('rent'),`<span class="${bn>=0?'pos':'neg'}">${sumS?pc(bn/sumS):'–'}</span>`,sumS?`de ${(sumS*u).toFixed(0)} € apostados`:''],
+  [G('valor','Valor medio'),`<span class="${clv>0?'pos':clv<0?'neg':''}">${pc(clv)}</span>`,`en ${cl.length} apuesta${cl.length===1?'':'s'}`]]
+  .map(([t,v,s])=>`<div class="kpi"><span>${t}</span><b>${v}</b><div class="mute" style="font-size:12.5px">${s}</div></div>`).join('');
+ document.getElementById('kpis').parentElement.style.display=l.length?'':'none';
  tabs.innerHTML=Object.entries(GRUPOS).map(([k,[n]])=>`<button class="${k===AGR?'on':''}" onclick="AGR='${k}';pinta()">${n}</button>`).join('');
  const gr={};for(const e of ev){let k=GRUPOS[AGR][1](e.b)||'–';for(const kk of [].concat(k))(gr[kk]=gr[kk]||[]).push(e)}
- desg.innerHTML=`<table><tr><th>${GRUPOS[AGR][0]}</th><th>Apuestas</th><th>Resueltas</th><th>Beneficio</th><th>Yield</th><th>CLV medio</th></tr>`+
+ desg.innerHTML=`<table><tr><th>${GRUPOS[AGR][0]}</th><th>Apuestas</th><th>Resueltas</th><th>Beneficio</th><th>Rentab.</th><th>Valor</th></tr>`+
   Object.entries(gr).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>{const R=L.filter(e=>e.res),S=R.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0),C=L.filter(e=>e.clv!=null);
    const c=C.length?C.reduce((a,e)=>a+e.clv,0)/C.length:null;
    return `<tr><td><b>${esc(k)}</b></td><td>${L.length}</td><td>${R.length}</td><td class="${B>=0?'pos':'neg'}">${(B>=0?'+':'')+(B*u).toFixed(2).replace('.',',')} €</td><td>${S?pc(B/S):'–'}</td><td class="${c>0?'pos':c<0?'neg':''}">${pc(c)}${C.length?` <span class="mute">(${C.length})</span>`:''}</td></tr>`}).join('')+'</table>';
- lista.innerHTML=l.length?`<table><tr><th>Día</th><th>Apuesta</th><th>Resultado</th><th></th></tr>`+
-  ev.slice().sort((a,b)=>(b.b.ini||b.b.creado).localeCompare(a.b.ini||a.b.creado)).map(e=>{const b=e.b,d=new Date(b.ini||b.creado);
-   const r=e.res?`<span class="chip ${e.res}">${e.res==='W'?'✅ ganada':e.res==='L'?'❌ perdida':'○ nula'}</span>`:`<span class="chip">${esc(e.nota||'pendiente')}</span>`;
-   return `<tr><td>${d.getDate()}/${d.getMonth()+1}</td><td style="white-space:normal"><b>${esc(b.lab)}</b> @ <b>${n2(b.cuota)}</b> <span class="mute">(${esc(b.casa)}, ${String(b.stake).replace('.',',')} u)</span><br><span class="mute" style="font-size:12px">${b.combi?'':esc(b.a[1])+' vs '+esc(b.b[1])+' · '}${esc(b.c)} · ${'★'.repeat(b.conf)}${b.nota?' · '+esc(b.nota):''}</span>${(b.mot||[]).length?'<div class="motl">'+b.mot.map(k=>`<span>${esc(MOTN[k]||k)}</span>`).join('')+'</div>':''}
-   ${!b.combi&&b.a[0]&&e.res?`<a class="vpa" href="partido.html#${esc(b.a[0])}|${esc((b.ini||'').slice(0,10))}|${esc(b.b[0])}">🗒️ Ver cómo fue el partido ›</a>`:''}
-   ${e.res&&e.res!=='P'?`<div class="rev">¿Se cumplió tu motivo? <button class="mini ${b.rev==='si'?'':'sec'}" onclick="revisa('${b.id}','si')">Sí</button> <button class="mini ${b.rev==='parte'?'':'sec'}" onclick="revisa('${b.id}','parte')">En parte</button> <button class="mini ${b.rev==='no'?'':'sec'}" onclick="revisa('${b.id}','no')">No</button></div>`:''}${b.combi?'<div style="font-size:12.5px;margin-top:4px;line-height:1.6">'+b.legs.map((x,i)=>{const r=(e.legs||[])[i]||{};return `${r.res==='W'?'✅':r.res==='L'?'❌':r.res==='P'?'○':'⏳'} ${esc(x.lab)} @ ${n2(x.cuota)} <span class="mute">(${esc(x.a[1])} vs ${esc(x.b[1])})</span>`}).join('<br>')+'</div>':''}</td>
-   <td>${r} <span class="${e.clv>0?'pos':e.clv<0?'neg':''}" style="font-size:12px" title="Tu cuota frente al precio justo de cierre">${e.clv!=null?(e.clv>=0?'✓ mejor precio que el cierre ':'✗ peor precio que el cierre ')+pc(e.clv):''}</span><br>
-   <button class="mini sec" onclick="manual('${b.id}','W')">✔</button> <button class="mini sec" onclick="manual('${b.id}','L')">✖</button> <button class="mini sec" onclick="manual('${b.id}','P')">○</button>${b.manual?` <button class="mini sec" onclick="manual('${b.id}',null)">auto</button>`:''}</td>
-   <td><button class="mini sec" onclick="borrar('${b.id}')">🗑</button></td></tr>`}).join('')+'</table>'
-  :'<div class="mute">Aún no has apuntado ninguna. Usa el botón «Apuntar esta apuesta» en un partido de la chuleta.</div>'}
+ const tj=e=>{const b=e.b,d=new Date(b.ini||b.creado),h=d.toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),g=ben(b,e.res,e.legs)*u;
+  const pr=e.res?`<span class="r ${e.res==='W'?'pos':e.res==='L'?'neg':'mute'}">${e.res==='W'?'✅ Ganada':e.res==='L'?'❌ Perdida':'➖ Nula'} ${e.res==='P'?'':(g>=0?'+':'−')+Math.abs(g).toFixed(2).replace('.',',')+' €'}${e.clv!=null?`<span class="${e.clv>=0?'pos':'neg'}" style="font-weight:500"> · valor ${pc(e.clv)}</span>`:''}</span>`:`<span class="r mute">⏳ ${esc(e.nota||(d>Date.now()?'Por jugar':'Esperando resultado'))}</span>`;
+  return `<div class="ap"><b class="l">${esc(b.lab)}</b><span class="q">${n2(b.cuota)}</span><span class="m">${b.combi?'':esc(b.a[1])+' vs '+esc(b.b[1])+', '}${esc(h)}<br>${esc(b.casa)}, ${(b.stake*u).toFixed(2).replace('.',',')} €${b.t?' · '+esc(b.t):''}${(b.mot||[]).length?'<br>'+b.mot.map(k=>esc(MOTN[k]||k)).join(', '):''}${b.nota?'<br>'+esc(b.nota):''}</span>
+   ${b.combi?'<span class="m">'+b.legs.map((x,i)=>{const r=(e.legs||[])[i]||{};return `${r.res==='W'?'✅':r.res==='L'?'❌':r.res==='P'?'➖':'⏳'} ${esc(x.lab)} a ${n2(x.cuota)}`}).join('<br>')+'</span>':''}${pr}
+   ${ABI===b.id?`<div class="o"><button class="sec" onclick="manual('${b.id}','W')">Ganada</button><button class="sec" onclick="manual('${b.id}','L')">Perdida</button><button class="sec" onclick="manual('${b.id}','P')">Nula</button>${b.manual?`<button class="sec" onclick="manual('${b.id}',null)">Automático</button>`:''}<button class="sec x" onclick="borrar('${b.id}')">${BORRAR===b.id?'¿Seguro? Borrar':'Borrar'}</button></div>`
+    :`<div class="o">${!b.combi&&b.a[0]&&b.b[0]&&e.res?`<a href="partido.html#${esc(b.a[0])}|${esc((b.ini||'').slice(0,10))}|${esc(b.b[0])}">Ver cómo fue</a>`:''}<button class="sec x" style="color:var(--court)" onclick="ABI='${b.id}';pinta()">Cambiar</button></div>`}</div>`};
+ const or=ev.slice().sort((a,b)=>(b.b.ini||b.b.creado).localeCompare(a.b.ini||a.b.creado)),pd=or.filter(e=>!e.res).reverse(),fn=or.filter(e=>e.res);
+ lista.innerHTML=l.length?(pd.length?`<h2 class="t">Pendientes</h2>${pd.map(tj).join('')}`:'')+(fn.length?`<h2 class="t">Terminadas</h2>${fn.slice(0,NV).map(tj).join('')}${fn.length>NV?`<button class="sec" style="width:100%" onclick="NV+=30;pinta()">Ver más (${fn.length-NV})</button>`:''}`:'')
+  :'<div class="card"><h2>Aún no has apuntado ninguna</h2><p style="margin:0 0 8px">Cuando apuestes, pulsa <b>«He apostado»</b> en el aviso o en el partido. El resultado y el beneficio se ponen solos al día siguiente.</p><a href="avisos.html" style="color:var(--court);font-weight:600">Ver los avisos</a></div>'}
+let ABI=null,NV=20;
 function revisa(id,v){const l=load();const b=l.find(x=>x.id===id);if(b){b.rev=b.rev===v?null:v;save(l);pinta()}}
 // ---------- sincronización entre dispositivos ----------
 // ¿Aciertan tus notas? Se mira el siguiente partido de cada jugador después de la nota y lo que esperaba el mercado al cierre
-async function pintaNotas(){const el=document.getElementById('mnot'),L=Notas.todas().sort((a,b)=>b.id<a.id?-1:1);el.hidden=!L.length;if(!L.length)return;
+async function pintaNotas(){const el=document.getElementById('mnot'),L=Notas.todas().sort((a,b)=>b.id<a.id?-1:1);document.getElementById('mnotd').hidden=!L.length;if(!L.length)return;
  const F={};await Promise.all([...new Set(L.map(x=>x.j))].slice(0,60).map(async j=>{try{F[j]=await (await fetch('jugadores/'+j+'.json')).json()}catch(e){}}));
  const R=L.map(x=>{const p=((F[x.j]||{}).partidos||[]).filter(p=>p[0]>x.f&&p[12]!=='walkover').sort((a,b)=>a[0]<b[0]?-1:1)[0];return {x,p}});
  const S=s=>{const v=R.filter(r=>r.x.s===s&&r.p&&r.p[14]!=null);return v.length?{n:v.length,g:v.reduce((a,r)=>a+(r.p[10]?1:0),0),e:v.reduce((a,r)=>a+r.p[14]/100,0)}:null};
  const li=(s,t)=>{const v=S(s);return v?`<li>${t}: ${v.n} partido${v.n>1?'s':''}, ganó <b>${v.g}</b> y el mercado esperaba <b>${v.e.toFixed(1).replace('.',',')}</b>.</li>`:''};
  const sm=li(-1,'👎 Notas en contra')+li(1,'👍 Notas a favor');
- el.innerHTML=`<h2>¿Aciertan tus notas?</h2>${sm?`<ul class="tips">${sm}</ul><div class="nota">Si en las notas en contra ganan menos de lo que esperaba el mercado, tu ojo aporta. Hacen falta 30 o más para fiarse.</div>`:'<div class="nota">Cuando esos jugadores vuelvan a jugar, aquí verás si acertaste.</div>'}
+ el.innerHTML=`${sm?`<ul class="tips">${sm}</ul><div class="nota">Si en las notas en contra ganan menos de lo que esperaba el mercado, tu ojo aporta. Hacen falta 30 o más para fiarse.</div>`:'<div class="nota">Cuando esos jugadores vuelvan a jugar, aquí verás si acertaste.</div>'}
  <div class="tw"><table>${R.slice(0,30).map(({x,p})=>`<tr><td style="white-space:normal">${x.s<0?'👎':x.s>0?'👍':'📝'} <a href="jugadores.html#${esc(x.j)}">${esc(x.n)}</a> <span class="mute">${esc(Notas.cuando(x.f))}</span><br>${esc(Notas.txt(x))}</td><td style="white-space:normal">${p?`${p[10]?'✅ ganó':'❌ perdió'} vs ${esc(p[7])}<br><span class="mute">${p[14]!=null?`le daban un ${Math.round(p[14])}%`:''}</span>`:'<span class="mute">sin jugar aún</span>'}</td></tr>`).join('')}</table></div>`}
 document.addEventListener('notas',pintaNotas);setTimeout(pintaNotas,0);
 function pintaSync(){const el=document.getElementById('sync');if(!el||!window.Sync)return;
- if(Sync.activo()){el.innerHTML=`<div class="card"><h2>🔄 Sincronización</h2><p style="font-size:14px;margin:0 0 6px">Activa en este dispositivo: tus apuestas, jugadores seguidos y unidad se comparten solos entre la app, el móvil y el ordenador. <span id="syncEstado" class="mute">${esc(window.__syncEstado||'')}</span></p>
+ if(Sync.activo()){el.innerHTML=`<div><h3>Sincronización</h3><p style="font-size:14px;margin:0 0 6px">Activa en este dispositivo: tus apuestas, jugadores seguidos y unidad se comparten solos entre la app, el móvil y el ordenador. <span id="syncEstado" class="mute">${esc(window.__syncEstado||'')}</span></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" onclick="Sync.sync()">Sincronizar ahora</button><button class="sec" onclick="verCodigo()">Ver código para otro dispositivo</button><button class="sec" onclick="if(CONFQ){Sync.quitar();pintaSync()}else{CONFQ=true;aviso('Pulsa otra vez para desactivarla en este dispositivo')}">Desactivar aquí</button></div><div id="syncCod"></div></div>`;return}
- el.innerHTML=`<div class="card"><h2>🔄 Sincronizar entre dispositivos</h2><p style="font-size:14px;margin:0 0 8px">Para ver las mismas apuestas y jugadores seguidos en la app y en el ordenador.</p>
+ el.innerHTML=`<div><h3>Sincronizar la app y el ordenador</h3><p style="font-size:14px;margin:0 0 8px">Para ver las mismas apuestas y jugadores seguidos en la app y en el ordenador.</p>
   <details><summary style="cursor:pointer;font-weight:600">Es la primera vez (activar)</summary><ol style="font-size:14px;padding-left:18px;margin:8px 0">
    <li>Abre <a href="https://github.com/settings/tokens/new?scopes=gist&description=Modelo%20tenis%20sync" target="_blank" rel="noopener">este enlace de GitHub</a> (con tu cuenta iniciada).</li>
    <li>En <b>Expiration</b> elige <b>No expiration</b>. Deja marcada solo la casilla <b>gist</b>.</li>
@@ -289,26 +291,13 @@ async function activaSync(){try{const c=await Sync.activar(syncTok.value);pintaS
 async function uneSync(){try{await Sync.unir(syncCodIn.value);aviso('Conectado: ya compartes tus apuestas');pintaSync();pinta()}catch(e){aviso(e.message)}}
 function verCodigo(){const c=Sync.codigo();document.getElementById('syncCod').innerHTML=`<p style="font-size:13.5px;margin:8px 0 4px">Copia este código y pégalo en «Tengo un código» en el otro dispositivo (app, móvil u ordenador):</p><textarea readonly style="width:100%;height:70px;font-size:12px" onclick="this.select()">${esc(c)}</textarea><div class="nota">Trátalo como una contraseña: con él se ven tus apuestas.</div>`}
 window.trasSync=()=>{try{pinta()}catch(e){}};
-function semana(ev,u){const hace=Date.now()-7*864e5,S=ev.filter(e=>new Date(e.b.ini||e.b.creado).getTime()>=hace);
- if(!ev.length)return '';
- const R=S.filter(e=>e.res),st=R.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0),C=S.filter(e=>e.clv!=null),c=C.length?C.reduce((a,e)=>a+e.clv,0)/C.length:null;
- const pend=ev.filter(e=>e.res&&e.res!=='P'&&!e.b.rev).length;
- // motivos de siempre: dónde aciertas más (CLV y cumplimiento)
- const M={};for(const e of ev)for(const k of (e.b.mot||[])){const m=M[k]=M[k]||{n:0,c:[],si:0,rv:0,b:0,s:0};m.n++;if(e.clv!=null)m.c.push(e.clv);if(e.b.rev){m.rv++;if(e.b.rev==='si')m.si++;if(e.b.rev==='parte')m.si+=.5}if(e.res){m.b+=ben(e.b,e.res,e.legs);m.s+=e.res==='P'?0:e.b.stake}}
- const lm=Object.entries(M).filter(([k,m])=>m.n>=3).map(([k,m])=>({k,n:m.n,clv:m.c.length?m.c.reduce((a,x)=>a+x,0)/m.c.length:null,cum:m.rv?m.si/m.rv:null,y:m.s?m.b/m.s:null}));
- const mejor=lm.filter(x=>x.clv!=null).sort((a,b)=>b.clv-a.clv)[0],peor=lm.filter(x=>x.clv!=null).sort((a,b)=>a.clv-b.clv)[0];
- let h=`<div class="card sem"><h2>📅 Tu semana</h2><div class="kpis"><div class="kpi"><span>Apuestas (7 días)</span><b>${S.length}</b></div>
-  <div class="kpi"><span>Beneficio</span><b class="${B>=0?'pos':'neg'}">${(B>=0?'+':'')+(B*u).toFixed(2).replace('.',',')} €</b></div>
-  <div class="kpi"><span>CLV medio</span><b class="${c>0?'pos':c<0?'neg':''}">${pc(c)}</b></div></div>`;
- const tips=[];
- if(pend)tips.push(`Tienes <b>${pend}</b> apuesta${pend>1?'s':''} sin revisar. Abre «Ver cómo fue el partido» y marca si se cumplió tu motivo: es la parte que más enseña.`);
- if(mejor&&peor&&mejor.k!==peor.k&&lm.length>=2)tips.push(`Tu mejor motivo hasta ahora: <b>${esc(MOTN[mejor.k])}</b> (CLV ${pc(mejor.clv)} en ${mejor.n}). El que peor te va: <b>${esc(MOTN[peor.k])}</b> (CLV ${pc(peor.clv)} en ${peor.n}).`);
- const nocum=lm.filter(x=>x.cum!=null&&x.cum<.4);if(nocum.length)tips.push(`Cuando juegas por <b>${nocum.map(x=>esc(MOTN[x.k])).join(', ')}</b>, tu razón casi nunca se cumple en pista: revisa cómo lo estás leyendo.`);
- if(!tips.length)tips.push('Sigue apuntando el motivo de cada apuesta. Con 3 apuestas o más por motivo, aquí verás cuáles te funcionan y cuáles no.');
- h+=`<ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul><div class="nota">Mira el CLV antes que el beneficio: con pocas apuestas, el beneficio es casi todo suerte.</div></div>`;return h}
-function manual(id,v){const l=load();const b=l.find(x=>x.id===id);if(b){b.manual=v;save(l);pinta()}}
+function semana(ev,u){const S=ev.filter(e=>{const t=new Date(e.b.ini||e.b.creado).getTime();return t>=Date.now()-7*864e5&&t<=Date.now()+864e5}),R=S.filter(e=>e.res&&e.res!=='P');if(!S.length)return '';
+ const B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0),hoy=ev.filter(e=>new Date(e.b.creado).toDateString()===new Date().toDateString()).length;
+ let pico=0,ac=0,caida=0;for(const e of ev.filter(e=>e.res).sort((a,b)=>(a.b.ini||'').localeCompare(b.b.ini||''))){ac+=ben(e.b,e.res,e.legs);pico=Math.max(pico,ac);caida=pico-ac}
+ return `<p style="margin:10px 0 0">Últimos 7 días: <b>${S.length}</b> apuesta${S.length>1?'s':''}${R.length?`, <b class="${B>=0?'pos':'neg'}">${(B>=0?'+':'−')+Math.abs(B*u).toFixed(2).replace('.',',')} €</b>`:''}.</p>${hoy>5?`<div class="val neg">Hoy llevas ${hoy} apuestas. Tu tope son 5 al día.</div>`:''}${caida>=20?`<div class="val neg">Has bajado ${caida.toFixed(1).replace('.',',')} unidades desde tu mejor momento. Tu regla dice parar y revisarlo.</div>`:''}`}
+function manual(id,v){const l=load();const b=l.find(x=>x.id===id);if(b){b.manual=v;save(l);ABI=null;pinta()}}
 let BORRAR=null;
-function borrar(id){if(BORRAR!==id){BORRAR=id;aviso('Pulsa otra vez la papelera para borrarla');return}BORRAR=null;save(load().filter(x=>x.id!==id));pinta()}
+function borrar(id){if(BORRAR!==id){BORRAR=id;pinta();return}BORRAR=null;ABI=null;save(load().filter(x=>x.id!==id));pinta()}
 function aviso(t){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:9;max-width:90%';document.body.appendChild(d)}
  d.textContent=t;d.style.display='';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',3000)}
 function exportar(){const t=JSON.stringify(load());bk.style.display='';bk.value=t;bkok.style.display='none';

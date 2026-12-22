@@ -41,7 +41,7 @@ def escribe(nombre, x):
 def torneos():
     try:
         v = json.loads((V.RAIZ / "datos" / "vistos.json").read_text(encoding="utf-8"))
-        return {r.get("matchId"): combinar.torneo(r) for r in v.values()}
+        return {r.get("matchId"): {"tor": combinar.torneo(r), "i": combinar.info(r)} for r in v.values()}
     except (OSError, ValueError):
         return {}
 

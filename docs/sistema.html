@@ -1,130 +1,49 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>¿Funciona el sistema? · Modelo tenis</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>¿Funciona el sistema?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--card:#fff;--court:#1e4fa8;--court2:#e7eefb;
- --ok:#138a5a;--ok2:#e3f4ec;--ko:#c2412d;--ko2:#fbe9e5;--mid:#b7841a;--mid2:#fbf3df;--ball:#d4e43c;
- --dur:#2f6fd6;--tie:#c8653a;--hie:#3e9a4a;--num:"Barlow Condensed","Arial Narrow",sans-serif}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
-a{color:var(--court)}
-header.top{background:var(--ink);color:#fff;padding:14px 16px 12px}
-header.top nav{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
-header.top nav a{color:#fff;text-decoration:none;opacity:.9}
-main{max-width:760px;margin:0 auto;padding:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-.card h2{margin:0 0 10px;font:700 19px var(--num);letter-spacing:.2px}
-.fl{display:inline-flex;vertical-align:middle;margin-right:6px}.fl img{height:.85em;aspect-ratio:4/3;border-radius:2px;box-shadow:0 0 0 1px rgba(18,32,51,.15);display:block}
-.tor{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:12px}
-.tor h1{margin:0;font:700 24px/1.1 var(--num);flex-basis:100%}
-.tag{font-size:12.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--court2);color:var(--court)}
-.tag.sup-hard{background:#e3ecfb;color:var(--dur)}.tag.sup-clay{background:#f8e6dc;color:var(--tie)}.tag.sup-grass{background:#e2f2e3;color:var(--hie)}
-.tag.sor{background:var(--ball);color:var(--ink)}.tag.rem{background:#fdeedc;color:#b45309}
-.mc{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
-.mc .nm{display:flex;align-items:center;font-size:18px;font-weight:600;min-width:0}
-.mc .nm a{color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mc .nm small{color:var(--sub);font-weight:500;margin-left:6px;font-size:13px}
-.mc .nm.w{font-weight:700}.mc .nm.w::after{content:"✓";color:var(--ok);margin-left:6px;font-weight:800}
-.sets{display:flex;gap:4px}.sets b{width:30px;height:34px;display:grid;place-items:center;border-radius:8px;background:#f1f4f8;font:700 21px var(--num);position:relative}
-.sets b.g{background:var(--ink);color:#fff}.sets b sup{position:absolute;top:1px;right:3px;font-size:10px;font-weight:600}
-.meta{color:var(--sub);font-size:13.5px;margin-top:10px}
-.com{background:linear-gradient(180deg,#fffbe9,#fff);border-color:#efdca0}
-.com p{margin:0 0 8px;font-size:15.5px;line-height:1.55}.com p:last-child{margin:0}
-.com .lec{border-top:1px dashed #e3cf8e;padding-top:8px;margin-top:10px;font-size:14.5px}
-.mk{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.mk div{background:#f6f8fb;border-radius:12px;padding:10px}
-.mk b{display:block;font:700 22px var(--num)}.mk span{font-size:12.5px;color:var(--sub)}
-.bar{margin:10px 0}.bar .lb{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px}
-.bar .lb b{font:700 17px var(--num)}.bar .lb span{color:var(--sub)}
-.bar .tr{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#e9edf2;gap:2px}
-.bar .tr i{display:block;height:100%}.bar .a{background:var(--court)}.bar .b{background:#9aa6b6}
-.bar .lb b.mej{color:var(--court)}
-.lg{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:4px}
-.lg span:first-child{color:var(--court)}.lg span:last-child{color:#6b7787}
-table.ls{width:100%;border-collapse:collapse;font-size:14px}table.ls td{padding:7px 4px;border-bottom:1px solid #eef1f5;vertical-align:middle}
-table.ls td small{color:var(--sub)}table.ls a{color:var(--ink);text-decoration:none;font-weight:600}
-table.ls tr.yo{background:var(--court2)}
-.rs{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px/22px Barlow,sans-serif;text-align:center}.rs.g{background:var(--ok)}.rs.p{background:var(--ko)}
-.ir{display:inline-block;font-size:13px;font-weight:600;color:var(--court);text-decoration:none;white-space:nowrap}
-.nav2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.nav2 a{display:block;background:#f6f8fb;border-radius:12px;padding:10px;text-decoration:none;color:var(--ink);font-size:13.5px}
-.nav2 a b{display:block;font-size:14.5px}.nav2 a small{color:var(--sub)}
-.nota{font-size:12.5px;color:var(--sub);margin-top:8px}
-.inf .niv p{margin:6px 0 10px;font-weight:700;font-size:15.5px}.inf .niv small{display:block;font-weight:500;color:var(--sub);font-size:12.5px}
-.nb{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#c2412d,#e5c35a 50%,#138a5a)}.nb i{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;background:var(--ink);border-radius:3px;box-shadow:0 0 0 2px #fff}
-table.cm{width:100%;border-collapse:collapse;font-size:13.5px}table.cm td,table.cm th{padding:6px 5px;border-bottom:1px solid #eef1f5;text-align:left}
-table.cm th{font-size:12px;color:var(--sub);font-weight:600}table.cm td b{font:700 16px var(--num)}table.cm td:nth-child(3){color:var(--sub);font-family:var(--num);font-size:15px}
-table.cm td.up{color:var(--ok);font-weight:700;white-space:nowrap}table.cm td.dn{color:var(--ko);font-weight:700;white-space:nowrap}table.cm td.eq{color:var(--sub);white-space:nowrap}
-.nts{margin:10px 0 0;padding-left:18px}.nts li{margin:6px 0;font-size:14.5px;line-height:1.5}
-.vacio{color:var(--sub)}
-@media(max-width:480px){.nav2{grid-template-columns:1fr}.mc .nm{font-size:16px}}
-
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.kp div{background:#f6f8fb;border-radius:12px;padding:10px}
-.kp span{display:block;font-size:12.5px;color:var(--sub)}.kp b{font:700 26px var(--num)}.kp small{display:block;font-size:12px;color:var(--sub)}
-.pos{color:var(--ok)}.neg{color:var(--ko)}
-table.t{width:100%;border-collapse:collapse;font-size:13.5px}table.t td,table.t th{padding:7px 5px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:top}
-table.t th{font-size:12px;color:var(--sub);font-weight:600}table.t td small{color:var(--sub)}
-.vd{font-size:15px;line-height:1.55}.vd b{font-weight:700}
-.bar2{height:12px;background:#eef1f5;border-radius:6px;position:relative;margin:6px 0 2px}.bar2 i{position:absolute;top:0;bottom:0;background:var(--court);border-radius:6px}
-</style></head><body>
-<header class="top"><nav><a href="index.html">← Chuleta</a><a href="apuestas.html">Mis apuestas</a><a href="jugadores.html">Fichas</a></nav></header>
-<main id="m"><p class="vacio">Cargando…</p></main>
+:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--court:#1e4fa8;--ok:#138a5a;--ko:#c2412d;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13.5px;color:#a9b6c8}
+main{padding:12px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:22px 2px 8px}
+.c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.c p{margin:0 0 8px}.c p:last-child{margin:0}.c b.g{display:block;font:700 23px/1.15 var(--num);margin-bottom:5px}
+.ba{height:12px;border-radius:6px;background:#dfe5ed;overflow:hidden;margin:12px 0 5px}.ba i{display:block;height:100%;background:var(--court);border-radius:6px}
+.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.k div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}.k span{display:block;font-size:13px;color:var(--sub);line-height:1.25}.k b{font:700 24px/1.2 var(--num)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}td,th{padding:10px;text-align:left;border-top:1px solid #eef1f5;vertical-align:top}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td small{display:block;color:var(--sub);font-size:13px}td.n,th.n{text-align:right;white-space:nowrap}
+.pos{color:var(--ok)}.neg{color:var(--ko)}.nota{font-size:13.5px;color:var(--sub);margin:8px 4px}
+ol,ul{margin:0;padding-left:20px}li{margin:7px 0}li:first-child{margin-top:0}li:last-child{margin-bottom:0}a{color:var(--court)}
+</style></head><body><header><div><h1>¿Funciona el sistema?</h1><p>Todos los avisos, como si apostaras 1 unidad en cada uno</p></div></header>
+<main><div id="m"></div>
+<h2>Las reglas</h2><div class="c"><ul>
+<li><b>2 € por apuesta, siempre igual.</b> Ni más después de perder ni más después de ganar.</li>
+<li><b>Máximo 5 al día</b> y una por partido.</li>
+<li><b>Solo quién gana el partido</b>, sin combinadas.</li>
+<li><b>Nunca por debajo de la mínima</b> del aviso.</li>
+<li><b>Parar y revisar</b> si pierdes 40 € (20 apuestas).</li>
+<li><b>No subir de 2 €</b> hasta tener 100 avisos 📉 terminados con un valor medio de +2% o más.</li></ul></div>
+<h2>Lo que sabemos hasta ahora</h2><div class="c"><ul>
+<li>📉 <b>Modelo:</b> entre julio y diciembre de 2026 acertó hacia dónde iba la cuota 3 de cada 4 veces. Aún no está demostrado que dé dinero.</li>
+<li>📈 <b>Mercado:</b> cuando Pinnacle ya se ha movido, la cuota no suele seguir bajando. Solo sirve si tu casa aún paga la de antes.</li>
+<li>🔷 <b>Pinnacle:</b> en diciembre, Winamax tardaba unos 4 minutos en seguirla y bet365, unas 2 horas. Son pocos partidos.</li></ul></div></main>
+<script src="comun.js?v=1"></script>
 <script>
-const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nf=(x,d=2)=>x==null||isNaN(x)?'–':Number(x).toFixed(d).replace('.',',');
-const pc=(x,d=1)=>x==null||isNaN(x)?'–':(x>0?'+':'')+(x*100).toFixed(d).replace('.',',')+'%';
-const semana=f=>{const d=new Date(f.slice(0,10)+'T12:00');const l=new Date(d);l.setDate(d.getDate()-((d.getDay()+6)%7));return l.toISOString().slice(0,10)};
-(async()=>{const m=document.getElementById('m');let D;
- try{D=await (await fetch('datos/sistema.json?'+Date.now())).json()}catch(e){m.innerHTML='<div class="card">Aún no hay señales registradas.</div>';return}
- const S=D.senales,R=S.filter(s=>s.gana!=null),n=R.length;
- const ben=R.reduce((a,s)=>a+(s.gana?(+s.cuota-1):-1),0),esp=R.reduce((a,s)=>a+(+s.prob_modelo),0),mer=R.reduce((a,s)=>a+(+s.prob_mercado),0),gan=R.reduce((a,s)=>a+s.gana,0);
- const C=S.filter(s=>s.clv!=null),clv=C.length?C.reduce((a,s)=>a+s.clv,0)/C.length:null,pos=C.filter(s=>s.clv>0).length;
- let h=`<div class="card"><h1 style="font:700 26px var(--num);margin:0 0 4px">¿Funciona el sistema?</h1>
-  <div class="meta">Cada señal 🎯 que sale en la chuleta se apunta sola, con la cuota y la casa de ese momento, como si se hubiera apostado 1 unidad. Actualizado ${esc(D.generado)}.</div></div>
-  <div class="card"><div class="kp">
-   <div><span>Señales registradas</span><b>${S.length}</b><small>${n} ya jugadas</small></div>
-   <div><span>Beneficio (1 u por señal)</span><b class="${ben>=0?'pos':'neg'}">${(ben>=0?'+':'')+nf(ben,2)} u</b><small>rentabilidad ${n?pc(ben/n):'–'}</small></div>
-   <div><span>Mejor precio que el cierre</span><b class="${clv>0?'pos':clv<0?'neg':''}">${pc(clv)}</b><small>${pos} de ${C.length} ${C.length===1?'señal batió':'señales batieron'} al cierre</small></div>
-   <div><span>Aciertos</span><b>${gan} de ${n}</b><small>esperados: modelo ${nf(esp,1)} · mercado ${nf(mer,1)}</small></div>
-  </div>`;
- // veredicto honesto según tamaño de muestra
- const ver=n<50?`<b>Aún es muy pronto (${n} ${n===1?'señal jugada':'señales jugadas'}).</b> Con menos de 50, el resultado es casi todo suerte. Mira sobre todo el <b>precio frente al cierre</b>: si sale positivo de forma constante, vamos bien aunque el beneficio aún no acompañe.`
-  :n<300?`<b>Empieza a haber datos (${n} señales).</b> El precio frente al cierre ya es fiable; el beneficio todavía puede engañar. Hace falta llegar a unas 300 para fiarse del resultado.`
-  :`<b>Ya hay muestra suficiente (${n} señales).</b> ${ben>0&&clv>0?'El sistema gana y bate al cierre: funciona.':clv>0?'Bate al cierre pero aún no gana: probablemente mala racha; vigílalo.':'No bate al cierre: el sistema no está funcionando, hay que revisarlo.'}`;
- h+=`<p class="vd" style="margin-top:12px">${ver}</p>
-  <div class="nota">Se cuenta desde el 22/12/2026, cuando entró la regla actual. En el histórico (julio-diciembre 2026, partidos no vistos) acertó hacia dónde iba la cuota 3 de cada 4 veces; con una casa que pague un 3% más que la media, el valor frente al cierre fue de +3,9% (±1,5). El beneficio en dinero (+6% ±10) aún no demuestra nada.</div></div>`;
- // por semanas
- const W={};for(const s of R){const k=semana(s.partido);(W[k]=W[k]||[]).push(s)}
- const ws=Object.keys(W).sort().reverse();
- if(ws.length)h+=`<div class="card"><h2>📅 Por semanas</h2><table class="t"><tr><th>Semana</th><th>Señales</th><th>Aciertos</th><th>Beneficio</th><th>CLV medio</th></tr>${ws.map(k=>{const L=W[k],b=L.reduce((a,s)=>a+(s.gana?(+s.cuota-1):-1),0),c=L.filter(s=>s.clv!=null);
-  return `<tr><td>${k.slice(8,10)}/${k.slice(5,7)}</td><td>${L.length}</td><td>${L.reduce((a,s)=>a+s.gana,0)}</td><td class="${b>=0?'pos':'neg'}">${(b>=0?'+':'')+nf(b)}</td><td>${pc(c.length?c.reduce((a,s)=>a+s.clv,0)/c.length:null)}</td></tr>`}).join('')}</table></div>`;
- // lista
- h+=`<div class="card"><h2>🧾 Todas las señales</h2><div class="tw"><table class="t"><tr><th></th><th>Partido</th><th>Cuota</th><th>Modelo · mercado</th><th>Resultado</th></tr>${[...S].reverse().map(s=>{
-  const r=s.gana==null?(s.estado==='walkover'?'<small>no se jugó</small>':'<small>pendiente</small>'):`${s.gana?'✅':'❌'} <small>${esc(s.resultado||'')}</small>${s.clv!=null?`<br><small class="${s.clv>0?'pos':'neg'}">CLV ${pc(s.clv)}</small>`:''}`;
-  return `<tr><td><small>${esc(s.partido.slice(8,10))}/${esc(s.partido.slice(5,7))}<br>${esc(s.partido.slice(11,16))}</small></td><td><b>${esc(s.jugador)}</b> vs ${esc(s.rival)}<br><small>${esc(s.circuito)} ${esc(s.torneo)} · ${esc(s.motivos)}</small></td>
-  <td><b>${nf(+s.cuota)}</b><br><small>${esc(s.casa)} · ${esc(s.foto_cuotas)}</small>${s.cuota_ultima&&s.cuota_ultima!==s.cuota?`<br><small>luego ${nf(+s.cuota_ultima)}</small>`:''}</td>
-  <td>${Math.round(s.prob_modelo*100)}% · ${Math.round(s.prob_mercado*100)}%</td><td>${r}</td></tr>`}).join('')}</table></div>
-  <div class="nota">La cuota es la de la primera vez que salió la señal («luego» = la de la última foto). CLV = tu cuota frente al precio justo de cierre: es la mejor señal de si el sistema va bien con pocas apuestas.</div></div>`;
+const J=u=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null),{gl,esc}=Comun;
+const cog=x=>x.wmx&&x.wmx>=Math.max(x.min,.95*x.cuota)?[x.wmx,'Winamax']:[x.cuota,x.casa],sg=(x,d,u)=>(x>=0?'+':'−')+Math.abs(x).toFixed(d).replace('.',',')+u,cl=x=>x>=0?'pos':'neg';
+const res=L=>{const V=L.filter(x=>x.res.val!=null);return {n:L.length,g:L.filter(x=>x.res.g).length,b:L.reduce((a,x)=>a+(x.res.g?cog(x)[0]-1:-1),0),v:V.length?V.reduce((a,x)=>a+x.res.val,0)/V.length*100:null}};
+const tabla=(t,G)=>{const F=G.map(([n,L])=>[n,res(L)]).filter(x=>x[1].n).sort((a,b)=>b[1].n-a[1].n);return F.length?`<h2>${t}</h2><table><tr><th></th><th class="n">Ganados</th><th class="n">Unidades</th><th class="n">${gl('valor')}</th></tr>${F.map(([n,r])=>`<tr><td><b>${esc(n)}</b><small>${r.n} terminado${r.n>1?'s':''}</small></td><td class="n">${r.g}</td><td class="n ${cl(r.b)}">${sg(r.b,1,'')}</td><td class="n ${r.v==null?'':cl(r.v)}">${r.v==null?'–':sg(r.v,1,'%')}</td></tr>`).join('')}</table>`:''};
+(async()=>{const [H,D]=await Promise.all([J('datos/historial.json'),J('datos/duracion.json')]),T=H||[],C=T.filter(x=>x.res&&x.res.e==='completo'),r=res(C),M=C.filter(x=>x.fam.includes('📉')),rm=res(M),m=document.getElementById('m');
+ const falta=Math.max(0,100-M.length);let t,p;
+ if(!C.length){t='Todavía no se sabe';p=T.length?`Hay ${T.length} aviso${T.length>1?'s':''} esperando resultado.`:'Los avisos se empiezan a contar cuando vuelva el tenis. Aquí verás si de verdad compran más barato que el mercado.'}
+ else if(M.length<30){t='Aún es pronto para saberlo';p=`Con ${C.length} aviso${C.length>1?'s':''} terminado${C.length>1?'s':''} manda la suerte. De momento, fíjate en el valor y no en el dinero.`}
+ else if(M.length<100){t=rm.v>=2?'Va por buen camino':rm.v>=0?'De momento, justo':'De momento, no';p=`Los avisos 📉 llevan un valor medio de ${sg(rm.v,1,'%')}. Para decidir hacen falta 100.`}
+ else{t=rm.v>=2?'Sí: compra mejor que el mercado':rm.v>=0?'Apenas: no llega a lo que pedimos':'No: hay que revisarlo';p=`Con ${M.length} avisos 📉, el valor medio es ${sg(rm.v,1,'%')}. El objetivo era +2%.`}
+ let h=`<div class="c"><b class="g">${t}</b><p>${p}</p><div class="ba" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,M.length)}" aria-label="Avisos del modelo terminados"><i style="width:${Math.min(100,M.length)}%"></i></div><p style="font-size:14px;color:var(--sub)">${M.length} de 100 avisos 📉 terminados</p></div>`;
+ if(C.length)h+=`<div class="k"><div><span>Ganados</span><b>${r.g} de ${r.n}</b></div><div><span>${gl('unidad','Unidades')}</span><b class="${cl(r.b)}">${sg(r.b,1,'')}</b></div><div><span>${gl('valor','Valor medio')}</span><b class="${r.v==null?'':cl(r.v)}">${r.v==null?'–':sg(r.v,1,'%')}</b></div></div>`;
+ h+=tabla('Por tipo de aviso',[['🔷 Pinnacle se mueve','🔷'],['📉 Modelo','📉'],['🏷️ Precio','🏷️'],['💸 Dinero','💸']].map(([n,f])=>[n,C.filter(x=>x.fam.includes(f))]));
+ const Q={};for(const x of C)(Q[cog(x)[1]]=Q[cog(x)[1]]||[]).push(x);h+=tabla('Por casa',Object.entries(Q));
+ if(D&&D.length){const q=([a,b])=>b?`${Math.round(a/b*100)}%<small>${a} de ${b}</small>`:'–';h+=`<h2>¿Te da tiempo a cogerla?</h2><table><tr><th>La cuota sigue a los…</th><th class="n">15 min</th><th class="n">1 h</th><th class="n">3 h</th></tr>${D.map(o=>`<tr><td><b>${esc(o.casa)}</b><small>${o.n} aviso${o.n>1?'s':''}</small></td><td class="n">${q(o['15'])}</td><td class="n">${q(o['60'])}</td><td class="n">${q(o['180'])}</td></tr>`).join('')}</table>`}
+ if(T.length)h+='<p class="nota"><a href="avisos.html#historial">Ver todos los avisos, uno por uno</a></p>';
  m.innerHTML=h})();
-</script>
-<div style="max-width:900px;margin:0 auto;padding:0 14px 16px"><div class="card"><h2>📏 Reglas de la prueba</h2>
-<ul class="nts"><li><b>Todo en papel</b> hasta que haya 100 avisos 📉 jugados y su valor medio sea de +2% o más.</li>
-<li><b>1 unidad fija</b> por apuesta, que sería como mucho el 1% de tu banca. Nunca se sube para recuperar.</li>
-<li><b>Solo ganador del partido, sencillas</b>, y solo si te pagan la cuota mínima del aviso o más.</li>
-<li><b>Máximo 5 unidades al día</b> y una apuesta por partido.</li>
-<li><b>Parar y revisar</b> si se pierden 20 unidades desde el punto más alto, o si tras 100 avisos el valor medio es menor que 0.</li></ul>
-<div class="nota">Por qué: aunque la ventaja fuera real (+3,9%), tras 100 apuestas se iría perdiendo 1 de cada 3 veces por pura mala suerte, y un bache de 16 unidades en 360 apuestas sería lo normal. Por eso se mira el valor y no solo el dinero.</div></div></div>
-<div id="avisos" style="max-width:900px;margin:0 auto;padding:0 14px 16px"></div>
-<script>
-(async()=>{let A;try{A=await (await fetch('datos/avisos.json?'+Date.now())).json()}catch(e){return}if(!A.length)return;
-const pc=x=>(x*100).toFixed(1).replace('.',',')+'%',sg=x=>(x>=0?'+':'')+pc(x);
-document.getElementById('avisos').innerHTML=`<div class="card"><h2>🔔 ¿Llegan antes que el mercado los avisos?</h2><p style="color:#5b6b80;font-size:14px">Para cada tipo de aviso: en qué parte de los partidos la cuota del aviso era mejor que la de cierre (llegamos antes), cuánto valor tenía de media frente al precio justo de cierre, ya sin el margen de la casa y qué habría dado apostar 1 unidad a la cuota del aviso. Lo que cuenta es el valor, y tiene que ser positivo: con menos de 50 avisos, el beneficio es casi todo suerte.</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;color:#5b6b80"><th>Aviso</th><th>Avisos</th><th>Antes que el cierre</th><th>Valor</th><th>Beneficio</th></tr>${A.map(t=>`<tr style="border-top:1px solid #e3e8ef"><td style="padding:7px 0"><b>${t.nombre}</b></td><td>${t.cerrados} <small style="color:#5b6b80">de ${t.n}</small></td><td>${pc(t.pct_antes)}</td><td style="color:${t.clv>=0?'#1a7f45':'#b3261e'}"><b>${sg(t.clv)}</b></td><td>${(t.ben>=0?'+':'')+String(t.ben).replace('.',',')} u <small style="color:#5b6b80">(${sg(t.yield)})</small></td></tr>`).join('')}</table></div>`})();
-</script>
-<div id="lentas" style="max-width:900px;margin:0 auto;padding:0 14px 30px"></div>
-<script>
-(async()=>{let L;try{L=await (await fetch('datos/casas_lentas.json?'+Date.now())).json()}catch(e){return}
-const f=Object.entries(L).filter(([k,v])=>v.n>0).sort((a,b)=>b[1].tarde/b[1].n-a[1].tarde/a[1].n);if(!f.length)return;
-document.getElementById('lentas').innerHTML=`<div class="card"><h2>🐢 Casas que más tardan en mover la cuota</h2><p style="color:#5b6b80;font-size:14px">Cuando 3 o más de tus casas ya han movido la cuota de un jugador, qué parte de las veces esta casa aún no lo había hecho. Cuanto más arriba, más ocasiones de coger el precio antiguo.</p><table style="width:100%;border-collapse:collapse">${f.map(([k,v])=>`<tr><td style="padding:6px 0"><b>${k}</b></td><td style="width:55%"><div style="background:#e3e8ef;border-radius:6px;height:12px"><div style="width:${Math.round(100*v.tarde/v.n)}%;background:#1e4fa8;height:12px;border-radius:6px"></div></div></td><td style="text-align:right;padding-left:10px">${Math.round(100*v.tarde/v.n)}% <small style="color:#5b6b80">(${v.tarde} de ${v.n})</small></td></tr>`).join('')}</table></div>`})();
 </script><script src="nav.js?v=2"></script></body></html>

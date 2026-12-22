@@ -542,7 +542,7 @@ def linea_partido(a):
                 st += f" → nivel normal ({tot:+.0f})"
     if a["dr"] is not None:
         lect = "derrota" if a["dr"] < 1 else "ajustada" if a["dr"] <= 1.5 else "contundente"
-        st += f" · <b class='{'neg' if a['dr'] < 1 else 'pos' if a['dr'] > 1.5 else ''}'>DR {a['dr']:.2f}</b> ({lect})"
+        st += f" · <b class='{'neg' if a['dr'] < 1 else 'pos' if a['dr'] > 1.5 else ''}'>Dominio {a['dr']:.2f}</b> ({lect})"
     fo, de = a["fd"]
     if fo:
         st += " · 🟢 " + "; ".join(e(x) for x in fo)
@@ -579,7 +579,7 @@ def texto_rend(nombre, r):
                          + (f" ({e(x[2])}, {x[3]} min)" if x[2] else "") + (f", {x[4]} MTO esta temporada" if x[4] else ""))
     m = r.get("dr") or {}
     fmt = lambda v: "–" if v is None else f"<span class='{'neg' if v < 1 else 'pos' if v > 1.5 else ''}'>{v:.2f}</span>"
-    partes.append(f"DR medio: semana {fmt(m.get('semana'))}, temporada {fmt(m.get('temporada'))}, histórico {fmt(m.get('historico'))}")
+    partes.append(f"Dominio medio: semana {fmt(m.get('semana'))}, temporada {fmt(m.get('temporada'))}, histórico {fmt(m.get('historico'))}")
     return f"<div class='rd'><b>{e(nombre)}</b>: " + " · ".join(partes) + "</div>"
 
 
@@ -604,7 +604,7 @@ def forma_detalle(nombre, r):
     lista = r.get("sem_det") or ([r["ant"]] if r.get("ant") else [])
     tit = "Partidos de esta semana" if r.get("sem_det") else "Su último partido"
     filas = "".join(f"<li>{linea_partido(a)}</li>" for a in lista)
-    return (f"<div class='fd'><h5>{e(nombre)}</h5><div class='drs'>{chip('DR semana', m.get('semana'))}{chip('DR temporada', m.get('temporada'))}{chip('DR histórico', m.get('historico'))}</div>"
+    return (f"<div class='fd'><h5>{e(nombre)}</h5><div class='drs'>{chip('Dominio, semana', m.get('semana'))}{chip('Temporada', m.get('temporada'))}{chip('Desde 2025', m.get('historico'))}</div>"
             f"<p class='fdc'>{cab}</p>{mto}" + (f"<h6>{tit}</h6><ul class='ps'>{filas}</ul>" if filas else "") + "</div>")
 
 
@@ -978,7 +978,7 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
                                   "pts": round((o * ppin - 1) * 100, 1)})
     for a in DINERO:
         if a.get("mid") == mid and COMB.torneo(f["r"]):
-            a["tor"] = COMB.torneo(f["r"])
+            a["tor"], a["i"] = COMB.torneo(f["r"]), COMB.info(f["r"])
     for a in DINERO:   # lo que paga Winamax a ese jugador
         if a.get("mid") == mid and a.get("jug") in nom and casas.get("Winamax"):
             a["wmx"] = casas["Winamax"][nom.index(a["jug"])]
@@ -1850,7 +1850,7 @@ def repaso_html(f, mk, sg, rA, rB, id1, id2):
         h = None
     D = {"n": [f["A"]["nombre"], f["B"]["nombre"]], "j": [id1, id2], "l": sg["lado"] if sg else (0 if ev[0] >= ev[1] else 1), "min": mn, "mej": mej,
          "pin": round(PV.sin_margen(pin[0], pin[1]), 4) if pin and all(pin[:2]) else None, "mv": round(d, 1),
-         "sx": bool(abs(d) >= 5 and not porque_se_mueve(f, d, rA, rB, id1, id2)), "fi": [fisico(f, id1, rA), fisico(f, id2, rB)], "da": datos, "h": h}
+         "sx": bool(abs(d) >= 5 and not porque_se_mueve(f, d, rA, rB, id1, id2)), "fi": [fisico(f, id1, rA), fisico(f, id2, rB)], "da": datos, "h": h, "q": round(q, 4), "f": f"{_hoy(f):%d/%m} {f['hora']}", "i": COMB.info(f["r"]) or {"ids": [id1, id2], "c": f["circ"], "s": f.get("sup_txt") or f["sup"], "t": f["torneo"]}}
     return f"<div class='rp' data-rp='{html.escape(json.dumps(D, ensure_ascii=False, separators=(',', ':')), quote=True)}'></div>"
 
 
@@ -2037,16 +2037,30 @@ def senal_partido(f, mk, rA=None, rB=None, extra_info=None):
 
 
 def sin_partidos():
-    """Pantalla de los días sin tenis: dice cuándo vuelve, si ya se sabe."""
-    fechas = sorted((x[0], x[1]) for v in PROXIMOS.values() for x in v if x and x[0])
+    """Pantalla de los días sin tenis: cuándo vuelve, tus apuestas pendientes (las pone el móvil) y las últimas finales."""
+    MES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+    e, hoy = html.escape, datetime.now(MADRID).date()
+    fechas = sorted((x[0], x[1] or "") for v in PROXIMOS.values() for x in v if x and x[0])
+    if not fechas:   # más allá de lo que publica la fuente: apuntado a mano
+        try:
+            fechas = sorted((k, v) for k, v in json.loads((RAIZ / "datos" / "calendario.json").read_text(encoding="utf-8")).items() if k > hoy.isoformat())
+        except (OSError, ValueError):
+            fechas = []
     if fechas:
         d = date.fromisoformat(fechas[0][0])
-        mes = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")[d.month - 1]
-        t = f"El próximo es el {d.day} de {mes}, en {html.escape(fechas[0][1] or '')}."
+        n = (d - hoy).days
+        t = f"<h4>El tenis vuelve {'mañana' if n == 1 else f'en {n} días'}</h4><p>El {d.day} de {MES[d.month - 1]}, con {e(fechas[0][1])}. Los avisos empezarán a llegar la tarde anterior.</p>"
     else:
-        t = "Tampoco hay nada programado en los próximos 8 días: el circuito está parado."
-    return (f"<div class='rec'><h4>Hoy y mañana no hay partidos</h4><p>{t}</p><p>Mientras tanto puedes repasar <a href='apuestas.html'>tus apuestas</a> "
-            "o mirar <a href='jugadores.html'>las fichas de los jugadores</a>.</p><p><a href='ejemplo.html'><b>Ver un día de ejemplo</b></a> para probar la app con partidos de la semana pasada.</p></div>")
+        t = "<h4>Hoy y mañana no hay partidos</h4><p>En cuanto se publiquen los próximos, saldrán aquí solos.</p>"
+    F = []
+    for p in sorted((RAIZ / "datos" / "partidos").glob("*.csv"))[-2:]:
+        with open(p, newline="", encoding="utf-8") as fh:
+            F += [r for r in csv.DictReader(fh) if r["ronda"] == "Final" and r["estado"] != "walkover"]
+    CIR = {"atp": "ATP", "wta": "WTA", "challenger-men": "Challenger", "challenger-women": "WTA 125"}
+    F = sorted(F, key=lambda r: r["fecha"], reverse=True)[:6]
+    fin = "".join(f"<a href='partido.html#{e(r['ganador_id'])}|{r['fecha']}|{e(r['perdedor_id'])}'><b>{e(r['ganador'])}</b> ganó a {e(r['perdedor'])}<small>{e(r['torneo'])}, {CIR.get(r['tour'], '')} · {e(r['resultado'])}</small></a>" for r in F)
+    return (f"<div class='rec vac'>{t}</div><div id='pend'></div>" + (f"<div class='rec vac'><h4>Últimas finales</h4><div class='fin2'>{fin}</div></div>" if fin else "")
+            + "<div class='rec vac'><h4>Mientras tanto</h4><p><a href='ejemplo.html'>Ver un día de ejemplo</a> para practicar con la app.</p><p><a href='pronosticos.html?ej'>Hacer pronósticos de prueba</a> con partidos de la semana pasada.</p></div>")
 
 
 def recorrido_html(f, mk):
@@ -2378,7 +2392,7 @@ def comparar_html(f, id1, id2, rA, rB):
     sq = lambda d, c: d.get(c)
     M = [(f"Nivel en {k}", va, vb, str, None), ("Puntos ganados al saque", sq(sa, 'saque_' + k), sq(sb, 'saque_' + k), n1, (45, 75)),
          ("Puntos ganados al resto", sq(sa, 'resto_' + k), sq(sb, 'resto_' + k), n1, (22, 52)),
-         ("Dominio (DR) esta semana", dr(rA, "semana"), dr(rB, "semana"), n2, (.5, 1.7)), ("Dominio (DR) temporada", dr(rA, "temporada"), dr(rB, "temporada"), n2, (.7, 1.5))]
+         ("Dominio esta semana", dr(rA, "semana"), dr(rB, "semana"), n2, (.5, 1.7)), ("Dominio en la temporada", dr(rA, "temporada"), dr(rB, "temporada"), n2, (.7, 1.5))]
     out = []
     for t, a, b, fm, esc in M:
         if a is None or b is None:
@@ -2397,7 +2411,7 @@ def comparar_html(f, id1, id2, rA, rB):
     if h:
         g = sum(x[10] for x in h)
         out.append(f"<div class='cq'><b class='{'m' if g > len(h) - g else ''}'>{g}</b><span>Cara a cara</span><b class='{'m' if g < len(h) - g else ''}'>{len(h) - g}</b></div>")
-    return f"<div class='cj2'><h4>Frente a frente</h4><div class='cqs'>{''.join(out)}</div><p class='nu'>DR: por encima de 1 gana más puntos de los que cede.</p></div>"
+    return f"<div class='cj2'><h4>Frente a frente</h4><div class='cqs'>{''.join(out)}</div><p class='nu'><button type='button' class='gl' data-g='dominio'>Dominio</button>: por encima de 1 gana más puntos de los que cede.</p></div>"
 
 
 def historial_html(f, id1, id2):
@@ -2463,8 +2477,7 @@ def boton_juego(f, mk, an, id1, id2, sg=None):
              "sg": {"l": sg["lado"], "x": round(sg["extra"], 4), "m": " · ".join(re.sub(r"<[^>]+>", "", m) for m in sg["motivos"])} if sg else None}
     cod = base64.urlsafe_b64encode(json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
     v = datetime.now(MADRID).strftime("%Y%m%d%H%M")  # evita que el móvil enseñe una versión vieja de Mis apuestas
-    return (f"<a class='bt jg' href='apuestas.html?v={v}#add={cod}'>Apuntar esta apuesta</a>"
-            f"<a class='bt sec' href='apuestas.html?v={v}#add={cod}&combi=1'>➕ Añadir a combinada</a>")
+    return f"<a class='bt sec jg' href='apuestas.html?v={v}#add={cod}'>Apuntar otro mercado (sets, juegos…)</a>"
 
 
 def clave_torneo(torneo, tour):
@@ -2623,16 +2636,6 @@ def celda(etq, x):
 
 def cuota(x):
     return f"{x['cuota_minima']:.2f}".replace(".", ",") if x else "–"
-
-
-def opciones(hoy, es_portada):
-    """Opciones del selector de días: hoy (portada) y las copias guardadas, de la más reciente a la más antigua."""
-    fechas = sorted({p.stem[8:] for p in (RAIZ / "docs").glob("chuleta-*.html")} | {f"{hoy:%Y-%m-%d}"}, reverse=True)[:60]
-    ops = [f"<option value='index.html'{' selected' if es_portada else ''}>Hoy</option>"]
-    for d in fechas:
-        sel = " selected" if (not es_portada and d == f"{hoy:%Y-%m-%d}") else ""
-        ops.append(f"<option value='chuleta-{d}.html'{sel}>{d[8:10]}/{d[5:7]}/{d[:4]}</option>")
-    return "".join(ops)
 
 
 def generar(filas):
@@ -2905,14 +2908,14 @@ def generar(filas):
                 f"</summary><div class='det'>"
                 f"<div class='mb'><button type='button' class='atras' aria-label='Volver a la lista'>‹</button><a href='torneo.html#{clave_torneo(torneo, f['r'].get('tour'))}'>{e(torneo)}<small>{e(f['hora'])} · {e(sup)}</small></a></div>{cabp}"
                 f"<nav class='tb'><button class='on' data-p='r'>Resumen</button><button data-p='a'>Cuotas</button><button data-p='an'>Análisis</button><button data-p='h'>Partidos</button><button data-p='m'>Más</button></nav>"
-                f"<div class='pn' data-p='r'>{precio_html(f, mk, sg)}{f'<div class={chr(39)}acc ap1{chr(39)}>{bj}</div>' if sg and bj else ''}{rps}{comparar}{pistas_html(pis, ver)}{ntj}{recorrido_html(f, mk)}</div>"
+                f"<div class='pn' data-p='r'>{precio_html(f, mk, sg)}{rps}{comparar}{pistas_html(pis, ver)}{ntj}{recorrido_html(f, mk)}</div>"
                 f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{casas_html(f, mk)}{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la foto de las 14:17.</p>'}{pinnacle_html(f, mk)}{dire}"
                 f"<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='an' hidden><h3 class='ptit'>Análisis</h3>{anal or '<p class=vacio>No hay datos suficientes de estos jugadores.</p>'}</div>"
                 f"<div class='pn' data-p='h' hidden><h3 class='ptit'>Todos sus partidos</h3>{hist}</div>"
                 f"<div class='pn' data-p='f' hidden><h3 class='ptit'>Cómo ha jugado cada uno</h3>{visual}{avisos}"
                 f"<div class='fds'>{forma_detalle(f['A']['nombre'], rA)}{forma_detalle(f['B']['nombre'], rB)}</div>"
-                f"<div class='nu'>DR (dominio) = puntos ganados al resto ÷ puntos perdidos al saque. Más de 1 = ganó más puntos de los que cedió; "
+                f"<div class='nu'><button type='button' class='gl' data-g='dominio'>Dominio</button> = puntos ganados al resto ÷ puntos perdidos al saque. Más de 1 = ganó más puntos de los que cedió; "
                 f"por encima de 1,3, dominio claro. En cada partido: saque y resto frente a su nivel habitual (entre paréntesis, la diferencia), y lo que hizo mejor 🟢 y peor 🔴.</div></div>"
                 f"<div class='pn' data-p='c' hidden><h3 class='ptit'>Contexto</h3>{ctx or '<p class=vacio>Sin datos de contexto para este partido.</p>'}</div>"
                 f"<div class='pn' data-p='j' hidden><h3 class='ptit'>Jugadores</h3>{jgh or '<p class=vacio>Sin datos suficientes de estos jugadores.</p>'}</div>"
@@ -2971,10 +2974,7 @@ def generar(filas):
               .replace("__DIAS__", "".join(f"<button data-d='{d}'>{'Hoy' if d == f'{hoy:%d/%m}' else 'Mañana' if d == f'{hoy + timedelta(days=1):%d/%m}' else d}</button>" for d in dias_) if len(dias_) > 1 else "")
               .replace("__HERR__", herr).replace("__CHIPS__", chips).replace("__CUERPO__", cuerpo))
     (RAIZ / "docs" / "datos" / "ver.json").write_text(json.dumps({"v": f"{hoy:%Y%m%d%H%M%S}"}), encoding="utf-8")
-    (RAIZ / "docs" / "index.html").write_text(pagina.replace("__TITULO__", "").replace("__OPCIONES__", opciones(hoy, True)), encoding="utf-8")
-    # Copia del día para poder volver a ella (chuleta-AAAA-MM-DD.html)
-    (RAIZ / "docs" / f"chuleta-{hoy:%Y-%m-%d}.html").write_text(
-        pagina.replace("__TITULO__", f" del {hoy:%d/%m}").replace("__OPCIONES__", opciones(hoy, False)), encoding="utf-8")
+    (RAIZ / "docs" / "index.html").write_text(pagina.replace("__TITULO__", ""), encoding="utf-8")
     return len(filas)
 
 

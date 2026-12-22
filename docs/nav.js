@@ -2,8 +2,8 @@
 (()=>{const P=location.pathname.split('/').pop()||'index.html';
 const I={lista:'<path d="M4 6h16M4 12h16M4 18h10"/>',aviso:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>',apu:'<path d="M5 4h14v16l-3.5-2-3.5 2-3.5-2L5 20zM9 9h6M9 13h6"/>',jug:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.4-6 7-6s6.400 2 7 6"/>',mas:'<circle cx="5.500" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="18.500" cy="12" r="1.300"/>'};
 const T=[['index.html','Partidos','lista'],['avisos.html','Avisos','aviso'],['apuestas.html','Apuestas','apu'],['jugadores.html','Jugadores','jug'],['','Más','mas']];
-const M=[['pronosticos.html','Tus pronósticos','Pronostica sin ver las cuotas y mide tu ojo'],['torneo.html','Torneos','Resultados, próximos partidos y jugadores'],['sistema.html','¿Funciona el sistema?','Resultados de las señales y reglas de la prueba'],['directo.html','Calculadora en directo','Cuota justa según el marcador'],['ranking.html','Ranking','Todos los jugadores por valoración'],['calculadora.html','Simular un partido','Elige dos jugadores y mira los mercados']];
-const act=a=>a===P||(a==='index.html'&&(/^chuleta-|^partido|^ejemplo/.test(P)));
+const M=[['pronosticos.html','Tus pronósticos','Pronostica sin ver las cuotas y mide tu ojo'],['torneo.html','Torneos','Resultados, próximos partidos y jugadores'],['sistema.html','¿Funciona el sistema?','Resultado de todos los avisos y tus reglas'],['directo.html','Calculadora en directo','Cuota justa según el marcador'],['calculadora.html','Simular un partido','Elige dos jugadores y mira la cuota justa']];
+const act=a=>a===P||(a==='index.html'&&(/^partido|^ejemplo/.test(P)));
 const st=document.createElement('style');st.textContent=`
 body{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}
 header.app nav,header.top nav,div.top:has(>a[href="index.html"]),header.top:has(>nav:only-child){display:none!important}

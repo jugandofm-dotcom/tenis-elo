@@ -40,8 +40,9 @@ def registrar(dinero):
             L[k] = {"k": k, "v": ahora, "ini": a["inicio"], **d}
         else:
             x["fam"] = [f for f in ("🔷", "📉", "🏷️", "💸") if f in set(x["fam"]) | set(d["fam"])]
-            if not x.get("tor") and d.get("tor"):
-                x["tor"] = d["tor"]
+            for c in ("tor", "i"):
+                if not x.get(c) and d.get(c):
+                    x[c] = d[c]
             if d.get("wmx") and (not x.get("wmx") or (x["wmx"] < x["min"] <= d["wmx"])):
                 x["wmx"] = d["wmx"]   # la primera vez que Winamax llega a la mínima
     guardar(list(L.values()))
@@ -92,7 +93,7 @@ def unir(mio, suyo):
             continue
         z = {**(x if x["v"] <= y["v"] else y)}   # vale el primero que lo vio
         z["fam"] = [f for f in ("🔷", "📉", "🏷️", "💸") if f in set(x["fam"]) | set(y["fam"])]
-        for c in ("res", "tor", "vuelta"):
+        for c in ("res", "tor", "vuelta", "i"):
             if x.get(c) or y.get(c):
                 z[c] = x.get(c) or y.get(c)
         ws = [w for w in (x.get("wmx"), y.get("wmx")) if w]

@@ -8,6 +8,9 @@ RAIZ = Path(__file__).resolve().parent.parent
 ENVIADOS = RAIZ / "datos" / "telegram_enviados.json"
 
 
+from combinar import WEB  # noqa: E402
+
+
 def manda(texto):
     d = urllib.parse.urlencode({"chat_id": os.environ["TELEGRAM_CHAT"].strip(), "text": texto, "disable_web_page_preview": "true"}).encode()
     try:
@@ -45,7 +48,7 @@ def main():
     for a in json.loads((RAIZ / "docs" / "alertas.json").read_text(encoding="utf-8")).get("dinero", []):
         if a["id"] in ya or t(a["inicio"]) <= ahora:
             continue
-        if manda(a["titulo"] + "\n\n" + a["texto"].replace(" · ", "\n") + (f"\n\nAbrir en {a['casa']}: {a['url']}" if a.get("url") else "")):
+        if manda(a["titulo"] + "\n\n" + a["texto"].replace(" · ", "\n") + (f"\n\nAbrir en {a['casa']}: {a['url']}" if a.get("url") else "") + (f"\n\nVer el partido: {WEB}index.html#m{a['d']['mid']}" if (a.get("d") or {}).get("mid") else "")):
             ya[a["id"]] = a["inicio"]; n += 1
     ENVIADOS.write_text(json.dumps(ya, ensure_ascii=False), encoding="utf-8")
     print(f"Telegram: {n} avisos enviados")

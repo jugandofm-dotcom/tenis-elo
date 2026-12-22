@@ -27,6 +27,17 @@ def torneo(r):
     return r["tournament"] + (f" ({d})" if d else "")
 
 
+WEB = "https://jugandofm-dotcom.github.io/tenis-elo/"
+
+
+def info(r):
+    """Lo que hace falta para apuntar una apuesta desde un aviso: ids de los dos jugadores, circuito, pista y torneo."""
+    if not r:
+        return None
+    i = [(r.get(k) or {}).get("playerId") or r.get(k + "Id") for k in ("player1", "player2")]
+    return {"ids": i, "c": CIRCUITO.get(r.get("tour")), "s": "cubierta" if r.get("indoor") else PISTA.get(r.get("surface")), "t": r.get("tournament")} if all(i) else None
+
+
 def vale(rank, superficie):
     """El dinero que entra (5+ pts) solo acierta con jugadores top 250 y fuera de hierba (2025-26, los cuatro semestres)."""
     try:
@@ -73,7 +84,7 @@ def combinar(lista):
         por[0] = por[0][:1].upper() + por[0][1:]
         tor = next((a["tor"] for a in g if a.get("tor")), None)
         dato = {"mid": mid, "jug": jug, "partido": g[0].get("partido"), "tor": tor, "fam": fam, "casa": mejor["casa"], "cuota": mejor["cuota"], "wmx": w,
-                "min": max(mins) if mins else 1.01}   # para el historial
+                "min": max(mins) if mins else 1.01, "i": next((a["i"] for a in g if a.get("i")), None)}   # para el historial
         out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "d": dato, **({"url": urls[casa], "casa": casa} if urls.get(casa) else {}), "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {eti} · {jug} a {pag} en {casa}",
                     "texto": (extra + mn)[3:] + " · " + " y ".join(por).replace("pinnacle", "Pinnacle") + (f" · {tor}" if tor else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos

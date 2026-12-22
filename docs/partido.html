@@ -121,9 +121,9 @@ function comentario(W,L,pw,pl,sw,sl){
   if(sw[S.ace]>=12)out.push(`${sw[S.ace]} aces de ${nW}.`);
   if(sl&&sl[S.df]>=7)out.push(`${nL} se castigó con ${sl[S.df]} dobles faltas.`);
   if(dW!=null){
-   if(dW<1&&perdidos>=0)lec.push(`Ojo: ${nW} ganó con un DR de ${nf(dW)} (por debajo de 1, es decir, ganó menos puntos de lo que suele hacer un ganador). Pudo ser más suerte en los puntos clave que dominio: no conviene sobrevalorarle en su próximo partido.`);
-   else if(dW<1.1&&prob!=null&&prob>=65)lec.push(`${nW} ganó, pero sin el dominio que se esperaba de un favorito tan claro (DR ${nf(dW)}).`);
-   else if(dW>=1.5)lec.push(`Dominio total en los números (DR ${nf(dW)}): el resultado refleja bien lo que pasó en pista.`);
+   if(dW<1&&perdidos>=0)lec.push(`Ojo: ${nW} ganó con un dominio de ${nf(dW)} (por debajo de 1, es decir, ganó menos puntos de lo que suele hacer un ganador). Pudo ser más suerte en los puntos clave que dominio: no conviene sobrevalorarle en su próximo partido.`);
+   else if(dW<1.1&&prob!=null&&prob>=65)lec.push(`${nW} ganó, pero sin el dominio que se esperaba de un favorito tan claro (dominio de ${nf(dW)}).`);
+   else if(dW>=1.5)lec.push(`Dominio total en los números (dominio de ${nf(dW)}): el resultado refleja bien lo que pasó en pista.`);
    if(dW<1.1&&perdidos===0&&tbs===0&&!ret)lec.push(`El marcador fue más claro que el juego: ${nL} compitió más de lo que dicen los sets.`);
   }
  }
@@ -232,7 +232,7 @@ function listaJugador(F,pid,fechaSel,ridSel){
 async function pinta(){
  const m=document.getElementById('m');
  const [pid,fec,rid]=decodeURIComponent(location.hash.slice(1)).split('|');
- if(!pid){m.innerHTML='<div class="card"><p>Abre un partido desde el Historial de la chuleta o desde una ficha de jugador.</p></div>';return}
+ if(!pid){m.innerHTML='<div class="card"><p>Abre un partido desde la lista de partidos o desde la ficha de un jugador.</p></div>';return}
  const A=await ficha(pid);if(!A){m.innerHTML='<div class="card"><p>No encuentro la ficha de este jugador.</p></div>';return}
  // el mismo rival y la misma fecha (±1 día por el cambio de hora); nunca otro partido entre ellos
  const cerca=(x)=>!fec||Math.abs(dias(x,fec))<=1;
@@ -305,7 +305,7 @@ async function pinta(){
    ${barra('Bolas de break aprovechadas',sw[S.bpg],sl&&sl[S.bpg],n,true,` <small>/${sw[S.bpo]}</small>`,sl?` <small>/${sl[S.bpo]}</small>`:'')}
    ${barra('Aces',sw[S.ace],sl&&sl[S.ace],n)}
    ${barra('Dobles faltas',sw[S.df],sl&&sl[S.df],n,false)}
-   ${barra('DR · dominio (más de 1 = dominó)',DR(sw),DR(sl),x=>nf(x))}
+   ${barra('Dominio (más de 1 = mandó él)',DR(sw),DR(sl),x=>nf(x))}
    <div class="nota">En azul, el mejor de los dos en cada dato.${sb?'':' Algunos datos del rival no están disponibles.'}</div></div>`}
  else h+=`<div class="card"><h2>📊 Estadísticas</h2><p class="vacio">No hay estadísticas detalladas de este partido.</p></div>`;
  // siguientes / anteriores
