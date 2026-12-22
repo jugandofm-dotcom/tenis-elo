@@ -40,7 +40,7 @@ def main():
     for a in json.loads((RAIZ / "docs" / "alertas.json").read_text(encoding="utf-8")).get("dinero", []):
         if a["id"] in ya or t(a["inicio"]) <= ahora:
             continue
-        if manda(f"{a['titulo']}\n{a['texto']}"):
+        if manda(a["titulo"] + "\n\n" + a["texto"].replace(" · ", "\n")):
             ya[a["id"]] = a["inicio"]; n += 1
     ENVIADOS.write_text(json.dumps(ya, ensure_ascii=False), encoding="utf-8")
     print(f"Telegram: {n} avisos enviados")

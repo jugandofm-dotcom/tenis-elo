@@ -43,10 +43,13 @@ def combinar(lista):
         llega = bool(w and mins and w >= max(mins))
         nw = f"{w:.2f}".replace(".", ",") if w else ""
         casa, pag = (PREFERIDA, nw) if llega else (mejor["casa"], cu)
-        extra = "" if casa == mejor["casa"] == PREFERIDA else f" · {mejor['casa']} paga {cu}" if llega and mejor["cuota"] > w \
-            else "" if llega else f" · Winamax no llega: {nw}" if w else " · Winamax: sin dato, míralo"
+        # siempre las dos: qué casa paga más y qué paga Winamax
+        if w and (w >= mejor["cuota"] or mejor["casa"] == PREFERIDA):
+            extra = f" · Paga más: Winamax {nw} {'✅' if llega else '❌ no llega'}"
+        else:
+            extra = f" · Paga más: {mejor['casa']} {cu} · Winamax: " + (f"{nw} {'✅' if llega else '❌ no llega'}" if w else "sin dato, míralo")
         # si Winamax llega (o llegó alguna vez) el id cambia: el móvil vuelve a sonar una sola vez
         pw = "w" if llega or any(a.get("wv") for a in g) else ""
         out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {jug} a {pag} en {casa}",
-                    "texto": (" y ".join(TEXTO[x] for x in fam)).capitalize() + mn + extra + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
+                    "texto": (extra + mn)[3:] + " · " + (" y ".join(TEXTO[x] for x in fam)).capitalize() + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos
