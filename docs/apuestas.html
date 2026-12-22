@@ -62,7 +62,7 @@ a.vpa{display:inline-block;margin-top:5px;font-size:13px;font-weight:600;color:v
  <div style="margin-top:8px"><button class="sec" onclick="exportar()">Copiar mis apuestas</button> <button class="sec" onclick="importar()">Pegar copia…</button></div>
  <textarea id="bk" rows="3" style="margin-top:8px;display:none"></textarea><button id="bkok" style="display:none;margin-top:6px" onclick="anadir()">Añadir esta copia</button></div>
 </div>
-<script src="sync.js?v=2"></script><script src="notas.js?v=1"></script>
+<script src="sync.js?v=3"></script><script src="notas.js?v=2"></script>
 <script>
 const K='misApuestas',KU='unidadEur';
 const MOTIVOS=[['forma','🔥 Forma'],['mercado','💸 El dinero entra'],['precio','💶 Buen precio'],['fisico','🔋 Físico / cansancio'],['motiv','🎯 Motivación / puntos'],
@@ -322,4 +322,4 @@ function leeHash(){const m=location.hash.match(/add=([A-Za-z0-9_-]+)/);MODO_COMB
  if(m){try{P=deco(m[1]);P.gan=P.gan||{};P.s1=P.s1||{};P.s25=P.s25||{}}catch(e){P=null}}pintaForm()}
 window.addEventListener('hashchange',leeHash);leeHash();pintaBoleto();pinta();
 fetch('datos/cierres.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{CIERRES=j;pinta()}).catch(()=>{});
-</script><script src="nav.js?v=1"></script></body></html>
+</script><script src="nav.js?v=2"></script></body></html>

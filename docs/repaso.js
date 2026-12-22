@@ -9,7 +9,7 @@ const css=document.createElement('style');css.textContent=`
 .rps ul{list-style:none;margin:6px 0 0;padding:0}.rps li{display:grid;grid-template-columns:24px 1fr;gap:6px;padding:7px 0;border-top:1px solid #eef1f5}.rps li:first-child{border:0}.rps .pie{margin:6px 0 0;font-size:13px;color:#5b6778}
 .rps button:focus-visible,.rps input:focus-visible{outline:3px solid #1e4fa8;outline-offset:2px}`;document.head.appendChild(css);
 const E=new WeakMap();
-function pasos(D,l,q,ed){const o=1-l,n=D.n[l],P=[],mal=t=>P.push(['❌',t]),ojo=t=>P.push(['⚠️',t]),ok=t=>P.push(['✅',t]);
+function pasos(D,l,q,ed,el){const o=1-l,n=D.n[l],P=[],mal=t=>P.push(['❌',t]),ojo=t=>P.push(['⚠️',t]),ok=t=>P.push(['✅',t]);
  if(!(q>1))ojo(`Escribe la cuota que te da tu casa. Compensa desde <b>${nf(D.min[l])}</b>.`);
  else if(q<D.min[l]-1e-9)mal(`A ${nf(q)} no compensa: haría falta <b>${nf(D.min[l])}</b> o más.`);
  else if(!ed&&D.h&&Date.now()-D.h>72e5)ojo(`${nf(q)} en ${esc(D.mej[l][1])} compensa, pero es una cuota de hace ${Math.round((Date.now()-D.h)/36e5)} h. Mira la de ahora y escríbela arriba.`);
@@ -23,7 +23,9 @@ function pasos(D,l,q,ed){const o=1-l,n=D.n[l],P=[],mal=t=>P.push(['❌',t]),ojo=
  D.fi[l].length?ojo(`Físico: ${esc(D.fi[l].join('; '))}.`):ok('Sin alertas físicas.');
  const da=[...D.da[l].map(x=>`${D.n[l]}: ${x}`),...D.da[o].map(x=>`${D.n[o]}: ${x}`)];da.length?ojo(`Pocos datos. ${esc(da.join('; '))}.`):ok('Hay datos suficientes de los dos.');
  if(window.Notas)for(const [i,j] of [[l,1],[o,-1]])for(const x of Notas.de(D.j[i],Notas.DIAS).slice(0,2)){const s=x.s*j,t=`Tu nota de ${esc(D.n[i])} (${Notas.cuando(x.f)}): ${esc(Notas.txt(x))}.`;s<0?ojo(t):s>0?ok(t):P.push(['📝',t])}
+ const pr=mio(el);if(pr!=null&&q>1){const p=l?1-pr:pr;P.push(['📝',`Tu pronóstico: le dabas un ${Math.round(p*100)}%. ${q*p>=1?'A esa cuota también te saldría a favor a ti.':'Con ese porcentaje, a esa cuota no te compensaría.'}`])}
  return P}
+function mio(el){const id=el.closest('details.pm').id.slice(1);try{const x=JSON.parse(localStorage.getItem(/ejemplo/.test(location.pathname)?'pronosEj':'pronos')||'[]').find(x=>x.id===id);return x?x.p:null}catch(e){return null}}
 function dib(el){const D=JSON.parse(el.dataset.rp);let S=E.get(el);if(!S){S={l:D.l,q:null};E.set(el,S)}
  const l=S.l,ed=S.q!=null,q=ed?parseFloat(String(S.q).replace(',','.')):(D.mej[l]?D.mej[l][0]:NaN);
  if(!el.firstChild){el.innerHTML=`<div class="rps"><h4>Repaso antes de apostar</h4><div class="q">${[0,1].map(i=>`<button type="button" data-l="${i}">${esc(D.n[i])}</button>`).join('')}</div>
@@ -31,7 +33,7 @@ function dib(el){const D=JSON.parse(el.dataset.rp);let S=E.get(el);if(!S){S={l:D
   const I=el.querySelector('input');I.oninput=()=>{S.q=I.value;dib(el)};el.querySelectorAll('.q button').forEach(b=>b.onclick=()=>{S.l=+b.dataset.l;S.q=null;dib(el)})}
  el.querySelectorAll('.q button').forEach(b=>{const on=+b.dataset.l===l;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  if(!ed)el.querySelector('input').value=q>1?nf(q):'';el.querySelector('label span').textContent=!ed&&D.mej[l]?`Te pagan (${D.mej[l][1]})`:'Te pagan';
- const P=pasos(D,l,q,ed),r=P.filter(x=>x[0]==='❌').length,a=P.filter(x=>x[0]==='⚠️').length;
+ const P=pasos(D,l,q,ed,el),r=P.filter(x=>x[0]==='❌').length,a=P.filter(x=>x[0]==='⚠️').length;
  el.querySelector('.res').innerHTML=`<div class="sem ${r?'r">Rojo: mejor no entrar':a?`a">Amarillo: ${a===1?'mira una cosa':`mira ${a} cosas`} antes de entrar`:'v">Verde: nada lo desaconseja'}</div><ul>${P.map(([i,t])=>`<li><span>${i}</span><span>${t}</span></li>`).join('')}</ul><p class="pie">Verde no quiere decir que vaya a ganar: solo que el precio es bueno y no hay señales de alarma.</p>`}
 const todo=()=>document.querySelectorAll('details.pm[open] .rp').forEach(dib);
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.pm')&&e.target.open)e.target.querySelectorAll('.rp').forEach(dib)},true);

@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tus pronósticos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<script src="ava.js?v=2"></script><style>
+:root{--ink:#122033;--sub:#5b6778;--line:#dde3ea;--paper:#eef1f5;--court:#1e4fa8;--ok:#138a5a;--ko:#c2412d;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:13.5px;color:#a9b6c8}
+main{padding:12px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:20px 2px 8px}
+.tt{display:grid;grid-template-columns:1fr 1fr;background:#dde3ea;border-radius:12px;padding:4px;gap:4px}.tt button{border:0;background:none;border-radius:9px;padding:11px;font:600 15px Barlow,sans-serif;color:var(--sub);cursor:pointer}.tt button.on{background:#fff;color:var(--ink)}
+.c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 10px}.c .m{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--sub);margin-bottom:10px}
+.d{display:grid;grid-template-columns:1fr 1fr;gap:10px}.d>div{display:flex;align-items:center;gap:9px;min-width:0}.d>div:last-child{flex-direction:row-reverse;text-align:right}.d b{display:block;font-size:15.5px;line-height:1.2;overflow-wrap:anywhere}.d small{color:var(--sub);font-size:13px}
+.pp{display:flex;justify-content:space-between;font:700 30px/1 var(--num);margin:12px 0 2px}.pp span.no{color:#a9b3c0}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--court);cursor:pointer}
+.bt{display:flex;gap:8px;margin-top:6px}.bt button,.bt a{flex:1;border-radius:10px;padding:12px 8px;font:600 15px/1.2 Barlow,sans-serif;text-align:center;text-decoration:none;cursor:pointer;border:1px solid var(--court);background:#fff;color:var(--court)}.bt button{background:var(--court);color:#fff}.bt button:disabled{background:#c9d2dd;border-color:#c9d2dd;cursor:default}
+.re{margin-top:10px;background:#eef1f5;border-radius:10px;padding:10px 12px;font-size:14.5px}.re b{font-weight:700}
+.mas{width:100%;border:1px solid var(--court);background:#fff;color:var(--court);border-radius:12px;padding:13px;font:600 15px Barlow,sans-serif;cursor:pointer}
+.no2{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--sub)}.no2 b{color:var(--ink);display:block;font-size:16.5px;margin-bottom:3px}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:8px}.k .c{margin:0}.k span{display:block;font-size:13.5px;color:var(--sub);line-height:1.3}.k b{font:700 27px/1.15 var(--num)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}td,th{padding:9px 10px;text-align:left;border-top:1px solid #eef1f5;vertical-align:top}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td small{display:block;color:var(--sub);font-size:13px}td.n,th.n{text-align:right;white-space:nowrap}
+.pos{color:var(--ok)}.neg{color:var(--ko)}.nota{font-size:13.5px;color:var(--sub);margin:8px 4px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--court);outline-offset:2px}
+</style></head><body><header><div><h1>Tus pronósticos</h1><p id="up">Di qué probabilidad le das a cada uno. La cuota sale después de guardar.</p></div></header>
+<main><div class="tt" role="group" aria-label="Sección"><button data-v="hacer">Pronosticar</button><button data-v="ver">¿Aciertas?</button></div><div id="m"></div></main>
+<script src="sync.js?v=3"></script>
+<script>
+const EJ=/[?&]ej\b/.test(location.search),K=EJ?'pronosEj':'pronos',esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ISO={"Argentina":"AR","Australia":"AU","Austria":"AT","Belarus":"BY","Belgium":"BE","Bolivia":"BO","Bosnia and Herzegovina":"BA","Brazil":"BR","Bulgaria":"BG","Canada":"CA","Chile":"CL","China":"CN","Chinese Taipei":"TW","Taiwan":"TW","Colombia":"CO","Croatia":"HR","Cyprus":"CY","Czech Republic":"CZ","Czechia":"CZ","Denmark":"DK","Dominican Republic":"DO","Ecuador":"EC","Egypt":"EG","Estonia":"EE","Finland":"FI","France":"FR","Georgia":"GE","Germany":"DE","Great Britain":"GB","United Kingdom":"GB","Greece":"GR","Hong Kong":"HK","Hungary":"HU","India":"IN","Indonesia":"ID","Ireland":"IE","Israel":"IL","Italy":"IT","Japan":"JP","Kazakhstan":"KZ","Latvia":"LV","Lebanon":"LB","Lithuania":"LT","Luxembourg":"LU","Malaysia":"MY","Mexico":"MX","Moldova":"MD","Monaco":"MC","Morocco":"MA","Netherlands":"NL","New Zealand":"NZ","Norway":"NO","Paraguay":"PY","Peru":"PE","Philippines":"PH","Poland":"PL","Portugal":"PT","Qatar":"QA","Romania":"RO","Russia":"RU","Saudi Arabia":"SA","Serbia":"RS","Singapore":"SG","Slovakia":"SK","Slovenia":"SI","South Africa":"ZA","South Korea":"KR","Korea":"KR","Spain":"ES","Sweden":"SE","Switzerland":"CH","Thailand":"TH","Tunisia":"TN","Turkey":"TR","Ukraine":"UA","United Arab Emirates":"AE","Uruguay":"UY","USA":"US","United States":"US","Uzbekistan":"UZ","Venezuela":"VE","Vietnam":"VN","Armenia":"AM","Azerbaijan":"AZ","Montenegro":"ME","North Macedonia":"MK","Kenya":"KE","Nigeria":"NG","Pakistan":"PK","Iran":"IR","Algeria":"DZ","Jordan":"JO","Costa Rica":"CR","Guatemala":"GT","El Salvador":"SV","Puerto Rico":"PR","Barbados":"BB","Jamaica":"JM","Iceland":"IS","Malta":"MT","Andorra":"AD"};
+window.flag=p=>ISO[p]?`<img src="banderas/${ISO[p].toLowerCase()}.svg" alt="">`:'';
+const lee=()=>{try{const v=JSON.parse(localStorage.getItem(K)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
+const pon=L=>{try{localStorage.setItem(K,JSON.stringify(L));return true}catch(e){return false}};
+const nf=(x,d=1)=>x.toFixed(d).replace('.',','),pc=x=>Math.round(x*100)+'%',M=document.getElementById('m');
+let D=null,N=10,vista='hacer';
+if(EJ)document.getElementById('up').textContent='Ejemplo con partidos de la semana pasada: verás el resultado al momento.';
+async function carga(){try{D=await (await fetch('datos/torneos'+(EJ?'_ejemplo':'')+'.json?'+Date.now())).json()}catch(e){D=null}}
+function lista(){const L=[];for(const t of Object.values(D||{}))for(const p of t.prox||[])if(p.mid&&p.a[0]&&p.b[0]&&p.ini&&(EJ||Date.parse(p.ini)>Date.now()))L.push({p,t});return L.sort((x,y)=>x.p.ini<y.p.ini?-1:1)}
+function dice(x){const f=x.p>=.5,n=f?x.a[1]:x.b[1];if(x.q==null)return `Le das un <b>${pc(f?x.p:1-x.p)}</b> a ${esc(n)}. Las casas aún no tienen cuota.`;
+ const d=(x.p-x.q)*100,k=d>0?x.a[1]:x.b[1];return `Tú: ${esc(x.a[1])} <b>${pc(x.p)}</b>. Las casas: <b>${pc(x.q)}</b>. ${Math.abs(d)<5?'Pensáis casi lo mismo.':`Confías en ${esc(k)} ${Math.round(Math.abs(d))} puntos más que ellas.`}`}
+function hacer(){const S=Object.fromEntries(lee().map(x=>[x.id,x])),L=lista();
+ if(!D)return M.innerHTML='<div class="no2" style="margin-top:14px"><b>No se han podido cargar los partidos</b>Comprueba la conexión y vuelve a entrar.</div>';
+ if(!L.length)return M.innerHTML='<div class="no2" style="margin-top:14px"><b>Ahora no hay partidos por jugar</b>Vuelve cuando empiece el siguiente torneo. Mientras tanto, <a href="pronosticos.html?ej">prueba con el ejemplo</a>.</div>';
+ const T=L.sort((a,b)=>!!S[a.p.mid]-!!S[b.p.mid]),V=T.slice(0,N);
+ M.innerHTML='<h2>Partidos</h2>'+V.map(({p,t})=>{const x=S[p.mid],r=i=>((t.j||{})[i]||[])[0],h=new Date(p.ini).toLocaleString('es-ES',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+  const J=z=>`<div>${ava(z[1],z[2],z[0],'m',r(z[0]))}<span><b>${esc(z[1])}</b><small>${r(z[0])?'n.º '+r(z[0]):'sin ranking'}</small></span></div>`;
+  return `<div class="c" data-m="${esc(p.mid)}"><div class="m"><span>${esc(t.nombre)}, ${esc(t.sup)}</span><span>${EJ?'':h}</span></div><div class="d">${J(p.a)}${J(p.b)}</div>
+  ${x?`<div class="re">${dice(x)}</div>`:`<div class="pp"><span class="no">50%</span><span class="no">50%</span></div><input type="range" min="5" max="95" value="50" aria-label="Probabilidad de ${esc(p.a[1])}" style="direction:rtl"><div class="bt"><a href="jugadores.html#${esc(p.a[0])},${esc(p.b[0])}">Comparar fichas</a><button disabled>Guardar</button></div>`}</div>`}).join('')+(T.length>N?`<button class="mas">Ver más partidos (${T.length-N})</button>`:'')+'<p class="nota">No se puede cambiar después de guardar: así la cuota no te influye. En las fichas hay cuotas de partidos anteriores, pero no la de hoy.</p>'}
+M.addEventListener('input',e=>{const c=e.target.closest('.c');if(!c)return;const v=+e.target.value,s=c.querySelectorAll('.pp span');s[0].textContent=v+'%';s[1].textContent=(100-v)+'%';s[0].className=v>=50?'':'no';s[1].className=v<=50?'':'no';c.querySelector('button').disabled=false;e.target.setAttribute('aria-valuetext',v+'%')});
+M.addEventListener('click',e=>{if(e.target.closest('.mas')){N+=15;return hacer()}const b=e.target.closest('.c button');if(!b)return;const c=b.closest('.c'),{p,t}=lista().find(z=>z.p.mid===c.dataset.m)||{};if(!p){b.disabled=true;b.textContent='Ya ha empezado';return}
+ const x={id:p.mid,ini:p.ini,a:p.a.slice(0,2),b:p.b.slice(0,2),t:t.nombre,c:t.circ,s:t.sup,p:+c.querySelector('input').value/100,q:p.q??null,mod:Date.now()},L=lee();
+ if(!L.some(y=>y.id===x.id)&&!pon([...L,x])){b.textContent='No se pudo guardar';return}
+ c.querySelector('.pp').remove();c.querySelector('input').remove();c.querySelector('.bt').outerHTML=`<div class="re" tabindex="-1">${dice(x)}</div>`;c.querySelector('.re').focus()});
+async function ver(){const L=lee();if(!L.length)return M.innerHTML='<div class="no2" style="margin-top:14px"><b>Aún no has hecho ningún pronóstico</b>Haz unos cuantos y aquí verás si aciertas más que las casas.</div>';
+ M.innerHTML='<p class="nota">Buscando resultados…</p>';const F={};await Promise.all([...new Set(L.map(x=>x.a[0]))].map(async j=>{try{const r=await fetch('jugadores/'+j+'.json');if(r.ok)F[j]=await r.json()}catch(e){}}));if(vista!=='ver')return;
+ const R=L.map(x=>{const w=((F[x.a[0]]||{}).partidos||[]).find(p=>p[22]===x.id);return {x,w,y:w&&w[12]==='completo'?(w[10]?1:0):null,z:w&&w[14]!=null?w[14]/100:null}});
+ const C=R.filter(r=>r.y!=null&&r.z!=null),er=(v,k)=>v.reduce((a,r)=>a+(k(r)-r.y)**2,0)/v.length;
+ let h='';
+ if(!C.length)h+=`<div class="no2" style="margin-top:14px"><b>${L.length} pronóstico${L.length>1?'s':''} esperando resultado</b>Los resultados entran a la mañana siguiente.</div>`;
+ else{const t=er(C,r=>r.x.p),m=er(C,r=>r.z);
+  // dónde no estabas de acuerdo con el cierre: ¿ganó más tu jugador de lo que esperaban?
+  const Q=C.filter(r=>Math.abs(r.x.p-r.z)>=.05).map(r=>r.x.p>r.z?{g:r.y,e:r.z}:{g:1-r.y,e:1-r.z}),g=Q.reduce((a,r)=>a+r.g,0),e=Q.reduce((a,r)=>a+r.e,0);
+  const mv=C.filter(r=>r.x.q!=null&&Math.abs(r.x.p-r.x.q)>=.05&&Math.abs(r.z-r.x.q)>=.01),mb=mv.filter(r=>(r.x.p-r.x.q)*(r.z-r.x.q)>0).length;
+  h+=`<h2>${C.length} partido${C.length>1?'s':''} terminado${C.length>1?'s':''}</h2><div class="k"><div class="c"><span>Tu error</span><b class="${t<m?'pos':''}">${nf(t*100)}</b></div><div class="c"><span>Error de las casas</span><b>${nf(m*100)}</b></div>
+   <div class="c"><span>Cuando no estabas de acuerdo, tu jugador ganó</span><b class="${g>e?'pos':''}">${Q.length?`${g} de ${Q.length}`:'–'}</b><span>${Q.length?`las casas esperaban ${nf(e)}`:'faltan casos'}</span></div>
+   <div class="c"><span>La cuota se movió después hacia tu lado</span><b class="${mv.length&&mb*2>mv.length?'pos':''}">${mv.length?`${mb} de ${mv.length}`:'–'}</b><span>${mv.length?'más de la mitad es buena señal':'faltan casos'}</span></div></div>
+   <p class="nota">El error va de 0 (perfecto) a 100. Decir siempre 50% da 25. ${C.length<100?`Con ${C.length} partido${C.length>1?'s':''} manda la suerte: espera a tener 100 o más para sacar conclusiones.`:'Ya tienes suficientes para empezar a fiarte; mejor aún con 300.'}</p>`;
+  const G=(k,n)=>{const O={};for(const r of C)(O[r.x[k]]=O[r.x[k]]||[]).push(r);return Object.entries(O).sort((a,b)=>b[1].length-a[1].length).map(([q,v])=>{const a=er(v,r=>r.x.p),b=er(v,r=>r.z);return `<tr><td>${esc(q.replace(/^./,c=>c.toUpperCase()))}<small>${v.length} partido${v.length>1?'s':''}</small></td><td class="n ${a<b?'pos':''}">${nf(a*100)}</td><td class="n">${nf(b*100)}</td></tr>`}).join('')};
+  h+=`<h2>Dónde se te da mejor</h2><table><tr><th></th><th class="n">Tu error</th><th class="n">Casas</th></tr>${G('c')}${G('s')}</table>`}
+ h+=`<h2>Todos</h2><table>${R.sort((a,b)=>b.x.mod-a.x.mod).slice(0,60).map(({x,w,y})=>{const f=x.p>=.5,q=x.q==null?null:f?x.q:1-x.q;return `<tr><td>${esc(x.a[1])} vs ${esc(x.b[1])}<small>${esc(x.t)}</small></td><td>${esc(f?x.a[1]:x.b[1])} ${pc(f?x.p:1-x.p)}<small>${q==null?'sin cuota':'casas '+pc(q)}</small></td><td class="n">${y==null?(w?'No cuenta':'Pendiente'):`Ganó<small>${esc(y?x.a[1]:x.b[1])}</small>`}</td></tr>`}).join('')}</table>
+ <p class="nota">Las retiradas no cuentan. ${EJ?'Este ejemplo se guarda aparte y no se mezcla con tus pronósticos de verdad.':'Se guardan en este dispositivo; si activas la sincronización en Apuestas, también en los demás.'}</p>`;
+ M.innerHTML=h}
+function ve(v){vista=v;document.querySelectorAll('.tt button').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);b.setAttribute('aria-pressed',b.dataset.v===v)});v==='ver'?ver():hacer()}
+document.querySelectorAll('.tt button').forEach(b=>b.onclick=()=>ve(b.dataset.v));
+document.addEventListener('trasSync',()=>{if(vista==='ver')ver()});
+carga().then(()=>ve('hacer'));
+</script><script src="nav.js?v=2"></script></body></html>

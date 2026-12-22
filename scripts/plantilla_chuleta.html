@@ -244,6 +244,9 @@ header.app{padding:12px 16px 10px}header.app h1{font-size:26px}
 .seg{display:flex;gap:4px;background:#dfe5ed;border-radius:11px;padding:3px;margin:0 0 8px}.seg:empty{display:none}
 .seg button{flex:1;font:600 15px Barlow,sans-serif;color:var(--sub);background:none;border:0;border-radius:9px;padding:7px 4px;cursor:pointer}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(18,32,51,.14)}
 .chips{padding-top:8px}
+.pmi{margin:14px 0 0}.pmi[hidden],.ppr[hidden]{display:none}.pmi h2{margin:0 2px 6px;font:700 19px var(--num)}#pmil{background:#fff;border:1px solid var(--line,#dde3ea);border-radius:14px;overflow:hidden}
+#pmil a{display:grid;grid-template-columns:48px 1fr;gap:2px 8px;padding:11px 14px;color:inherit;text-decoration:none}#pmil a+a{border-top:1px solid #eef1f5}#pmil i{grid-row:1/3;font:600 16px/1.4 var(--num);color:#5b6778;font-style:normal}#pmil b{font-size:15.5px;line-height:1.3}#pmil span{font-size:14px;line-height:1.35;color:#45546a}
+.ppr{display:block;margin:12px 0 0;background:#fff;border:1px solid #1e4fa8;border-radius:14px;padding:11px 14px;color:#1e4fa8;text-decoration:none}.ppr b{display:block;font-size:16px}.ppr span{font-size:13.5px;color:#45546a}
 .dst{margin:10px 0 0}.dst[hidden]{display:none}.dst h2{margin:0 2px 6px;font:700 19px var(--num)}
 .dst .f{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px;padding:0 12px 4px;scrollbar-width:none}.dst .f::-webkit-scrollbar{display:none}
 .dst a{flex:0 0 min(270px,78%);scroll-snap-align:start;background:#0f5a3c;color:#fff;border-radius:14px;padding:12px 14px;text-decoration:none}
@@ -303,12 +306,14 @@ ul.clv,.cj2 .mas ul{list-style:none;margin:0;padding:0}.clv li,.cj2 .mas li{disp
 <div class="bar"><div class="seg" id="seg">__DIAS__</div><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo"></div>
 <div class="chips">__CHIPS__<span class="sep"></span><button class="f" data-f="p">Con precio</button><button class="l" data-f="l">En juego</button><button class="s" data-f="s">Siguiendo <span id="nseg"></span></button></div></div>
 <div class="dst" id="dst" hidden><h2>Con precio ahora</h2><div class="f" id="dstf"></div></div>
+<div class="pmi" id="pmi" hidden><h2>Para mirar primero</h2><div id="pmil"></div></div>
+<a class="ppr" id="ppr" href="pronosticos.html" hidden><b>Haz tu pronóstico</b><span>Sin ver las cuotas, para saber si tu ojo acierta más que las casas</span></a>
 <div class="cnt" id="cnt"></div>
 __CUERPO__
 <div class="vacio-filtro" id="nada">Ningún partido cumple el filtro. Quita la búsqueda o elige «Todos».</div>
 <div class="tools"><h2>Más</h2>__HERR__<select id="dia" aria-label="Ver otro día">__OPCIONES__</select></div>
 </div>
-<script src="sync.js?v=2"></script><script src="notas.js?v=1"></script><script src="repaso.js?v=1"></script>
+<script src="sync.js?v=3"></script><script src="notas.js?v=2"></script><script src="repaso.js?v=2"></script>
 <script>
 (function(){const VER='__VER__';if(/chuleta-|ejemplo/.test(location.pathname))return;
  fetch('datos/ver.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v>VER)location.replace(location.pathname+'?v='+d.v+location.hash)}).catch(()=>{})})();
@@ -372,6 +377,13 @@ estados();setInterval(()=>{estados();filtra()},60000);
 function abrir(id,tab){abre(id,tab)}
 function construye(){const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),a=Date.now();
  const L=[...P].filter(d=>d.dataset.s&&Date.parse(d.dataset.ini)>a);document.getElementById('dst').hidden=!L.length||fp;
- document.getElementById('dstf').innerHTML=L.map(d=>{const [n,c,k]=d.dataset.s.split('|');return `<a href="#${d.id}" onclick="abre('${d.id}');return false"><b>${esc(n)}</b><span>${esc(c)}<small>${esc(k)}</small></span><em>${esc([...d.querySelectorAll('summary .pl .nm')].map(x=>x.firstChild.textContent).join(' vs '))} · ${esc(d.querySelector('summary .h').firstChild.textContent)}</em></a>`}).join('')}
+ document.getElementById('dstf').innerHTML=L.map(d=>{const [n,c,k]=d.dataset.s.split('|');return `<a href="#${d.id}" onclick="abre('${d.id}');return false"><b>${esc(n)}</b><span>${esc(c)}<small>${esc(k)}</small></span><em>${esc([...d.querySelectorAll('summary .pl .nm')].map(x=>x.firstChild.textContent).join(' vs '))} · ${esc(d.querySelector('summary .h').firstChild.textContent)}</em></a>`}).join('');
+ // los 5 que más merecen una mirada: puntos del servidor, más tus notas y los jugadores que sigues
+ const S=leeSeg(),V=[...P].filter(d=>Date.parse(d.dataset.ini)>a&&!d.dataset.s&&(dsel===''||d.closest('section').dataset.dia===dsel)&&(circ==='Todos'||d.closest('section').dataset.circ===circ));
+ const T=V.map(d=>{const [k,m]=(d.dataset.top||'0|').split('|'),ids=(d.dataset.ids||'').split(','),nm=[...d.querySelectorAll('summary .pl .nm')].map(x=>x.firstChild.textContent);let n=+k;const R=m?[m]:[];
+  ids.forEach((i,z)=>{if(i&&S[i]){n+=2;R.push('Sigues a '+nm[z])}if(i&&window.Notas&&Notas.de(i,Notas.DIAS).length){n+=3;R.unshift('Tienes una nota de '+nm[z])}});return {d,n,R,nm}}).filter(x=>x.n>=2).sort((x,y)=>y.n-x.n||Date.parse(x.d.dataset.ini)-Date.parse(y.d.dataset.ini)).slice(0,5);
+ const oc=fp||fl||fs||!!q.value.trim();document.getElementById('pmi').hidden=!T.length||oc;document.getElementById('ppr').hidden=!V.length||oc;if(/ejemplo/.test(location.pathname))document.getElementById('ppr').href='pronosticos.html?ej';
+ document.getElementById('pmil').innerHTML=T.map(({d,R,nm})=>`<a href="#${d.id}" onclick="abre('${d.id}');return false"><i>${esc(d.querySelector('summary .h').firstChild.textContent)}</i><b>${esc(nm.join(' vs '))}</b><span>${esc(R.map(x=>x.replace(/\.$/,'')).join('. '))}</span></a>`).join('')}
+document.addEventListener('notas',()=>construye());
 filtra();
-</script><script src="nav.js?v=1"></script></body></html>
+</script><script src="nav.js?v=2"></script></body></html>

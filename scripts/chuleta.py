@@ -1833,6 +1833,46 @@ def repaso_html(f, mk, sg, rA, rB, id1, id2):
     return f"<div class='rp' data-rp='{html.escape(json.dumps(D, ensure_ascii=False, separators=(',', ':')), quote=True)}'></div>"
 
 
+def para_mirar(f, mk, sg, rA, rB, id1, id2):
+    """'puntos|motivo': cuánto merece la pena mirar este partido (la página enseña los 5 primeros). No es una señal de apuesta."""
+    mn, q = minimas(mk, None), mk.get("justa")
+    if sg or not mn:   # los que tienen señal ya salen en «Con precio ahora»
+        return ""
+    nf = lambda x: f"{x:.2f}".replace(".", ",")
+    nom = (f["A"]["nombre"], f["B"]["nombre"])
+    M = []
+    op = []
+    for l in (0, 1):
+        c = max(((v[l], MIS_CASAS[k]) for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[0] and v[1]), default=None, key=lambda x: x[0])
+        if c and 1.3 <= c[0] <= 4:
+            op.append((c[0] / mn[l], l, c))
+    if op:
+        r, l, c = max(op, key=lambda x: x[0])
+        if r >= 1:
+            M.append((4, f"{nom[l]} a {nf(c[0])} en {c[1]} ya compensa, pero sin confirmar"))
+        elif r >= .955:
+            M.append((3 if r >= .97 else 2, f"{nom[l]} está cerca de compensar: {nf(c[0])} en {c[1]} y pides {nf(mn[l])}"))
+    d = movido(mk)
+    if abs(d) >= 5:
+        x = nom[0] if d > 0 else nom[1]
+        if porque_se_mueve(f, d, rA, rB, id1, id2):
+            M.append((2, f"el dinero va hacia {x} ({abs(d):.0f} pts)"))
+        else:
+            M.append((4 if abs(d) >= 8 else 3, f"el dinero va hacia {x} ({abs(d):.0f} pts) y no sabemos por qué"))
+    pv, g = PREVISION.get(f["r"].get("matchId")), mk.get("ganador")
+    if pv and g and g[0] and g[1]:
+        falta = (pv["p"] - PV.sin_margen(g[0], g[1])) * 100
+        if abs(falta) >= 2.5:
+            M.append((2, f"la cuota de {nom[0] if falta > 0 else nom[1]} debería bajar"))
+    fav = 0 if q >= .6 else 1 if q <= .4 else None
+    if fav is not None and fisico(f, (id1, id2)[fav], (rA, rB)[fav]):
+        M.append((1, f"el favorito, {nom[fav]}, llega con dudas físicas"))
+    if not M:
+        return ""
+    M.sort(key=lambda x: -x[0])
+    return f"{sum(x[0] for x in M)}|" + ". ".join(t[:1].upper() + t[1:] for _, t in M[:2])
+
+
 def pistas_partido(f, mk, rA, rB, id1, id2):
     """Lo que el mercado puede estar infravalorando: (icono, texto). Pistas para mirar, no apuestas hechas."""
     import contexto as CX
@@ -2813,11 +2853,16 @@ def generar(filas):
             except Exception as ex:
                 print("Aviso repaso:", ex)
                 rps = ""
+            try:
+                top = para_mirar(f, mk, sg, rA, rB, id1, id2)
+            except Exception as ex:
+                print("Aviso para mirar:", ex)
+                top = ""
             ntj = "<div class='ntj' data-j='" + e(json.dumps([[id1, f["A"]["nombre"]], [id2, f["B"]["nombre"]]], ensure_ascii=False), quote=True) + "'></div>" if id1 and id2 else ""
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
             hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
-                f"<details class='pm' id='{pid}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-ids='{e(id1 or "")},{e(id2 or "")}' data-s='{e(sg["nombre"] + "|" + f"{sg['cuota']:.2f}".replace(".", ",") + "|" + sg["casa"] + "|" + " · ".join(re.sub(r"<[^>]+>", "", m) for m in sg["motivos"])) if sg else ""}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
+                f"<details class='pm' id='{pid}' data-top='{e(top)}' data-t='{texto}' data-v='{int(hay_valor)}' data-p='{sum(1 for x in pis if EVIDENCIA.get(x[2], ("",))[0] == "probada")}' data-ids='{e(id1 or "")},{e(id2 or "")}' data-s='{e(sg["nombre"] + "|" + f"{sg['cuota']:.2f}".replace(".", ",") + "|" + sg["casa"] + "|" + " · ".join(re.sub(r"<[^>]+>", "", m) for m in sg["motivos"])) if sg else ""}' data-e='0' data-ini='{e(f['r'].get('startTime') or '')}'><summary>"
                 f"<span class='h'>{e(f['hora'][6:])}</span><span class='sb'>{fila_j(f['A']['nombre'], 0, rA)}{fila_j(f['B']['nombre'], 1, rB)}</span>{marcas}"
                 f"</summary><div class='det'>"
                 f"<div class='mb'><button type='button' class='atras' aria-label='Volver a la lista'>‹</button><a href='torneo.html#{clave_torneo(torneo, f['r'].get('tour'))}'>{e(torneo)}<small>{e(f['hora'])} · {e(sup)}</small></a></div>{cabp}"
