@@ -107,12 +107,27 @@ def main():
         for x in L:
             t = antes["torneos"][x[0]]
             k = (j, t[1], t[0])
-            if x[1] in ("cuadro", "previa", "invitado") and t[0] >= lunes(hoy).isoformat() and (t[0], t[1], t[4]) in hoyT and est.get(k, "baja") == "baja" and k not in ya:
+            if x[1] in ("cuadro", "previa", "invitado") and t[0] >= lunes(hoy).isoformat() and (t[0], t[1], t[4]) in hoyT and est.get(k, "baja") == "baja" and k not in ya and not re.match(r"[MW]\d", t[2]):
                 BA.append([hoy.isoformat(), *k])
     for (j, n, l), e in est.items():
-        if e == "baja" and (j, n, l) not in ya and not any(b[1:] == [j, n, l] for b in BA):
+        if e == "baja" and not re.match(r"[MW]\d", n) and (j, n, l) not in ya and not any(b[1:] == [j, n, l] for b in BA):
             BA.append([None if not antes else hoy.isoformat(), j, n, l])
     SAL.write_text(json.dumps({"hecho": datetime.now(timezone.utc).isoformat(timespec="seconds"), "torneos": T, "j": J, "bajas": BA}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    try:   # ranking oficial de la semana, 1.000 primeros de cada circuito
+        t = baja("players")
+        d, _ = json.JSONDecoder().raw_decode(t[t.index("const data = ") + 13:])
+        of = {}
+        for k, sx in (("atp", "hombres"), ("wta", "mujeres")):
+            casa = Casa(sx)
+            for a in d[k + "_players"] + d.get(k + "_more", []):
+                j = casa.busca(a[1], a[0])
+                if j and j not in of:
+                    of[j] = a[0]
+        if len(of) > 900:
+            (RAIZ / "datos" / "oficial.json").write_text(json.dumps({"hecho": datetime.now(timezone.utc).isoformat(timespec="seconds"), "j": of}, separators=(",", ":")), encoding="utf-8")
+            print("Ranking oficial:", len(of), "jugadores")
+    except Exception as ex:
+        print("Aviso inscritos: ranking oficial no leído:", type(ex).__name__, ex)
     try:   # calendario de la temporada: semana, ciudad y categoría
         q = baja("draws")
         a = int(re.search(r"(20\d\d) Season", q).group(1))

@@ -90,7 +90,8 @@ def filas():
     return R
 
 
-UC = {"g": ((10, 55), (20, 45), (30, 40), (50, 35), (100, 25), (250, 20), (9999, 15))}
+CORTE = (10, 20, 30, 50, 100, 250, 9999)   # puntos por victoria en la United Cup según el ranking del rival y la fase
+UC = {"g": (55, 45, 40, 35, 25, 20, 15), "q": (80, 65, 55, 40, 35, 25, 20), "s": (130, 105, 90, 60, 40, 35, 25), "f": (180, 140, 120, 90, 60, 40, 35)}
 
 
 @lru_cache(1)
@@ -113,12 +114,12 @@ def torneos():
     return out
 
 
-def _uc(rank):
+def _uc(rank, fase="g"):
     try:
         n = int(rank)
     except (TypeError, ValueError):
         n = 9999
-    return next(p for t, p in UC["g"] if n <= t)
+    return UC[fase][next(i for i, t in enumerate(CORTE) if n <= t)]
 
 
 @lru_cache(1)
@@ -142,7 +143,8 @@ def resultados():
                 pts = sum(400 if x[0]["ronda"] == "Semi-finals" else 500 if x[0]["ronda"] == "Final" else 200 for x in w)
                 rd = P[-1][0]["ronda"]
             elif c == "UC":
-                pts, rd = sum(_uc(x[2]) for x in P if x[1]), ""
+                fs = lambda r: (lambda k: "f" if k == 0 else "s" if k == 1 else "q" if k <= 4 else "g")((b - date.fromisoformat(r["fecha"])).days) if (b - a).days >= 8 else "g"
+                pts, rd = sum(_uc(x[2], fs(x[0])) for x in P if x[1]), ""
             else:
                 tab, tq = (M, MQ) if muj else (H, HQ)
                 k = c + ("g" if c in ("1000", "500", "250") and pr is not None and pr <= {"1000": 0, "500": 1, "250": 1}[c] else "")
@@ -192,8 +194,8 @@ def entra(x):
     return lunes(x["fin"]) + timedelta(14 if x["tour"].startswith("itf") else 7)
 
 
-def cuenta(L, dia):
-    """(total, resultados que cuentan, los que se quedan fuera) en el ranking de ese lunes."""
+def cuenta(L, dia, arriba=False):
+    """(total, resultados que cuentan, los que se quedan fuera) en el ranking de ese lunes. arriba: top 30 de la ATP, a quien la United Cup le cuenta aparte."""
     V = [x for x in L if entra(x) <= dia < entra(x) + timedelta(364)]
     if not V:
         return 0, [], []
@@ -202,7 +204,7 @@ def cuenta(L, dia):
     fijo, extra, resto = [], [], []
     for x in V:
         c = re.sub(r" \d+$", "", n(x["t"]))
-        if x["c"] == "Finals":
+        if x["c"] == "Finals" or (arriba and x["c"] == "UC"):
             extra.append(x)
         elif x["c"] == "GS" or (x["c"] == "1000" and not x["r"].startswith("Q") and (c in H1000 if not muj else c in W1000M)):
             (fijo if not x["r"].startswith("Q") else resto).append(x)

@@ -186,9 +186,17 @@ def main():
     import nombres
     import saber as SB
     ENL = nombres.enlaces()
+    try:
+        TB = SB.tabla(max(date.today(), date.fromisoformat(hoy)))
+    except Exception as ex:
+        print("Aviso ranking en vivo:", type(ex).__name__, ex)
+        TB = {}
+    OF = SB._j("oficial.json", {}).get("j", {})
     indice, escritos = [], 0
     for pid, (sx, j) in actual.items():
         ps = partidos.get(pid, [])
+        if pid in OF:
+            j = dict(j, ranking=str(OF[pid]))   # el de Flashscore es el del día de su último partido
         if not ps or ps[-1][0] < limite:
             continue
         sr_j = sr.get(sx, {}).get("jugadores", {}).get(pid)
@@ -208,6 +216,7 @@ def main():
             "itf": sorted(itf.get(pid, []), key=lambda x: x[0], reverse=True),
         }
         try:
+            ficha["rk"] = TB.get(pid)
             ficha["mas"] = SB.todo(pid, ficha["partidos"], ficha["itf"], date.fromisoformat(hoy) if date.today() < date.fromisoformat(hoy) else date.today())
         except Exception as ex:
             print("Aviso saber:", pid, type(ex).__name__, ex)
@@ -228,6 +237,8 @@ def main():
     indice.sort(key=lambda x: -x[4])
     (SALIDA / "indice.json").write_text(json.dumps({"actualizado": hoy, "jugadores": indice}, ensure_ascii=False,
                                                    separators=(",", ":")), encoding="utf-8")
+    if TB:
+        (RAIZ / "docs" / "datos" / "ranking.json").write_text(json.dumps({"hoy": hoy, "j": TB}, separators=(",", ":")), encoding="utf-8")
     print(f"{len(indice)} fichas ({escritos} actualizadas)")
 
 

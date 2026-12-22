@@ -31,7 +31,8 @@ inscritos = lru_cache(1)(lambda: _j("inscritos.json", {"torneos": [], "j": {}, "
 def oficiales():
     """{id: ranking oficial}"""
     d = json.loads((RAIZ / "docs" / "jugadores" / "indice.json").read_text(encoding="utf-8"))["jugadores"]
-    return {x[0]: (int(x[5]), x[3]) for x in d if str(x[5] or "").isdigit()}
+    o = _j("oficial.json", {}).get("j", {})
+    return {x[0]: (o.get(x[0]) or int(x[5]), x[3]) for x in d if o.get(x[0]) or str(x[5] or "").isdigit()}
 
 
 @lru_cache(4)
@@ -40,12 +41,47 @@ def totales(dia):
     of, T = oficiales(), {}
     for j, L in RK.resultados().items():
         if j in of:
-            T[j] = RK.cuenta(L, dia)[0]
+            T[j] = RK.cuenta(L, dia, arr(j))[0]
     return {s: sorted(-v for j, v in T.items() if of[j][1] == s) for s in ("hombres", "mujeres")}, T
 
 
 def puesto(total, sexo, dia):
     return bisect_left(totales(dia)[0][sexo], -total) + 1
+
+
+def tabla(hoy):
+    """{id: [oficial, puntos, puesto en vivo, puntos en vivo, puesto en la race, puntos de la race, fiable]} de los 1.000 primeros de cada circuito.
+    En vivo = el ranking del lunes que viene con lo jugado hasta ahora. A quien nos falta algún torneo se le corrige el punto de partida con su puesto oficial."""
+    of, R = oficiales(), RK.resultados()
+    d0 = RK.lunes(hoy)
+    d1 = d0 + timedelta(7)
+    ano = (hoy + timedelta(4)).year   # la temporada empieza con la semana de Año Nuevo
+    ini = RK.lunes(date(ano, 1, 1)) - timedelta(4)
+    orden, T0 = totales(d0)
+    out = {}
+    for s in ("hombres", "mujeres"):
+        V, C = [], []
+        for j, (o, sx) in of.items():
+            if sx != s or o > 1000:
+                continue
+            L = R.get(j, [])
+            t0, t1 = T0.get(j, 0), RK.cuenta(L, d1, arr(j))[0]
+            base = -orden[s][min(o, len(orden[s])) - 1] if orden[s] else t0
+            V.append((base + t1 - t0, -o, j, t0, t1))
+            # la race de la WTA no cuenta WTA 125 ni ITF; ninguna de las dos cuenta las Finals del año anterior
+            Z = [x for x in L if x["fin"].year == ano and x["ini"] >= ini and x["c"] != "Finals" and not (s == "mujeres" and x["c"] not in ("GS", "1000", "500", "250", "UC"))]
+            C.append((RK.cuenta(Z, max((RK.entra(x) for x in Z), default=d1), arr(j))[0], -o, j))
+        V.sort(reverse=True); C.sort(reverse=True)
+        race = {j: (i + 1, p) for i, (p, _, j) in enumerate(C) if p}
+        for i, (_, o, j, t0, t1) in enumerate(V):
+            p = puesto(t0, s, d0)
+            out[j] = [-o, t0, i + 1, t1, *(race.get(j) or (None, 0)), int(abs(p + o) <= max(5, .15 * -o))]
+    return out
+
+
+def arr(j):
+    o = oficiales().get(j)
+    return bool(o and o[1] == "hombres" and o[0] <= 30)
 
 
 def txt(x):
@@ -65,7 +101,7 @@ def puntos(j, hoy, semanas=16):
     if not L or not of:
         return None
     d0 = RK.lunes(hoy)
-    tot, S, F = RK.cuenta(L, d0)
+    tot, S, F = RK.cuenta(L, d0, arr(j))
     if not tot:
         return None
     p = puesto(tot, of[1], d0)
@@ -73,9 +109,9 @@ def puntos(j, hoy, semanas=16):
     sem, ant = [], tot
     for k in range(semanas):
         d = d0 + timedelta(7 * (k + 1))
-        n, S2, _ = RK.cuenta(L, d)
+        n, S2, _ = RK.cuenta(L, d, arr(j))
         v = {id(x) for x in S2}
-        cae = [x for x in RK.cuenta(L, d - timedelta(7))[1] if RK.entra(x) + timedelta(364) <= d]
+        cae = [x for x in RK.cuenta(L, d - timedelta(7), arr(j))[1] if RK.entra(x) + timedelta(364) <= d]
         sem.append({"l": (d - timedelta(7)).isoformat(), "b": sum(x["pts"] for x in cae), "n": ant - n, "t": [[x["t"], x["c"], x["pts"], txt(x)] for x in sorted(cae, key=lambda x: -x["pts"]) if x["pts"]]})
         ant = n
     return {"tot": tot, "p": p, "of": of[0], "ok": int(abs(p - of[0]) <= max(5, .15 * of[0])), "cu": [f(x) for x in sorted(S, key=lambda x: -x["pts"]) if x["pts"]],
@@ -122,7 +158,7 @@ def si_pasa(j, tour, torneo, ini, ronda, prev=()):
         if any(p[5].startswith("Q") and p[10] for p in prev):   # viene de la previa: esos puntos también cuentan
             pts += (RK.MQ if muj else RK.HQ).get(c, (0,))[0]
         x = {"c": c, "t": torneo, "tour": tour, "ini": RK.lunes(ini), "fin": fin, "pts": pts, "r": ronda, "g": g, "m": muj}
-        n = RK.cuenta(base + [x], dia)[0]
+        n = RK.cuenta(base + [x], dia, arr(j))[0]
         out.append((n, puesto(n, of[1], RK.lunes(ini)), pts))
     return out
 
