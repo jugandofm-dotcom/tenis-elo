@@ -283,29 +283,19 @@ function duelo(A,B){
   <div class="nota">Cada barra reparte el dato entre los dos: cuanto más larga la parte de un color, mejor ese jugador en ese apartado.</div></div>`}
 
 /* ===== pintar ===== */
-// radar de perfil (percentiles frente a su circuito, docs/datos/perfiles.json)
-let PERF=null;
-fetch('datos/perfiles.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{PERF=d;if(EST.a)pintar()}).catch(()=>{});
-function perfilRadar(f){
- if(!PERF||!PERF.j[f.id])return '';
- const v=PERF.j[f.id],n=v[0],ks=PERF.metricas,W=400,R=104,cx=200,cy=150;
- const pt=(i,x)=>{const a=-Math.PI/2+2*Math.PI*i/ks.length;return [cx+R*x/100*Math.cos(a),cy+R*x/100*Math.sin(a)]};
- let g=`<svg viewBox="0 0 ${W} 300" style="width:100%;max-width:380px;display:block;margin:0 auto">`;
- for(const lv of [25,50,75,100])g+=`<polygon points="${ks.map((_,i)=>pt(i,lv).map(z=>z.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--line)" stroke-width="${lv===50?1.6:1}"/>`;
- ks.forEach(([k,t],i)=>{const [x,y]=pt(i,100),[lx,ly]=pt(i,122);g+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="${Math.abs(lx-cx)<15?'middle':lx>cx?'start':'end'}" font-size="11.5" fill="var(--sub)">${t} ${v[i+1]??'–'}</text>`});
- g+=`<polygon points="${ks.map((_,i)=>pt(i,v[i+1]??50).map(z=>z.toFixed(1)).join(',')).join(' ')}" fill="var(--court)" fill-opacity=".15" stroke="var(--court)" stroke-width="2.2"/></svg>`;
- const fuerte=ks.map((k,i)=>[k[1],v[i+1]]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
- const tipo=(()=>{const s=v[1],r=v[2];if(s>=70&&r<50)return 'Sacador';if(r>=70&&s<50)return 'Restador';if(s>=65&&r>=65)return 'Completo';if(s<40&&r<40)return 'Por debajo en saque y resto';return 'Equilibrado'})();
- return `<details class="card plg"><summary>Perfil de juego: ${tipo.toLowerCase()}</summary>${g}<p style="font-size:14px;margin:6px 0">Lo mejor: <b>${fuerte.slice(0,2).map(x=>x[0]+' ('+x[1]+')').join(', ')}</b>. Lo más flojo: <b>${fuerte.slice(-2).map(x=>x[0]+' ('+x[1]+')').join(', ')}</b>.</p>
-  <div class="sub">Percentil frente a su circuito en el último año (50 = normal, 90 = de los mejores), basado en ${n} partidos${n<20?' — pocos: tómalo con pinzas':''}. Saque y resto corregidos por el nivel de sus rivales.</div></details>`}
+// perfil de juego: lo dibuja perfil.js
+const pf=(p,ids,s)=>`<div class="pf" data-p="${p}" data-j="${ids}" data-s="${s||''}"></div>`;
+const SX={dura:'hard',cubierta:'hard',tierra:'clay',hierba:'grass'};
+const perfilJuego=f=>`<div class="card"><h2>Cómo juega</h2>${pf('quien',f.id)}</div><details class="card plg"><summary>Su juego, rasgo a rasgo</summary>${pf('rasgos',f.id)}${pf('cien',f.id)}</details><div class="card">${pf('sup',f.id,SX[EST.sup])}</div>`;
+const perfilDos=(A,B)=>`<div class="card"><h2>Cómo juega cada uno</h2>${pf('quien',A.id+','+B.id)}</div><details class="card plg" open><summary>Saque contra resto</summary>${pf('choque',A.id+','+B.id)}</details><details class="card plg"><summary>Rasgo a rasgo</summary>${pf('rasgos',A.id+','+B.id)}</details>`;
 function pintar(){
  const A=FICHAS[EST.a],B=EST.b?FICHAS[EST.b]:null;
  const fil=`<div class="filtros">${['todas','dura','cubierta','tierra','hierba'].map(s=>`<button data-s="${s}" class="${EST.sup===s?'on':''}">${s==='todas'?'Todas las superficies':s==='cubierta'?'Dura cubierta':s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`;
  let h=fil;
- if(B){h+=duelo(A,B)+comparar(A,B)}
+ if(B){h+=duelo(A,B)+perfilDos(A,B)+comparar(A,B)}
  h+=`<div class="cols ${B?'dos':''}">${[A,B].filter(Boolean).map((f,i)=>`<div>${ficha(f,B?(i?'B':'A'):'')}</div>`).join('')}</div>`;
  h+=`<div class="ia"><button id="iabtn">📋 Copiar para IA (ChatGPT, Gemini…)</button><span class="sub" id="iamsg">Copia todos los datos de ${B?'los dos jugadores':'este jugador'} con su explicación, para pegarlos en una IA gratuita.</span><textarea id="iatxt" readonly></textarea></div>`;
- $('main').innerHTML=h;Notas.pinta();
+ $('main').innerHTML=h;Notas.pinta();Perfil.pinta($('main'));
  document.querySelectorAll('.filtros button').forEach(b=>b.onclick=()=>{EST.sup=b.dataset.s;pintar()});
  $('iabtn').onclick=async()=>{const t=textoIA(A,B);try{if(window.AndroidBridge){if(window.AndroidBridge.copy(t)!=='ok')throw 0}else await navigator.clipboard.writeText(t);$('iamsg').textContent='¡Copiado! Pégalo en ChatGPT o Gemini y hazle tu pregunta al final.'}catch(e){const x=$('iatxt');x.style.display='block';x.value=t;x.select();$('iamsg').textContent='Selecciona todo el texto de abajo y cópialo.'}};
  document.querySelectorAll('[data-graf]').forEach(el=>{const d=el.closest('details'),g=()=>{if(!el.dataset.ok){el.dataset.ok=1;grafica(el,FICHAS[el.dataset.graf])}};d&&!d.open?d.addEventListener('toggle',g,{once:true}):g()});
@@ -357,8 +347,7 @@ function ficha(f,lado){
   <div class="kpis">${[['En dura','dura',0],['En tierra','tierra',1],['En hierba','hierba',2]].map(([t,k,i])=>`<div class="kpi"><b>${es_[k]}</b><span>${t} · ${f.partidos_sup[i]} partidos</span><div class="barra"><i style="width:${Math.max(5,(es_[k]-min)/(max-min)*100)}%"></i></div></div>`).join('')}
    <div class="kpi"><b class="${t90>0?'pos':t90<0?'neg':''}">${t90==null?'–':(t90>0?'+':'')+t90}</b><span>cambio en 90 días</span></div></div>
   <div class="nota">${Comun.gl('nivel','Nivel')} general: <b>${f.val}</b>${ix.pos?`, n.º ${ix.pos} de ${f.sexo==='mujeres'?'las jugadoras':'los jugadores'}`:''}. Más alto es mejor.</div></div>`;
- h+=vistazo(f)+ult5(f,ps)+Notas.caja([[f.id,f.nombre]])+'<h2 class="t">Más datos</h2>';
- h+=perfilRadar(f);
+ h+=(lado?'':perfilJuego(f))+vistazo(f)+ult5(f,ps)+Notas.caja([[f.id,f.nombre]])+'<h2 class="t">Más datos</h2>';
  h+=bloqueAnterior(f);
  // evolución
  h+=`<details class="card plg"><summary>Evolución de su nivel</summary><div data-graf="${f.id}"></div><div class="nota">Cada punto es un partido: la valoración se ajusta a lo que daban las casas (90%) y al resultado (10%). Color por superficie: <span style="color:var(--court)">●</span> dura <span style="color:var(--mid)">●</span> tierra <span style="color:var(--ok)">●</span> hierba.</div></details>`;
@@ -482,5 +471,5 @@ function textoIA(A,B){
 }
 init();
 </script>
-<script src="nav.js?v=4"></script></body>
+<script src="perfil.js?v=1"></script><script src="nav.js?v=4"></script></body>
 </html>

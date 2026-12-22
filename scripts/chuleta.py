@@ -2156,34 +2156,6 @@ def senal_html(sg):
             "Vale solo para el <b>ganador del partido</b>. Comprueba la cuota antes de apuntarla: puede haber cambiado.</div></div>")
 
 
-def radar_svg(pa, pb, nA, nB):
-    """Radar de percentiles de los dos jugadores (azul A, rojo B)."""
-    import math
-    import info as IN
-    ks = [k for k, _, _ in IN.METRICAS]
-    et = {k: t for k, t, _ in IN.METRICAS}
-    W, R, cx, cy = 400, 104, 200, 150
-    def pt(i, v):
-        a = -math.pi / 2 + 2 * math.pi * i / len(ks)
-        return cx + R * v / 100 * math.cos(a), cy + R * v / 100 * math.sin(a)
-    g = [f"<svg viewBox='0 0 {W} 300' class='radar' role='img' aria-label='Perfil comparado'>"]
-    for nivel in (25, 50, 75, 100):
-        pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, nivel) for i in range(len(ks))))
-        g.append(f"<polygon points='{pts}' fill='none' stroke='var(--line)' stroke-width='{1.6 if nivel == 50 else 1}'/>")
-    for i, k in enumerate(ks):
-        x, y = pt(i, 100); lx, ly = pt(i, 122)
-        g.append(f"<line x1='{cx}' y1='{cy}' x2='{x:.1f}' y2='{y:.1f}' stroke='var(--line)'/>")
-        anc = "middle" if abs(lx - cx) < 15 else ("start" if lx > cx else "end")
-        g.append(f"<text x='{lx:.1f}' y='{ly + 4:.1f}' text-anchor='{anc}' font-size='11.5' fill='var(--sub)'>{et[k]}</text>")
-    for p, col in ((pb, "var(--ko)"), (pa, "var(--court)")):
-        if not p:
-            continue
-        pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, p.get(k) if p.get(k) is not None else 50) for i, k in enumerate(ks)))
-        g.append(f"<polygon points='{pts}' fill='{col}' fill-opacity='.14' stroke='{col}' stroke-width='2.2'/>")
-    g.append("</svg>")
-    return "".join(g)
-
-
 def analisis_html(f, id1, id2, mk, rk1, rk2):
     """Pestaña Análisis: proyección, rivales comunes, calidad de la forma, perfiles, sede, cansancio, motivación."""
     import info as IN
@@ -2265,24 +2237,35 @@ def analisis_html(f, id1, id2, mk, rk1, rk2):
     if bloques:
         resf = "; ".join(re.sub(r"<[^>]+>", "", b).split(" en sus")[0] for b in bloques)
         out["cal"] = (resf, f"<section class='an'><h4>📈 ¿Contra quién ha ganado?</h4>{''.join(bloques)}</section>")
-    # --- perfiles
+    # --- perfil de juego (scripts/estilo.py; lo dibuja docs/perfil.js)
     try:
-        ma, mb = IN.metricas(fa, hoy), IN.metricas(fb, hoy)
-        pa_ = IN.percentiles(ma, sexo, hoy) if ma else None
-        pb_ = IN.percentiles(mb, sexo, hoy) if mb else None
+        import estilo as ES
+        J, _ = ES.perfiles(hoy.isoformat())
+        ja, jb = J.get(id1), J.get(id2)
+        hueco = lambda q: f"<div class='pf' data-p='{q}' data-j='{e(id1)},{e(id2)}' data-s='{sup}'></div>"
+        if ja or jb:
+            t_ = [f"{e(n)}: {x['tipo'][0].lower() + x['tipo'][1:]}" for n, x in ((A, ja), (B, jb)) if x]
+            out["perf"] = ("; ".join(t_), hueco("quien"))
+            out["_tipos"] = (ja["tipo"] if ja else "", jb["tipo"] if jb else "")
+            out["rasgos"] = ("Saque, resto y ritmo, frente a su circuito", hueco("rasgos") + hueco("cien"))
+            out["supf"] = ("Dónde juega mejor, si ha cambiado y a quién se parece", hueco("sup"))
+        if ja and jb:
+            out["choque"] = ("Quién saca más partido a su saque", hueco("choque"))
+        bl, cort = [], []
+        for nombre, fx, jid, o, on in ((A, fa, id1, id2, B), (B, fb, id2, id1, A)):
+            c = ES.contra_parecidos(fx, o, hoy) if fx else None
+            if not c:
+                continue
+            esp = "" if c["esp"] is None else f" Las casas esperaban {nf(c['esp'], 1)}."
+            cort.append(f"{e(nombre)} {c['g']}-{c['n'] - c['g']}")
+            fs = "".join(f"<tr><td><span class='rs {'g' if p[10] else 'p'}'>{'G' if p[10] else 'P'}</span></td><td><a href='jugadores.html#{e(p[6])}'>{e(p[7] or '')}</a><br><small>{e(p[0][8:10])}/{e(p[0][5:7])}/{e(p[0][2:4])}, {e(p[1])}</small></td>"
+                         f"<td><a class='vp' href='partido.html#{e(jid)}|{e(p[0])}|{e(p[6])}'>{e(p[11] or '')}</a></td></tr>" for p in c["ps"])
+            bl.append(f"<h5>{e(nombre)} contra jugadores del estilo de {e(on)}</h5><p class='pf-n'><b class='g'>{c['g']}-{c['n'] - c['g']}</b><span>en {c['n']} partido{'s' if c['n'] > 1 else ''}.{esp}</span></p><table class='hi'>{fs}</table>")
+        if bl:
+            out["simil"] = ("; ".join(cort), "<div class='hist'>" + "".join(bl) + "<p class='nu'>Los 40 jugadores que más se parecen al rival de hoy por cómo sacan y restan, en los últimos 2 años. "
+                            "Probado en 2026: no da ventaja clara frente a las cuotas. Úsalo para saber qué partidos mirar.</p></div>")
     except Exception as ex:
-        print("Aviso perfil:", ex); pa_ = pb_ = ma = mb = None
-    if pa_ or pb_:
-        filas = "".join(f"<tr><td>{t}</td><td>{'' if not pa_ or pa_.get(k) is None else str(pa_[k])}</td><td>{'' if not pb_ or pb_.get(k) is None else str(pb_[k])}</td></tr>"
-                        for k, t, _ in IN.METRICAS)
-        et_ = {k: t for k, t, _ in IN.METRICAS}
-        dd = {k: pa_[k] - pb_[k] for k in et_ if pa_ and pb_ and pa_.get(k) is not None and pb_.get(k) is not None}
-        art = lambda k: et_[k][0].lower() + et_[k][1:]
-        resp = "; ".join(f"{e(n)}, mejor en {art(k)}" for n, k, s in ((A, max(dd, key=dd.get), 1), (B, min(dd, key=dd.get), -1)) if dd[k] * s > 5) if dd else "Percentiles en su circuito"
-        out["perf"] = (resp, f"<section class='an'><h4>🧬 Perfil de juego {tag_i}</h4><div class='rleg'><span class='la'>■ {e(A)}</span> <span class='lb'>■ {e(B)}</span> "
-                   f"{chip(min((ma or {}).get('n', 0), (mb or {}).get('n', 99)))}</div>{radar_svg(pa_, pb_, A, B)}"
-                   f"<details class='rtab'><summary>Ver en números (percentil 0-100)</summary><table class='an2'><tr><th></th><th>{e(A)}</th><th>{e(B)}</th></tr>{filas}</table></details>"
-                   f"<div class='nu'>Percentil frente a todos los jugadores de su circuito en el último año: 50 = normal, 90 = de los mejores. Saque y resto, corregidos por el nivel de sus rivales.</div></section>")
+        print("Aviso perfil:", ex)
     # --- sede y velocidad
     bl = []
     for nombre, fx in ((A, fa), (B, fb)):
@@ -2975,7 +2958,8 @@ def generar(filas):
                     + X("casas", "casas", "Qué paga cada casa", f"Mejor: {nf(mj[0][0])} en {mj[0][1]} y {nf(mj[1][0])} en {mj[1][1]}" if all(mj) else "", cas + pinnacle_html(f, mk) if cas else "", True)
                     + X("merc", "lista", "Todos los mercados", "Ganador, sets, hándicap y juegos", tmerc)
                     + X("dir", "vivo", "Cuota justa en directo", "Según quién gane el primer set", dire)) or "<p class='vacio'>Aún no hay cuotas de las casas para este partido. Llegan con la foto de las 14:17.</p>"
-            pn_j = (enlaces_jugadores(f, id1, id2) + X("perf", "perfil", "Perfil de juego", *ph("perf"), True) + X("cal", "subida", "Contra quién han ganado", *ph("cal"))
+            pn_j = (enlaces_jugadores(f, id1, id2) + X("perf", "perfil", "Cómo juega cada uno", *ph("perf"), True) + X("choque", "comun", "Saque contra resto", *ph("choque")) + X("rasgos", "lista", "Rasgo a rasgo", *ph("rasgos"))
+                    + X("supf", "sitio", "Superficies y últimos meses", *ph("supf")) + X("simil", "cara", "Contra rivales parecidos al de hoy", *ph("simil")) + X("cal", "subida", "Contra quién han ganado", *ph("cal"))
                     + X("exp", "diana", "Rinden más o menos de lo esperado", jgh.get("exp_r"), jgh.get("exp", "")) + X("pre", "presion", "Bajo presión", jgh.get("pre_r"), jgh.get("pre", ""))
                     + X("sets", "sets", "Tie-breaks y sets decisivos", ctx.get("sets_r"), ctx.get("sets", "")))
             forma = (f"{visual.get('caja', '')}{avisos}<div class='fds'>{forma_detalle(f['A']['nombre'], rA)}{forma_detalle(f['B']['nombre'], rB)}</div>"
@@ -2995,7 +2979,7 @@ def generar(filas):
                        + (T_("h", "cara", "cara", "Cara a cara", hist["cara_r"], f"para {nA_}" if int(hist["cara_r"].split("-")[0]) > int(hist["cara_r"].split("-")[1]) else "") if hist.get("cara_r") else T_("h", "ua", "bola", "Partidos", "Últimos 12", "no se han enfrentado"))
                        + T_("c", "proy", "sets", "Duración", pr_c.split(",")[0] + "" if pr_c.count(",") < 2 else pr_c.split(", ")[0], pr_c.split(", ")[-1] if pr_c else "")
                        + T_("c", "can", "pila", "Cansancio", cn.replace(" sobre 100", ""), "sobre 100")
-                       + T_("j", "perf", "perfil", "Perfil", "Saque y resto" if anal.get("perf") else "", "comparados")
+                       + T_("j", "perf", "perfil", "Estilo", *((lambda a, b: (a or b, f"contra {b[0].lower() + b[1:]}" if a and b else "el otro, sin datos"))(*anal["_tipos"]) if anal.get("_tipos") else ("", "")))
                        + T_("c", "lug", "sitio", "Pista", f.get("_ciudad", ""), f.get("_tiempo", "") or e(sup)))
             accesos = f"<div class='acs'>{accesos}</div>" if accesos else ""
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
@@ -3014,7 +2998,7 @@ def generar(filas):
         partes.append("</section>")
     try:
         import info as IN
-        print("Perfiles:", IN.escribir_perfiles(datetime.now(MADRID).date()))
+        print("Perfiles:", __import__("estilo").escribir(datetime.now(MADRID).date(), ISO2))
     except Exception as ex:
         print("Aviso perfiles:", ex)
     try:
