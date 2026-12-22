@@ -1,9 +1,12 @@
-"""Entre mirada y mirada del vigía, sigue a Pinnacle gratis (PinnFeed) cada 2,5 minutos o más.
+"""Sigue a Pinnacle gratis (PinnFeed) sin parar durante toda la pasada del vigía: cada minuto de 15 a 24 h y cada 2,5 el resto.
 
-Cuando Pinnacle se mueve 1,5 puntos o más desde la última vez que miramos TUS casas, termina y pide una mirada (TOCA pin):
-así solo se paga a Apify cuando hay algo que buscar. Si PinnFeed falla o no trae nuestros partidos, se comporta como antes
-(TOCA extra cada 14 minutos con partidos a 3 h o menos).
-Uso: python scripts/rastreo.py <hora de fin en segundos unix>. Imprime TOCA pin | TOCA bet | TOCA guarda | TOCA extra | NADA.
+- 📈 Avisa DIRECTAMENTE a Telegram de hacia dónde va el mercado (mercado.py), sin esperar a nada más.
+- Cuando Pinnacle se mueve 1,5 puntos o más desde la última vez que miramos TUS casas, pide una mirada (TOCA pin).
+- Si bet365 se ha quedado atrás, pide revisarla (TOCA bet); si toca leerla, TOCA foto; si hay movimientos que publicar, TOCA guarda.
+- Si PinnFeed falla o no trae nuestros partidos: miradas a ciegas (TOCA extra) cada 14 minutos, como antes.
+Va escribiendo esas órdenes en su salida y el vigía (vigia.yml) las cumple mientras esto sigue mirando. NADA = se acabó.
+No escribe en el repositorio: deja sus archivos en /tmp/estado y el vigía los copia al guardar.
+Uso: python -u scripts/rastreo.py <hora de fin en segundos unix>
 """
 import json
 import os
@@ -13,23 +16,34 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bet365  # noqa: E402
+import combinar  # noqa: E402
+import mercado  # noqa: E402
 import pinnfeed as PF  # noqa: E402
+import telegram  # noqa: E402
 import vigia as V  # noqa: E402
 
 TMP = Path(os.environ.get("RASTREO_TMP", "/tmp"))
-MEMO, TOCA = TMP / "rastreo.json", TMP / "rastreo_toca.json"
-HORAS, SALTO, SEPARA, TOPE_DIA = 16, 1.5, 300, 930
-
-
-def _lee(p, d):
-    try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return d
+HORAS, LEJOS, SALTO, SEPARA, TOPE_DIA, PUBLICA = 16, 24, 1.5, 300, 950, 600
 
 
 def prob(g):
     return (1 / g[0]) / (1 / g[0] + 1 / g[1])
+
+
+def escribe(nombre, x):
+    p = TMP / nombre
+    q = p.with_suffix(".tmp")
+    q.write_text(json.dumps(x), encoding="utf-8")
+    q.replace(p)   # de golpe: quien lo lee nunca ve medio archivo
+
+
+def torneos():
+    try:
+        v = json.loads((V.RAIZ / "datos" / "vistos.json").read_text(encoding="utf-8"))
+        return {r.get("matchId"): combinar.torneo(r) for r in v.values()}
+    except (OSError, ValueError):
+        return {}
 
 
 def movidos(base, pins, cerca, ts):
@@ -47,67 +61,82 @@ def movidos(base, pins, cerca, ts):
     return out
 
 
-def main(fin, ahora=time.time, duerme=time.sleep):
-    M = _lee(MEMO, {"base": {}, "mirada": 0, "ciega": ahora()})
-    TOCA.unlink(missing_ok=True)
+def cada(ts):
+    """Segundos entre lecturas: al minuto por la tarde y noche, que es cuando más se mueven los partidos del día siguiente."""
+    return 60 if datetime.fromtimestamp(ts, V.MADRID).hour >= 15 else 150
+
+
+def main(fin, ahora=time.time, duerme=time.sleep, manda=None):
+    manda = manda or telegram.manda_seguro
+    M, mem, base, ya, tor = {}, {}, {}, [], torneos()
+    mirada, ciega, publicado, foto_t, pendientes = 0, ahora(), 0, 0, 0
     usadas, fallos, pf = 0, 0, bool(os.environ.get("PINNFEED_KEY"))
+    pide = lambda q: print(q, flush=True)
+    log = lambda *a: print(*a, file=sys.stderr, flush=True)
     if pf:
         try:
             usadas = (PF._get("account").get("usage") or {}).get("restRequestsToday") or 0
         except Exception as ex:  # noqa: BLE001
-            print("Rastreo: no pude leer el uso de PinnFeed:", type(ex).__name__)
-
-    def sale(que):
-        MEMO.write_text(json.dumps(M), encoding="utf-8")
-        print(que, flush=True)
-
+            log("Rastreo: no pude leer el uso de PinnFeed:", type(ex).__name__)
+    vacias, cerca = 0, {}
     while True:
         ts = ahora()
-        if ts >= fin:
-            return sale("NADA")
         dt = datetime.fromtimestamp(ts, timezone.utc)
-        cerca = V.proximos(dt, HORAS)
-        if not cerca:
-            return sale("NADA")
-        espera, cubre = 150, 0
-        if pf and fallos < 3 and usadas < TOPE_DIA:
+        c2 = V.proximos(dt, LEJOS)
+        # si el vigía está cambiando los archivos justo ahora, vale la lista de antes
+        vacias = 0 if c2 else vacias + 1
+        cerca = c2 or (cerca if vacias < 3 else {})
+        if ts >= fin or (not cerca and vacias >= 3):
+            break
+        c16 = {m: v for m, v in cerca.items() if (datetime.fromisoformat(v[0].replace("Z", "+00:00")) - dt).total_seconds() <= HORAS * 3600}
+        cubre = 0
+        if cerca and pf and fallos < 5 and usadas < TOPE_DIA:
             try:
-                evs = PF.eventos()
-                pag = max(1, -(-len(evs) // 200))
-                usadas += pag
-                espera = max(150, 120 * pag)   # con más páginas, menos veces: nunca más de 720 al día
+                evs, n = PF.novedades(mem)
+                usadas += n
                 pins = PF.cruza(evs, cerca)
+                escribe("pins.json", {"t": ts, "p": pins})
                 cubre, fallos = len(pins) / len(cerca), 0
+                if any(m not in tor for m in pins):
+                    tor = torneos() or tor
+                pendientes += mercado.mirar(M, pins, cerca, ts, tor, manda)
+                mercado.guardar(M, TMP / "estado")
+                if pendientes and ts - publicado >= PUBLICA:
+                    pide("TOCA guarda")
+                    publicado, pendientes = ts, 0
+                p16 = {m: g for m, g in pins.items() if m in c16}
                 if PF.vale():   # bet365 sigue a Pinnacle con horas de retraso: se busca en cada vuelta
-                    try:
-                        import bet365
-                        if bet365.foto(cerca, pins, dt):
-                            return sale("TOCA guarda")
-                        hay = bet365.busca(pins, dt, M.setdefault("bya", []))
-                    except Exception as ex:  # noqa: BLE001
-                        hay = []
-                        print("Rastreo: bet365:", type(ex).__name__, ex)
+                    if ts - foto_t >= 1200 and bet365.toca(c16, dt):
+                        pide("TOCA foto")
+                        foto_t = ts
+                    hay = bet365.busca(p16, dt, ya)
                     if hay:
-                        print("Rastreo: bet365 se ha quedado atrás:", ", ".join(cerca[x["mid"]][1 + x["lado"]] for x in hay))
-                        TOCA.write_text(json.dumps(hay), encoding="utf-8")
-                        return sale("TOCA bet")
-                mv = movidos(M["base"], pins, cerca, ts)
-                if mv and ts - M["mirada"] >= SEPARA:
-                    print(f"Rastreo: Pinnacle se mueve en {len(mv)} partidos:", ", ".join(f"{cerca[x['mid']][1 + x['lado']]} +{x['pts']}" for x in mv))
-                    TOCA.write_text(json.dumps(mv), encoding="utf-8")
-                    for m, g in pins.items():   # base nueva: lo que veremos ahora en tus casas
-                        M["base"][m] = [prob(g), ts]
-                    M["mirada"] = M["ciega"] = ts
-                    return sale("TOCA pin")
+                        log("Rastreo: bet365 se ha quedado atrás:", ", ".join(cerca[x["mid"]][1 + x["lado"]] for x in hay))
+                        escribe("toca_bet.json", hay)
+                        pide("TOCA bet")
+                mv = movidos(base, p16, c16, ts)
+                if mv and ts - mirada >= SEPARA:
+                    log(f"Rastreo: Pinnacle se mueve en {len(mv)} partidos:", ", ".join(f"{cerca[x['mid']][1 + x['lado']]} +{x['pts']}" for x in mv))
+                    escribe("toca_pin.json", mv)
+                    for m, g in p16.items():   # base nueva: lo que veremos ahora en tus casas
+                        base[m] = [prob(g), ts]
+                    mirada = ciega = ts
+                    pide("TOCA pin")
             except Exception as ex:  # noqa: BLE001
                 fallos += 1
-                print("Rastreo: PinnFeed no responde:", type(ex).__name__, getattr(ex, "code", ""))
-        # miradas a ciegas: cada 14 min como siempre; si Pinnacle cubre casi todo, la mitad (si no se mueve, casi nunca hay nada)
-        if ts - M["ciega"] >= (1680 if cubre >= .6 else 840):
-            M["ciega"] = ts
+                mem.clear()
+                log("Rastreo: fallo:", type(ex).__name__, getattr(ex, "code", ""), str(ex)[:120])
+        # miradas a ciegas: cada 14 min; si Pinnacle cubre casi todo, la mitad (si no se mueve, casi nunca hay nada)
+        if ts - ciega >= (1680 if cubre >= .6 else 840):
+            ciega = ts
             if V.proximos(dt, 3):
-                return sale("TOCA extra")
-        duerme(min(espera, max(1, fin - ts)))
+                pide("TOCA extra")
+        if not cerca:
+            duerme(5)
+            continue
+        duerme(max(1, min(cada(ts) - (ahora() - ts), fin - ts)))
+    log(f"Rastreo: fin · {usadas} consultas de PinnFeed hoy")
+    pide("NADA")
 
 
 if __name__ == "__main__":

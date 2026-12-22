@@ -32,17 +32,23 @@ def leer():
         return {}
 
 
-def foto(cerca, pins, ahora):
-    """Hace una foto nueva si toca (True). Guarda también cómo estaba Pinnacle en ese momento."""
+def toca(cerca, ahora):
+    """¿Toca leer bet365? (4 veces al día como mucho, separadas 2,5 h y si quedan consultas)"""
     B, C = leer(), CF.leer()
     ult = max(filter(None, (B.get("t"), C.get("bt"))), default=None)
     if len(cerca) < 3 or (ult and ahora - CF.T(ult) < timedelta(hours=SEPARA_H)):
         return False
+    return (C.get("b", 0) if C.get("dia") == ahora.date().isoformat() else 0) < MAX_DIA and ritmo(ahora)
+
+
+def foto(cerca, pins, ahora):
+    """Lee bet365 y guarda también cómo está Pinnacle en ese momento."""
+    if not toca(cerca, ahora):
+        return False
+    C = CF.leer()
     dia = ahora.date().isoformat()
     if C.get("dia") != dia:
         C = CF.nuevo(C, ahora)
-    if C.get("b", 0) >= MAX_DIA or not ritmo(ahora):
-        return False
     try:
         CF._partido(C, next((m for m in cerca if m not in C["fx"]), next(iter(cerca))), None, ahora)
         n = {}
@@ -89,3 +95,14 @@ def busca(pins, ahora, ya):
                 ya.append(f"{m}-{l}")
                 out.append({"mid": m, "lado": l, "pts": round(max(0, d * 100), 1), "p": round(pl, 4), "min": round((ahora - CF.T(B["t"])).total_seconds() / 60), "c": c, "g": g})
     return out
+
+
+if __name__ == "__main__":   # lo lanza el vigía cuando el rastreo pide TOCA foto
+    from datetime import timezone
+    import vigia as V
+    try:
+        P = json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / "pins.json").read_text(encoding="utf-8"))["p"]
+    except (OSError, ValueError):
+        P = {}
+    t = datetime.now(timezone.utc)
+    foto(V.proximos(t, 16), P, t)

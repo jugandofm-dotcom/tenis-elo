@@ -50,6 +50,36 @@ def eventos():
     return out
 
 
+def novedades(mem):
+    """Partidos de tenis con su cuota de ahora. Pide todo cada 30 minutos y, entre medias, solo lo que ha cambiado (`since`).
+    Devuelve (partidos, consultas gastadas). `mem` guarda el estado entre llamadas."""
+    ahora = datetime.now(timezone.utc).timestamp()
+    if mem.get("last") is not None and ahora - mem.get("t", 0) < 1800:
+        d = _get("odds", sport="tennis", market="moneyline", main="true", live="false", since=mem["last"])
+        if d.get("delta"):
+            for e in d.get("events") or []:
+                if ganador(e):
+                    mem["ev"][str(e["id"])] = e
+            for x in d.get("removed") or []:
+                mem["ev"].pop(str(x.get("id") if isinstance(x, dict) else x), None)
+            mem["last"] = d.get("last", mem["last"])
+            return list(mem["ev"].values()), 1
+        n0 = 1
+    else:
+        n0 = 0
+    ev, off, last = {}, 0, None
+    while off < 1000:
+        d = _get("odds", sport="tennis", market="moneyline", main="true", live="false", limit=200, offset=off)
+        n0 += 1
+        last = d.get("last") if last is None else last   # el de la primera página: lo que cambie mientras tanto se vuelve a pedir
+        ev.update({str(e["id"]): e for e in d.get("events") or []})
+        off += 200
+        if len(d.get("events") or []) < 200:
+            break
+    mem.update(last=last, t=ahora, ev=ev)
+    return list(ev.values()), n0
+
+
 def ganador(ev):
     for m in ev.get("markets") or []:
         if m.get("type") == "moneyline" and m.get("period") == 0:
@@ -93,6 +123,12 @@ def cruza(evs, cerca):
 def mirar(cerca, ahora):
     if not os.environ.get("PINNFEED_KEY"):
         return {}
+    try:   # si el rastreo acaba de leerlo, no se gasta otra consulta
+        r = json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / "pins.json").read_text(encoding="utf-8"))
+        if 0 <= ahora.timestamp() - r["t"] <= 200:
+            return {m: g for m, g in r["p"].items() if m in cerca}
+    except (OSError, ValueError, KeyError):
+        pass
     evs = eventos()
     out = cruza(evs, cerca)
     c = leer()
@@ -153,7 +189,12 @@ def prueba():
         a = _get("account")
         L = a.get("limits") or {}
         print("PinnFeed: clave correcta · plan", a.get("plan"), "· al día", L.get("perDay"), "· deportes", L.get("sports"), "(2 = tenis) · retraso", L.get("delayedSeconds"), "s")
-        evs = eventos()
+        mem = {}
+        evs, n1 = novedades(mem)
+        import time
+        time.sleep(20)
+        ev2, n2 = novedades(mem)
+        print(f"PinnFeed: lectura completa {len(evs)} partidos ({n1} consultas); solo cambios: {len(ev2)} partidos ({n2} consultas), last={mem.get('last') is not None}")
         lig = {}
         for e in evs:
             lig.setdefault((e.get("league") or {}).get("name"), []).append(e)

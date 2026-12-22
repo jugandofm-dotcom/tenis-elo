@@ -45,6 +45,7 @@ jobs:
           git config user.name "vigia"
           git config user.email "vigia@users.noreply.github.com"
           guarda() {
+            [ -d /tmp/estado ] && cp -r /tmp/estado/. .   # lo que va apuntando el rastreo
             git add datos docs
             git diff --cached --quiet && return 0
             git commit -qm "Vigía de cuotas"
@@ -64,12 +65,25 @@ jobs:
           }
           fin=$(( $(date +%s) + 3420 ))   # 57 minutos: la siguiente pasada espera a que acabe esta
           mirar
-          # entre medias se sigue a Pinnacle gratis y solo se miran tus casas cuando se mueve (o a ciegas, menos veces)
+          # el rastreo sigue a Pinnacle al minuto en segundo plano (y avisa él solo a Telegram); aquí se cumplen sus encargos
+          : > /tmp/cola
+          python -u scripts/rastreo.py $fin >> /tmp/cola &
+          RP=$!
+          n=1
           while :; do
-            python scripts/rastreo.py $fin | tee /tmp/rastreo.txt
-            if grep -q "^TOCA pin" /tmp/rastreo.txt; then mirar --pin
-            elif grep -q "^TOCA bet" /tmp/rastreo.txt; then mirar --bet
-            elif grep -q "^TOCA guarda" /tmp/rastreo.txt; then guarda
-            elif grep -q "^TOCA extra" /tmp/rastreo.txt; then mirar --extra
-            else break; fi
+            orden=$(sed -n "${n}p" /tmp/cola)
+            if [ -z "$orden" ]; then
+              kill -0 $RP 2>/dev/null || { [ -n "$(sed -n "${n}p" /tmp/cola)" ] || break; continue; }
+              sleep 2; continue
+            fi
+            n=$((n+1)); echo "$(date +%H:%M:%S) $orden"
+            case "$orden" in
+              "TOCA pin") mirar --pin ;;
+              "TOCA bet") mirar --bet ;;
+              "TOCA extra") mirar --extra ;;
+              "TOCA foto") python scripts/bet365.py; guarda ;;
+              "TOCA guarda") guarda ;;
+              NADA) break ;;
+            esac
           done
+          guarda

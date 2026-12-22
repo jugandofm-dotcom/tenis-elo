@@ -72,7 +72,7 @@ def pin_permitida(ahora):
 def apunta_rastreo(datos, cerca):
     """Qué pagaban tus casas justo después de moverse Pinnacle: datos/papel/rastreo.csv, para saber si llegamos a tiempo."""
     try:
-        mv = json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / "rastreo_toca.json").read_text(encoding="utf-8"))
+        mv = json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / "toca_pin.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return
     ruta = RAIZ / "datos" / "papel" / "rastreo.csv"
@@ -239,7 +239,7 @@ def main():
     toca = {}
     if es_pin or es_bet:
         try:
-            toca = {x["mid"]: x for x in json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / "rastreo_toca.json").read_text(encoding="utf-8")) if x["mid"] in cerca}
+            toca = {x["mid"]: x for x in json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / ("toca_bet.json" if es_bet else "toca_pin.json")).read_text(encoding="utf-8")) if x["mid"] in cerca}
         except (OSError, ValueError):
             pass
     # --bet: no se paga a Apify; solo la cuota de bet365 que ha encontrado el rastreo

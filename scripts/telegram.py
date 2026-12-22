@@ -22,6 +22,11 @@ def manda(texto):
     return False
 
 
+def manda_seguro(texto):
+    """Para el rastreo: si faltan las claves, no hace nada."""
+    return manda(texto) if os.environ.get("TELEGRAM_TOKEN") and os.environ.get("TELEGRAM_CHAT") else False
+
+
 def main():
     if not (os.environ.get("TELEGRAM_TOKEN") and os.environ.get("TELEGRAM_CHAT")):
         print("Telegram: faltan TELEGRAM_TOKEN o TELEGRAM_CHAT; no se envía")
