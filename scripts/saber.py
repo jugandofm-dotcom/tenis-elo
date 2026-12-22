@@ -1,5 +1,6 @@
 """Lo que hay que saber de un jugador: puntos que se juega (con la pérdida real), inscripciones, torneos favoritos y carrera."""
 import json
+import re
 from bisect import bisect_left
 from datetime import date, timedelta
 from functools import lru_cache
@@ -81,7 +82,24 @@ def puntos(j, hoy, semanas=16):
             "fu": [f(x) for x in sorted(F, key=lambda x: -x["pts"])[:5]], "sem": sem}
 
 
-def si_pasa(j, tour, torneo, ini, ronda, prev=None):
+def aqui(j, partidos, torneo, ini):
+    """Sus partidos ya jugados en este torneo, del más antiguo al más nuevo."""
+    return sorted((p for p in partidos if p[1] == torneo and 0 <= (ini - date.fromisoformat(p[0])).days <= 14), key=lambda p: (p[0], RND.get(p[5], 0)))
+
+
+def ronda_de(pa, pb, tour, torneo, ini):
+    """La fuente no dice la ronda de los partidos por jugar: se deduce de lo que cada uno ha ganado ya en el torneo."""
+    r = 0
+    for P in (pa, pb):
+        if P and P[-1][10]:
+            r = max(r, RND[P[-1][5]] + 1 if P[-1][5] in RND else 0)
+    if not r:   # estreno de los dos: primera ronda del cuadro, si el cuadro ya ha empezado
+        T = [RND[x["ronda"]] for x in RK.filas() if x["torneo"] == torneo and x["tour"] == tour and x["ronda"] in RND and 0 <= (ini - date.fromisoformat(x["fecha"])).days <= 14]
+        r = min(T, default=0)
+    return next((k for k, v in RND.items() if v == r), None) if r <= 7 else None
+
+
+def si_pasa(j, tour, torneo, ini, ronda, prev=()):
     """(total y puesto si pierde este partido, si lo gana) cuando se cierre la semana. None si no se puede saber."""
     of = oficiales().get(j)
     L = RK.resultados().get(j) or []
@@ -100,6 +118,8 @@ def si_pasa(j, tour, torneo, ini, ronda, prev=None):
         o = RND[ronda] + g
         d = 7 - o
         pts = tab[0] if o == 8 else tab[1 + d] if 1 + d < len(tab) else 0
+        if any(p[5].startswith("Q") and p[10] for p in prev):   # viene de la previa: esos puntos también cuentan
+            pts += (RK.MQ if muj else RK.HQ).get(c, (0,))[0]
         x = {"c": c, "t": torneo, "tour": tour, "ini": RK.lunes(ini), "fin": fin, "pts": pts, "r": ronda, "g": g, "m": muj}
         n = RK.cuenta(base + [x], dia)[0]
         out.append((n, puesto(n, of[1], RK.lunes(ini)), pts))
@@ -110,7 +130,8 @@ def agenda(j, hoy):
     """Próximos torneos en los que está inscrito: [lunes, torneo, categoría, pista, estado, puesto, ranking protegido]"""
     I = inscritos()
     l = RK.lunes(hoy).isoformat()
-    return sorted([[*I["torneos"][x[0]][:4], *x[1:]] for x in I["j"].get(j, []) if I["torneos"][x[0]][0] >= l], key=lambda x: (x[0], x[4] in ("baja", "reserva")))
+    es = lambda t: [t[0], {"Australian Open Qualifying": "Previa del Open de Australia", "Australian Open": "Open de Australia"}.get(t[1], t[1]), t[2], t[3]]
+    return sorted([[*es(I["torneos"][x[0]]), *x[1:]] for x in I["j"].get(j, []) if I["torneos"][x[0]][0] >= l], key=lambda x: (x[0], x[4] in ("baja", "reserva")))
 
 
 def bajas(j):
@@ -144,12 +165,12 @@ def torneos_de(j, partidos):
         w, l = x[0], x[1]
         a, b = N[z]
         e = a / max(1, a + b)
-        out.append({"k": k, "t": W[k][1] if k in W else NOMBRE.get(n, n.title()), "w": w, "l": l, "m": ORD.get(x[2], ""), "o": x[2], "y": x[3], "a": x[4] + len(W.get(k, [()])[0]),
+        out.append({"k": k, "t": NOMBRE.get(n) or (re.sub(r"\s\d+$", "", W[k][1]) if k in W else n.title()), "w": w, "l": l, "m": ORD.get(x[2], ""), "o": x[2], "y": x[3], "a": x[4] + len(W.get(k, [()])[0]),
                     "u": x[5], "d": round((w - (w + l) * e) / (w + l + 6), 3), "z": z})
     return out
 
 
-NOMBRE = {"french open": "Roland Garros", "canada": "Canadá", "us open": "US Open", "finals": "Finals", "london": "Londres", "hertogenbosch": "'s-Hertogenbosch", "olympics": "Juegos Olímpicos"}
+NOMBRE = {"french open": "Roland Garros", "australian open": "Open de Australia", "canada": "Canadá", "us open": "US Open", "finals": "Finals", "london": "Londres", "hertogenbosch": "'s-Hertogenbosch", "olympics": "Juegos Olímpicos"}
 
 
 def favoritos(j, partidos):

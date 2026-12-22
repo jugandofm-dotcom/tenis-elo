@@ -2307,10 +2307,13 @@ def analisis_html(f, id1, id2, mk, rk1, rk2):
     try:
         bl, cor = [], []
         mil = lambda n: f"{n:,.0f}".replace(",", ".")
+        tn_ = f["r"].get("tournament") or f["torneo"]
+        pj_ = {i: SB.aqui(i, x.get("partidos") or [], tn_, hoy) for i, x in ((id1, fa), (id2, fb))}
+        rd_ = SB.ronda_de(pj_[id1], pj_[id2], f["r"].get("tour") or "", tn_, hoy)
         for nombre, jid, fx in ((A, id1, fa), (B, id2, fb)):
             ms = (fx or {}).get("mas") or {}
             p, li = ms.get("p"), []
-            sp = SB.si_pasa(jid, f["r"].get("tour") or "", f["r"].get("tournament") or f["torneo"], hoy, f["r"].get("round") or "") if p else None
+            sp = SB.si_pasa(jid, f["r"].get("tour") or "", tn_, hoy, rd_, pj_[jid]) if p and rd_ else None
             if sp:
                 (n0, r0, _), (n1, r1, g1) = sp
                 pz = (lambda r: f"n.º {r}") if p["ok"] else (lambda r: f"alrededor del {round(r, -1) or r}")
