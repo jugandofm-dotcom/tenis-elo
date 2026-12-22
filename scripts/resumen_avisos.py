@@ -49,6 +49,32 @@ def main():
         if a["tipo"] != "modelo" and a["visto"] >= "2026-12-22":  # los de antes eran de reglas ya cambiadas
             hist.append({"fecha": r["fecha"], "jugador": a["jugador"], "nombre": NOMBRES[a["tipo"]], "casa": a["casa"], "cuota": c, "gana": bool(gana),
                          "valor": round(c * (1 / cierre) / (1 / cierre + 1 / otro) - 1, 4)})
+    # lo mismo, pero solo con Winamax: un aviso por jugador, a la cuota que pagaba cuando llegó a la mínima
+    try:
+        D = json.loads((RAIZ / "datos" / "duracion.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        D = {}
+    nom, vistos_w, W = {}, set(), {"n": 0, "clv": 0.0, "ben": 0.0}
+    for a in csv.DictReader(open(ruta, newline="", encoding="utf-8")):
+        nom[(a["match_id"], a["lado"])] = a["jugador"]
+    for d in sorted(D.values(), key=lambda x: x["t0"]):
+        k = (d["mid"], str(d["l"]))
+        r = res.get(d["mid"])
+        if d["casa"] != "Winamax" or k in vistos_w or k not in nom or not d.get("c0") or not r or r.get("estado") == "walkover":
+            continue
+        vistos_w.add(k)
+        ape = nom[k].split()[0].lower()
+        gana = ape in r["ganador"].lower()
+        try:
+            c1, c2 = float(r["cuota_cierre_ganador"]), float(r["cuota_cierre_perdedor"])
+        except (ValueError, TypeError):
+            continue
+        if not gana:
+            c1, c2 = c2, c1
+        W["n"] += 1; W["clv"] += d["c0"] * (1 / c1) / (1 / c1 + 1 / c2) - 1; W["ben"] += (d["c0"] - 1) if gana else -1
+    if W["n"]:
+        W = {"n": W["n"], "valor": round(W["clv"] / W["n"], 4), "ben": round(W["ben"], 2)}
+        (RAIZ / "docs" / "datos" / "winamax.json").write_text(json.dumps(W), encoding="utf-8")
     for t in tipos.values():
         k = t["cerrados"] or 1
         t["pct_antes"] = round(t["antes"] / k, 3)

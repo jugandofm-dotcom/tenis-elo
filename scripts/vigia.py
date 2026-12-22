@@ -155,6 +155,32 @@ def descargar(dias, winamax=True, siempre=False):
     return datos
 
 
+def winamax(dias):
+    """{matchId: [c1, c2]} de Winamax (lista alemana de Flashscore). Una llamada por día."""
+    out = {}
+    for d in dias:
+        ent = {"mode": "matches", "dateFrom": d, "dateTo": d, "tours": TOURS, "matchType": "singles", "status": "scheduled", "includeStatistics": False,
+               "includeH2H": False, "includeRankings": False, "includeOdds": True, "oddsCountry": "DE", "oddsMarkets": "match-winner", "maxItems": 600}
+        req = urllib.request.Request(f"https://api.apify.com/v2/acts/crawlplant~flashscore-tennis/run-sync-get-dataset-items?token={os.environ['APIFY_TOKEN']}"
+                                     "&format=json&clean=1&timeout=280&maxTotalChargeUsd=0.02", data=json.dumps(ent).encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=320) as r:
+            for x in json.load(r):
+                for b in (x.get("odds") or {}).get("bookmakers") or []:
+                    if b.get("bookmaker") == "Winamax.de" and b.get("player1") and b.get("player2"):
+                        out[x["matchId"]] = [b["player1"], b["player2"]]
+    return out
+
+
+def pon_winamax(crudo, precios, cerca):
+    """Apunta en cada aviso lo que paga ahora Winamax a ese jugador (wmx) y si alguna vez llegó a la mínima (wv)."""
+    for a in crudo:
+        c, v = (precios.get(a.get("mid")) or {}).get("Winamax"), cerca.get(a.get("mid"))
+        if c and v and a.get("jug") in v[1:3]:
+            a["wmx"] = c[v[1:3].index(a["jug"])]
+            if a.get("min") and a["wmx"] >= a["min"]:
+                a["wv"] = 1
+
+
 def leer(x):
     """(prob. media de tus casas para el jugador 1, {casa: [c1, c2]})"""
     casas = {}
@@ -221,6 +247,7 @@ def main():
         al = {"dinero": []}
     crudo = al.get("dinero_crudo", al.get("dinero", []))
     ya = {a["id"] for a in crudo}
+    ya0 = set(ya)
     hora = datetime.now(MADRID).strftime("%H:%M")
     nuevos = 0
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -363,11 +390,23 @@ def main():
     for mid, pin in pins.items():
         if mid in est:
             est[mid]["pin"] = (1 / pin[0]) / (1 / pin[0] + 1 / pin[1])
+    precios = {x["matchId"]: leer(x)[1] for x in datos}
+    try:
+        # hay avisos nuevos y en esta mirada no tocaba Winamax: se pregunta solo por los días de esos avisos
+        if nuevos and not any("Winamax" in c for c in precios.values()) and any(a.get("val") and a["id"] not in ya0 for a in crudo):
+            mids = {a["mid"] for a in crudo if a["id"] not in ya0 and a.get("mid") in cerca}
+            dn = sorted({"today" if datetime.fromisoformat(cerca[m][0].replace("Z", "+00:00")).astimezone(MADRID).date() == hoy else "+1" for m in mids})
+            for m, c in winamax(dn).items():
+                if m in precios:
+                    precios[m] = {**precios[m], "Winamax": c}
+        pon_winamax(crudo, precios, cerca)
+    except Exception as ex:
+        print("Vigía: aviso Winamax:", ex)
     try:
         if es_pin:
             apunta_rastreo(datos, cerca)
         import duracion
-        duracion.actualizar(crudo, {x["matchId"]: leer(x)[1] for x in datos}, {m: (v[1], v[2]) for m, v in cerca.items()}, ahora)
+        duracion.actualizar(crudo, precios, {m: (v[1], v[2]) for m, v in cerca.items()}, ahora)
     except Exception as ex:
         print("Vigía: aviso duración:", ex)
     # se olvidan los partidos ya empezados

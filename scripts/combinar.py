@@ -9,6 +9,9 @@ FAMILIA = {"m": "📉", "t": "💸", "v": "💸", "d": "💸", "r": "🏷️", "
 TEXTO = {"📉": "la cuota debería bajar", "💸": "está entrando dinero", "🏷️": "esa casa paga de más"}
 
 
+PREFERIDA = "Winamax"   # la casa del usuario: si paga la mínima, manda sobre las demás aunque otra pague algo más
+
+
 def vale(rank, superficie):
     """El dinero que entra (5+ pts) solo acierta con jugadores top 250 y fuera de hierba (2025-26, los cuatro semestres)."""
     try:
@@ -35,6 +38,15 @@ def combinar(lista):
         mins = [a["min"] for a in g if a["id"].startswith("m-")] or [a["min"] for a in g if a.get("min")]
         mn = f" · Entra solo a {max(mins):.2f}".replace(".", ",") + " o más" if mins else ""
         cu = f"{mejor['cuota']:.2f}".replace(".", ",")
-        out.append({"id": f"c-{mid}-{len(fam)}-{jug}", "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {jug} a {cu} en {mejor['casa']}",
-                    "texto": (" y ".join(TEXTO[x] for x in fam)).capitalize() + mn + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
+        # Winamax: el último precio visto (a["wmx"], lo pone el vigía o la foto) o el del propio aviso
+        w = next((a["wmx"] for a in g if a.get("wmx")), None) or next((a["cuota"] for a in g if a["casa"] == PREFERIDA), None)
+        llega = bool(w and mins and w >= max(mins))
+        nw = f"{w:.2f}".replace(".", ",") if w else ""
+        casa, pag = (PREFERIDA, nw) if llega else (mejor["casa"], cu)
+        extra = "" if casa == mejor["casa"] == PREFERIDA else f" · {mejor['casa']} paga {cu}" if llega and mejor["cuota"] > w \
+            else "" if llega else f" · Winamax no llega: {nw}" if w else " · Winamax: sin dato, míralo"
+        # si Winamax llega (o llegó alguna vez) el id cambia: el móvil vuelve a sonar una sola vez
+        pw = "w" if llega or any(a.get("wv") for a in g) else ""
+        out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {jug} a {pag} en {casa}",
+                    "texto": (" y ".join(TEXTO[x] for x in fam)).capitalize() + mn + extra + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos

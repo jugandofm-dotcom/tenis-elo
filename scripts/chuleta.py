@@ -972,6 +972,11 @@ def anticipo(f, mk, mid, ini, A, B, dia, hora):
                 _apunta_anticipo({"visto": ahora, "match_id": mid, "inicio": ini, "tipo": "pinnacle", "jugador": nom[lado], "lado": lado,
                                   "casa": casa, "cuota": o, "justa_pin": round(1 / ppin, 3), "apertura": ap[lado] if ap else "",
                                   "pts": round((o * ppin - 1) * 100, 1)})
+    for a in DINERO:   # lo que paga Winamax a ese jugador
+        if a.get("mid") == mid and a.get("jug") in nom and casas.get("Winamax"):
+            a["wmx"] = casas["Winamax"][nom.index(a["jug"])]
+            if a.get("min") and a["wmx"] >= a["min"]:
+                a["wv"] = 1
 
 
 def aviso_seguidos(f, mk, id1, id2, fase):
@@ -1810,6 +1815,10 @@ def repaso_html(f, mk, sg, rA, rB, id1, id2):
         return ""
     cs = [(MIS_CASAS[k], v) for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[0] and v[1]]
     mej = [list(max(((v[l], c) for c, v in cs), key=lambda x: x[0])) if cs else None for l in (0, 1)]
+    for l in (0, 1):   # si Winamax llega a la mínima, el repaso empieza con su cuota
+        o, ok = preferida(mk, l, mn[l])
+        if ok:
+            mej[l] = [o, "Winamax"]
     q = mk["justa"]
     ev = [(mej[l][0] / mn[l] if mej[l] else 0) for l in (0, 1)]
     pin = mk.get("pinnacle")
@@ -2300,6 +2309,18 @@ def cabecera_partido(f, id1, id2, rA, rB, mk, pA):
     return f"<div class='hero'><div class='hjs'>{lados[0]}<span class='vs'>{e(f['hora'][6:])}</span>{lados[1]}</div>{barra}</div>"
 
 
+def preferida(mk, l, mn):
+    """(cuota de Winamax a ese lado, ¿llega a la mínima?) o (None, False) si no hay dato."""
+    c = (mk.get("casas") or {}).get("Winamax")
+    return (c[l], bool(mn and c[l] >= mn)) if c and c[0] and c[1] else (None, False)
+
+
+def winamax_html(mk, l, mn):
+    o, ok = preferida(mk, l, mn)
+    t = f"{o:.2f}".replace(".", ",") if o else ""
+    return f"<p class='wmx'>{f'✅ Winamax paga <b>{t}</b>: llega a la mínima' if ok else f'❌ Winamax paga <b>{t}</b>: no llega' if o else 'Winamax: sin dato, míralo en su app'}</p>"
+
+
 def precio_html(f, mk, sg):
     """La respuesta corta: ¿alguna de tus casas paga lo suficiente? Si no, a partir de qué cuota."""
     e, nf = html.escape, lambda x: f"{x:.2f}".replace(".", ",")
@@ -2307,6 +2328,7 @@ def precio_html(f, mk, sg):
     if sg:
         return (f"<div class='pre si'><span>📉 Debería bajar</span><h4>{e(sg['nombre'])} a {nf(sg['cuota'])} en {e(sg['casa'])}</h4>"
                 f"<p>Entra solo si te pagan <b>{nf(sg['minima'])} o más</b>. Se espera que cierre cerca de {nf(1 / sg['pmod'])}.</p>"
+                f"{winamax_html(mk, sg['lado'], sg['minima'])}"
                 "<small>Regla en prueba: acierta hacia dónde va la cuota 3 de cada 4 veces, pero aún no está demostrado que gane dinero.</small></div>")
     q = mk.get("justa")
     cs = [(MIS_CASAS[k], v) for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[0] and v[1]]
@@ -2319,6 +2341,7 @@ def precio_html(f, mk, sg):
     if pin and val[l] >= 0.03 and 1.3 <= mej[l][0] <= 4:
         return (f"<div class='pre si'><span>🏷️ Paga de más</span><h4>{e((A, B)[l])} a {nf(mej[l][0])} en {e(mej[l][1])}</h4>"
                 f"<p>Es un {val[l]:.0%} más de lo que marca Pinnacle. Entra solo a <b>{nf(1.01 / (q if l == 0 else 1 - q))} o más</b>.</p>"
+                f"{winamax_html(mk, l, round(1.01 / (q if l == 0 else 1 - q), 2))}"
                 "<small>Regla en prueba. Comprueba la cuota en tu casa: puede haber cambiado.</small></div>")
     mn = minimas(mk, None)
     fila = lambda n, l, m: f"<tr><td>{e(n)}</td><td>{nf(m[0])}<small>{e(m[1])}</small></td><td>{nf(mn[l])}</td></tr>"
