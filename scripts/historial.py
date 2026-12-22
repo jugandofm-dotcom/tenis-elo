@@ -48,8 +48,8 @@ def registrar(dinero):
 
 
 def apostada(x):
-    """La cuota que habrías cogido: Winamax si llegaba a la mínima; si no, la casa que más pagaba."""
-    return (x["wmx"], "Winamax") if x.get("wmx") and x["wmx"] >= x["min"] else (x["cuota"], x["casa"])
+    """La cuota que habrías cogido: Winamax si llegaba a la mínima y otra no pagaba un 5% más; si no, la que más pagaba."""
+    return (x["wmx"], "Winamax") if x.get("wmx") and x["wmx"] >= max(x["min"], .95 * x["cuota"]) else (x["cuota"], x["casa"])
 
 
 def resolver():

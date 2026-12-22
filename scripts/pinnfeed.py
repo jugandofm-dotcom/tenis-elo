@@ -134,6 +134,17 @@ def pinnacle(cerca, ahora):
     return op
 
 
+def enriquecer(lin, nombres, inicios):
+    """Pinnacle en las fotos del cálculo diario, sin gastar OddsPapi. Devuelve cuántos partidos, o None si aún está a prueba."""
+    if not os.environ.get("PINNFEED_KEY") or not vale():
+        return None
+    P = cruza(eventos(), {m: (inicios[m], *nombres[m]) for m in lin if m in nombres and inicios.get(m)})
+    for m, g in P.items():
+        lin[m]["pinnacle"] = g
+    print(f"PinnFeed: Pinnacle en {len(P)} de {len(lin)} partidos de la foto")
+    return len(P)
+
+
 def prueba():
     if not os.environ.get("PINNFEED_KEY"):
         print("PinnFeed: falta PINNFEED_KEY")

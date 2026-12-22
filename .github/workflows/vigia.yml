@@ -44,10 +44,7 @@ jobs:
         run: |
           git config user.name "vigia"
           git config user.email "vigia@users.noreply.github.com"
-          mirar() {
-            git fetch -q origin main && git reset -q --hard origin/main
-            python scripts/vigia.py $1 | tee /tmp/salida.txt
-            python scripts/telegram.py || true   # antes de guardar: el aviso sale en segundos
+          guarda() {
             git add datos docs
             git diff --cached --quiet && return 0
             git commit -qm "Vigía de cuotas"
@@ -59,12 +56,20 @@ jobs:
               git rebase -q -X theirs origin/main || { git rebase --abort; sleep 5; }
             done
           }
+          mirar() {
+            git fetch -q origin main && git reset -q --hard origin/main
+            python scripts/vigia.py $1 | tee /tmp/salida.txt
+            python scripts/telegram.py || true   # antes de guardar: el aviso sale en segundos
+            guarda
+          }
           fin=$(( $(date +%s) + 3420 ))   # 57 minutos: la siguiente pasada espera a que acabe esta
           mirar
           # entre medias se sigue a Pinnacle gratis y solo se miran tus casas cuando se mueve (o a ciegas, menos veces)
           while :; do
             python scripts/rastreo.py $fin | tee /tmp/rastreo.txt
             if grep -q "^TOCA pin" /tmp/rastreo.txt; then mirar --pin
+            elif grep -q "^TOCA bet" /tmp/rastreo.txt; then mirar --bet
+            elif grep -q "^TOCA guarda" /tmp/rastreo.txt; then guarda
             elif grep -q "^TOCA extra" /tmp/rastreo.txt; then mirar --extra
             else break; fi
           done

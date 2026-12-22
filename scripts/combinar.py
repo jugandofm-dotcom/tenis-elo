@@ -57,7 +57,8 @@ def combinar(lista):
         w = next((a["wmx"] for a in g if a.get("wmx")), None) or next((a["cuota"] for a in g if a["casa"] == PREFERIDA), None)
         llega = bool(w and mins and w >= max(mins))
         nw = f"{w:.2f}".replace(".", ",") if w else ""
-        casa, pag = (PREFERIDA, nw) if llega else (mejor["casa"], cu)
+        # Winamax manda si llega a la mínima, salvo que otra pague un 5% más o mejor
+        casa, pag = (PREFERIDA, nw) if llega and w >= .95 * mejor["cuota"] else (mejor["casa"], cu)
         conf = " (confirmada)" if any(a.get("wes") for a in g) else ""
         urls = next((a["urls"] for a in g if a.get("urls")), {})
         # siempre las dos: qué casa paga más y qué paga Winamax

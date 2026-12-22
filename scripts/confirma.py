@@ -28,6 +28,11 @@ def leer():
         return {}
 
 
+def nuevo(C, ahora):
+    return {"dia": ahora.date().isoformat(), "n": 0, "b": 0, "bt": C.get("bt"), "listas": 0, "fx": {},
+            "p": {k: v for k, v in (C.get("p") or {}).items() if ahora - T(v["t"]) < timedelta(days=2)}}
+
+
 def _enlace(slug, u):
     """Solo se acepta un enlace https a la web de esa misma casa."""
     try:
@@ -38,7 +43,7 @@ def _enlace(slug, u):
 
 
 def _partido(C, mid, ini, ahora):
-    """[fixtureId, nombre1, nombre2] de OddsPapi. La lista de partidos se pide como mucho 2 veces al día."""
+    """[fixtureId, nombre1, nombre2, torneo] de OddsPapi. La lista de partidos se pide como mucho 2 veces al día."""
     if mid in C["fx"]:
         return C["fx"][mid]
     if C["listas"] >= 2 or (C.get("ult_lista") and ahora - T(C["ult_lista"]) < timedelta(hours=4)):
@@ -50,7 +55,7 @@ def _partido(C, mid, ini, ahora):
     for f in fx if isinstance(fx, list) else []:
         fs = (f.get("externalProviders") or {}).get("flashscoreId")
         if fs and (f.get("startTime") or "9") >= ahora.isoformat()[:16]:
-            C["fx"][fs] = [f["fixtureId"], f.get("participant1Name"), f.get("participant2Name")]
+            C["fx"][fs] = [f["fixtureId"], f.get("participant1Name"), f.get("participant2Name"), f.get("tournamentId")]
     return C["fx"].get(mid)
 
 
@@ -59,7 +64,7 @@ def aplicar(crudo, ahora):
         return 0
     C, dia, n = leer(), ahora.date().isoformat(), 0
     if C.get("dia") != dia:
-        C = {"dia": dia, "n": 0, "listas": 0, "fx": {}, "p": {k: v for k, v in (C.get("p") or {}).items() if ahora - T(v["t"]) < timedelta(days=2)}}
+        C = nuevo(C, ahora)
     try:
         por = {}
         for a in crudo:

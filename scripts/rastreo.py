@@ -3,7 +3,7 @@
 Cuando Pinnacle se mueve 1,5 puntos o más desde la última vez que miramos TUS casas, termina y pide una mirada (TOCA pin):
 así solo se paga a Apify cuando hay algo que buscar. Si PinnFeed falla o no trae nuestros partidos, se comporta como antes
 (TOCA extra cada 14 minutos con partidos a 3 h o menos).
-Uso: python scripts/rastreo.py <hora de fin en segundos unix>. Imprime TOCA pin | TOCA extra | NADA.
+Uso: python scripts/rastreo.py <hora de fin en segundos unix>. Imprime TOCA pin | TOCA bet | TOCA guarda | TOCA extra | NADA.
 """
 import json
 import os
@@ -78,6 +78,19 @@ def main(fin, ahora=time.time, duerme=time.sleep):
                 espera = max(150, 120 * pag)   # con más páginas, menos veces: nunca más de 720 al día
                 pins = PF.cruza(evs, cerca)
                 cubre, fallos = len(pins) / len(cerca), 0
+                if PF.vale():   # bet365 sigue a Pinnacle con horas de retraso: se busca en cada vuelta
+                    try:
+                        import bet365
+                        if bet365.foto(cerca, pins, dt):
+                            return sale("TOCA guarda")
+                        hay = bet365.busca(pins, dt, M.setdefault("bya", []))
+                    except Exception as ex:  # noqa: BLE001
+                        hay = []
+                        print("Rastreo: bet365:", type(ex).__name__, ex)
+                    if hay:
+                        print("Rastreo: bet365 se ha quedado atrás:", ", ".join(cerca[x["mid"]][1 + x["lado"]] for x in hay))
+                        TOCA.write_text(json.dumps(hay), encoding="utf-8")
+                        return sale("TOCA bet")
                 mv = movidos(M["base"], pins, cerca, ts)
                 if mv and ts - M["mirada"] >= SEPARA:
                     print(f"Rastreo: Pinnacle se mueve en {len(mv)} partidos:", ", ".join(f"{cerca[x['mid']][1 + x['lado']]} +{x['pts']}" for x in mv))

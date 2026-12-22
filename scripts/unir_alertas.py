@@ -73,7 +73,7 @@ def main(quien):
     # contador de consultas (el mayor de los dos) y avisos ya enviados (los de ambos)
     for ruta, junta in (("datos/oddspapi_uso.json", lambda a, b: max((a, b), key=lambda x: (x.get("mes", ""), x.get("n", 0)))),
                         ("datos/telegram_enviados.json", lambda a, b: {**a, **b}),
-                        ("datos/confirma.json", lambda a, b: a if (a.get("dia", ""), a.get("n", 0)) >= (b.get("dia", ""), b.get("n", 0)) else b)):
+                        ("datos/confirma.json", lambda a, b: a if (a.get("dia", ""), a.get("n", 0) + a.get("b", 0) + a.get("listas", 0)) >= (b.get("dia", ""), b.get("n", 0) + b.get("b", 0) + b.get("listas", 0)) else b)):
         try:
             b = json.loads(remoto(ruta) or "{}"); q = RAIZ / ruta
             a = json.loads(q.read_text(encoding="utf-8")) if q.exists() else {}
@@ -83,7 +83,7 @@ def main(quien):
             pass
     if quien == "diario":
         for ruta in ("datos/vigia.json", "datos/vigia_uso.json", "docs/datos/casas_lentas.json", "docs/datos/vigia_ult.json", "datos/pinnacle_cache.json",
-                     "datos/pinnfeed.json", "datos/duracion.json", "docs/datos/duracion.json", "datos/papel/rastreo.csv"):
+                     "datos/pinnfeed.json", "datos/duracion.json", "docs/datos/duracion.json", "datos/papel/rastreo.csv", "datos/bet365.json"):
             x = remoto(ruta)
             if x:
                 (RAIZ / ruta).write_text(x, encoding="utf-8")

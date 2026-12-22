@@ -217,7 +217,7 @@ def apunta(fila):
 
 def main():
     ahora = datetime.now(timezone.utc)
-    es_extra, es_pin = "--extra" in sys.argv, "--pin" in sys.argv
+    es_extra, es_pin, es_bet = "--extra" in sys.argv, "--pin" in sys.argv, "--bet" in sys.argv
     if es_pin and not pin_permitida(ahora):
         print("Vigía: Pinnacle se ha movido, pero el gasto del mes va justo; no se mira")
         return
@@ -225,18 +225,26 @@ def main():
         print("Vigía: mirada extra no necesaria")
         return
     # cada 3 horas mira también todos los de mañana, para pillar las líneas recién abiertas
-    lejos = not es_extra and not es_pin and datetime.now(MADRID).hour % 3 == 0
-    cerca = proximos(ahora, 48 if lejos else 16 if es_pin else 8)
+    lejos = not es_extra and not es_pin and not es_bet and datetime.now(MADRID).hour % 3 == 0
+    cerca = proximos(ahora, 48 if lejos else 16 if es_pin or es_bet else 8)
     if not cerca:
         print("Vigía: no hay partidos en las próximas 8 horas; no se mira nada")
         return
-    if gasto_mes() > float(os.environ.get("TOPE_VIGIA", "4.5")):
+    if not es_bet and gasto_mes() > float(os.environ.get("TOPE_VIGIA", "4.5")):
         print("Vigía: gasto de Apify del mes por encima del tope; se para")
         return
     hoy = datetime.now(MADRID).date()
     dias = sorted({"today" if datetime.fromisoformat(i.replace("Z", "+00:00")).astimezone(MADRID).date() == hoy else "+1"
                    for i, *_ in cerca.values()})
-    datos = [x for x in descargar(dias, winamax=not es_extra, siempre=es_pin) if x.get("matchId") in cerca]
+    toca = {}
+    if es_pin or es_bet:
+        try:
+            toca = {x["mid"]: x for x in json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / "rastreo_toca.json").read_text(encoding="utf-8")) if x["mid"] in cerca}
+        except (OSError, ValueError):
+            pass
+    # --bet: no se paga a Apify; solo la cuota de bet365 que ha encontrado el rastreo
+    datos = [{"matchId": m, "odds": {"bookmakers": [{"bookmaker": "bet365", "player1": x["c"][0], "player2": x["c"][1]}]}} for m, x in toca.items()] if es_bet else [
+        x for x in descargar(dias, winamax=not es_extra, siempre=es_pin) if x.get("matchId") in cerca]
     try:
         est = json.loads(ESTADO.read_text(encoding="utf-8"))
     except Exception:
@@ -265,16 +273,10 @@ def main():
     except Exception as ex:
         prev = PV.leer()
         print("Vigía: aviso previsión:", ex)
-    toca = {}
-    if es_pin:
-        try:
-            toca = {x["mid"]: x for x in json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / "rastreo_toca.json").read_text(encoding="utf-8"))}
-        except (OSError, ValueError):
-            pass
     pins = {}
     try:
         import pinnfeed
-        pins = pinnfeed.pinnacle({m: v for m, v in cerca.items() if any(x["matchId"] == m for x in datos)}, ahora)
+        pins = {m: x["g"] for m, x in toca.items()} if es_bet else pinnfeed.pinnacle({m: v for m, v in cerca.items() if any(x["matchId"] == m for x in datos)}, ahora)
     except Exception as ex:
         print("Vigía: aviso Pinnacle:", ex)
     for x in datos:
@@ -317,13 +319,15 @@ def main():
                     pts = f"{sube:.1f}".replace(".", ",")
                     crudo.append({"id": aid, "inicio": ini, "min": int(100 / pl + 1) / 100, "mid": mid, "jug": (n1, n2)[lk],
                                   "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "casa": casa, "cuota": o, "val": True,
-                                  "por": f"Pinnacle se ha movido {pts} pts hacia ahí" if se_mueve else "paga más que Pinnacle",
+                                  "por": f"Pinnacle se ha movido {pts} pts hacia ahí" + (" y bet365 sigue igual" if es_bet else "") if se_mueve else "paga más que Pinnacle",
                                   "titulo": f"🔷 Pinnacle se mueve hacia {(n1, n2)[lk]}" if se_mueve else f"🏷️ {casa} paga más que Pinnacle"})
                     ya.add(aid)
                     apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini,
                             "tipo": "pin_mueve" if se_mueve else "pinnacle", "jugador": (n1, n2)[lk], "lado": lk, "casa": casa, "cuota": o,
                             "justa_pin": round(1 / pl, 3), "apertura": "", "pts": round((o * pl - 1) * 100, 1)})
                     nuevos += 1
+        if es_bet:
+            continue
         e = est.get(mid)
         if not e:
             est[mid] = {"base": p, "ult": p, "hora": hora, "ini": ini, "cb": casas, "uc": casas}
@@ -399,7 +403,7 @@ def main():
                         "apertura": "", "pts": round(abs(total), 1)})
                 nuevos += 1
         est[mid] = dict(e, ult=p, hora=hora, uc=casas, cb={**casas, **(e.get("cb") or {})})
-    for mid, pin in pins.items():
+    for mid, pin in ({} if es_bet else pins).items():
         if mid in est:
             est[mid]["pin"] = (1 / pin[0]) / (1 / pin[0] + 1 / pin[1])
     precios = {x["matchId"]: leer(x)[1] for x in datos}
@@ -436,7 +440,7 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from combinar import combinar
     LENTAS_RUTA.parent.mkdir(parents=True, exist_ok=True)
-    if datos:  # una respuesta vacía no cuenta como mirada: así salta la alarma ⚠️
+    if datos and not es_bet:  # una respuesta vacía no cuenta como mirada: así salta la alarma ⚠️
         (LENTAS_RUTA.parent / "vigia_ult.json").write_text(json.dumps({"t": ahora.isoformat()}), encoding="utf-8")
     LENTAS_RUTA.write_text(json.dumps(LENTAS, ensure_ascii=False), encoding="utf-8")
     try:

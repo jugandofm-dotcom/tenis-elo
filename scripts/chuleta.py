@@ -256,12 +256,15 @@ def _foto(carpeta, dia, desde, con_pinnacle):
             except Exception as ex:
                 print("Aviso: no se pudo leer Winamax:", ex)
             # bet365 ES, Betfair ES y Pinnacle (OddsPapi, 250 consultas gratis al mes: solo en la foto de la noche)
-            if con_pinnacle:
+            if con_pinnacle or os.environ.get("PINNFEED_KEY"):
                 try:
                     import oddspapi
+                    import pinnfeed
                     nombres = {x["matchId"]: (x.get("player1Name") or (x.get("player1") or {}).get("name") or "",
                                               x.get("player2Name") or (x.get("player2") or {}).get("name") or "") for x in datos if x.get("matchId")}
-                    oddspapi.enriquecer(lin, nombres, dia)
+                    ini_ = {x["matchId"]: x.get("startTime") for x in datos if x.get("matchId")}
+                    if pinnfeed.enriquecer(lin, nombres, ini_) is None and con_pinnacle:   # PinnFeed aún a prueba: OddsPapi, solo de noche
+                        oddspapi.enriquecer(lin, nombres, dia)
                     for v in lin.values():
                         p = v.get("pinnacle")
                         if p and p[0] and p[1]:

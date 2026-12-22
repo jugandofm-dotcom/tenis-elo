@@ -30,6 +30,7 @@ jobs:
     env:
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
       ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+      PINNFEED_KEY: ${{ secrets.PINNFEED_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
