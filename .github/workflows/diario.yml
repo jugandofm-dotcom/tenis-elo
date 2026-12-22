@@ -54,6 +54,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: python scripts/itf.py
+      - name: 1c2. Dobles (cansancio y retiradas; 3 veces al día, unos 0,1 $ al mes)
+        if: github.event.schedule == '23 5 * * *' || github.event.schedule == '17 11 * * *' || github.event.schedule == '47 16 * * *' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python scripts/dobles.py
       - name: 1d. Resumen de los avisos de mercado
         continue-on-error: true
         run: python scripts/resumen_avisos.py

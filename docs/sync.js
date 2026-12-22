@@ -3,7 +3,7 @@
    Configuración en localStorage 'syncCfg' = {t: token con permiso solo para gists, g: id del gist}.
    El "código" para otro dispositivo es base64(token|gist). */
 (function(){
- const KEYS=['misApuestas','seguidos','unidadEur'],API='https://api.github.com/gists',FILE='tenis.json';
+ const KEYS=['misApuestas','seguidos','unidadEur','notasJug'],API='https://api.github.com/gists',FILE='tenis.json';
  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{_set.call(localStorage,k,v)}catch(e){}}};
  const _set=Storage.prototype.setItem;
  let cfg=null;try{cfg=JSON.parse(ls.get('syncCfg')||'null')}catch(e){}
@@ -27,15 +27,18 @@
    const N={ts:{}};
    N.misApuestas=mezclaApuestas(L.misApuestas,R.misApuestas,prev);N.ts.misApuestas=Math.max(L.ts.misApuestas,R.ts.misApuestas||0);
    for(const k of ['seguidos','unidadEur']){const usaL=L.ts[k]>=(R.ts[k]||0)&&L[k]!=null;N[k]=usaL?L[k]:(R[k]??L[k]);N.ts[k]=Math.max(L.ts[k],R.ts[k]||0)}
+   // notas de jugadores: se juntan las de los dos sitios; de cada una vale la última versión (también si se borró)
+   {const M={};for(const x of [...(R.notasJug||[]),...(L.notasJug||[])])if(!M[x.id]||(x.mod||0)>=(M[x.id].mod||0))M[x.id]=x;
+    N.notasJug=Object.values(M).sort((a,b)=>a.id<b.id?-1:1);N.ts.notasJug=Math.max(L.ts.notasJug||0,R.ts.notasJug||0)}
    // guardar en este dispositivo (sin volver a disparar la sincronización)
    for(const k of KEYS)if(N[k]!=null){_set.call(localStorage,k,typeof N[k]==='string'?N[k]:JSON.stringify(N[k]));_set.call(localStorage,'syncTs_'+k,String(N.ts[k]||0))}
    _set.call(localStorage,'syncPrev',JSON.stringify(N.misApuestas.map(x=>x.id)));
-   const cambioR=JSON.stringify({a:N.misApuestas,s:N.seguidos,u:N.unidadEur})!==JSON.stringify({a:R.misApuestas||[],s:R.seguidos,u:R.unidadEur});
+   const cambioR=JSON.stringify({a:N.misApuestas,s:N.seguidos,u:N.unidadEur,n:N.notasJug})!==JSON.stringify({a:R.misApuestas||[],s:R.seguidos,u:R.unidadEur,n:R.notasJug||[]});
    if(cambioR){N.dispositivo=navigator.userAgent.slice(0,60);N.guardado=new Date().toISOString();
     const p=await fetch(API+'/'+cfg.g,{method:'PATCH',headers:hdr(),body:JSON.stringify({files:{[FILE]:{content:JSON.stringify(N)}}})});if(!p.ok)throw new Error('GitHub respondió '+p.status)}
    _set.call(localStorage,'syncUlt',new Date().toISOString());estado('Sincronizado '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}));
    try{if(window.AndroidBridge&&AndroidBridge.setSeguidos&&N.seguidos)AndroidBridge.setSeguidos(JSON.stringify(Object.keys(N.seguidos)))}catch(e){}
-   if(typeof window.trasSync==='function')window.trasSync()}
+   if(typeof window.trasSync==='function')window.trasSync();document.dispatchEvent(new Event('trasSync'))}
   catch(e){estado('⚠️ No se pudo sincronizar: '+e.message)}
   finally{ocupado=false}}
  function estado(t){window.__syncEstado=t;const el=document.getElementById('syncEstado');if(el)el.textContent=t}

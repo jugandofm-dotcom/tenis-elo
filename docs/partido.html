@@ -63,6 +63,7 @@ table.cm td.up{color:var(--ok);font-weight:700;white-space:nowrap}table.cm td.dn
 </style></head><body>
 <header class="top"><nav><a href="index.html">← Chuleta</a><a href="jugadores.html">Fichas</a><a href="apuestas.html">Mis apuestas</a></nav></header>
 <main id="m"><p class="vacio">Cargando partido…</p></main>
+<script src="sync.js?v=2"></script><script src="notas.js?v=1"></script>
 <script>
 const ISO={"Argentina":"AR","Australia":"AU","Austria":"AT","Belarus":"BY","Belgium":"BE","Bolivia":"BO","Bosnia and Herzegovina":"BA","Brazil":"BR","Bulgaria":"BG","Canada":"CA","Chile":"CL","China":"CN","Chinese Taipei":"TW","Taiwan":"TW","Colombia":"CO","Croatia":"HR","Cyprus":"CY","Czech Republic":"CZ","Czechia":"CZ","Denmark":"DK","Dominican Republic":"DO","Ecuador":"EC","Egypt":"EG","Estonia":"EE","Finland":"FI","France":"FR","Georgia":"GE","Germany":"DE","Great Britain":"GB","United Kingdom":"GB","Greece":"GR","Hong Kong":"HK","Hungary":"HU","India":"IN","Indonesia":"ID","Ireland":"IE","Israel":"IL","Italy":"IT","Japan":"JP","Kazakhstan":"KZ","Latvia":"LV","Lebanon":"LB","Lithuania":"LT","Luxembourg":"LU","Malaysia":"MY","Mexico":"MX","Moldova":"MD","Monaco":"MC","Morocco":"MA","Netherlands":"NL","New Zealand":"NZ","Norway":"NO","Paraguay":"PY","Peru":"PE","Philippines":"PH","Poland":"PL","Portugal":"PT","Qatar":"QA","Romania":"RO","Russia":"RU","Saudi Arabia":"SA","Serbia":"RS","Singapore":"SG","Slovakia":"SK","Slovenia":"SI","South Africa":"ZA","South Korea":"KR","Korea":"KR","Spain":"ES","Sweden":"SE","Switzerland":"CH","Thailand":"TH","Tunisia":"TN","Turkey":"TR","Ukraine":"UA","United Arab Emirates":"AE","Uruguay":"UY","USA":"US","United States":"US","Uzbekistan":"UZ","Venezuela":"VE","Vietnam":"VN","Armenia":"AM","Azerbaijan":"AZ","Montenegro":"ME","North Macedonia":"MK","Kenya":"KE","Nigeria":"NG","Pakistan":"PK","Iran":"IR","Algeria":"DZ","Jordan":"JO","Costa Rica":"CR","Guatemala":"GT","El Salvador":"SV","Puerto Rico":"PR","Barbados":"BB","Jamaica":"JM","Iceland":"IS","Malta":"MT","Andorra":"AD"};
 const P={fecha:0,torneo:1,tour:2,sup:3,indoor:4,ronda:5,rid:6,rival:7,relo:8,rrank:9,gana:10,res:11,estado:12,min:13,pm:14,pe:15,st:16,vel:17,cu:18,lin:19,jg:20,ap:21,mid:22,pt:23};
@@ -281,6 +282,7 @@ async function pinta(){
    ${I.filas.length?`<div class="tw"><table class="cm"><tr><th></th><th>Este partido</th><th>Su media</th><th></th></tr>${I.filas.join('')}</table></div>`:''}
    ${I.notas.length?`<ul class="nts">${I.notas.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
    <div class="nota">«Su media» = sus partidos de los 12 meses anteriores${''} en la misma superficie si tiene al menos 8; si no, en todas.</div></div>`}
+ h+=Notas.caja([[W.id,W.nombre],[L.id,L.nombre]].filter(x=>x[0]),pa[P.fecha]);
  // mercado
  const cW=pwx[P.cu],cL=plx[P.cu],aW=pwx[P.ap],aL=plx[P.ap];
  if(cW||pW!=null){
@@ -315,7 +317,7 @@ async function pinta(){
   h+=`<div class="card"><h2>${flag(F.pais)}<a href="jugadores.html#${esc(id)}" style="color:inherit">${esc(F.nombre)}</a> · partidos de esos días</h2>${listaJugador(F,id,pa[P.fecha],id===pid?rid:pid)}</div>`}
  const h2h=A.partidos.filter(p=>p[P.rid]===rid);
  if(h2h.length>1)h+=`<div class="card"><h2>⚔️ Todos sus cara a cara</h2><table class="ls">${h2h.map(p=>`<tr class="${p===pa?'yo':''}"><td><span class="rs ${p[P.gana]?'g':'p'}">${p[P.gana]?'G':'P'}</span></td><td>${esc(A.nombre)}<br><small>${fecha(p[P.fecha])} · ${esc(p[P.torneo])}</small></td><td style="font-family:var(--num);font-size:15px">${esc(p[P.res])}</td><td>${p===pa?'<small>este</small>':`<a class="ir" href="${enlace(pid,p)}">ver ›</a>`}</td></tr>`).join('')}</table></div>`;
- m.innerHTML=h;document.title=`${W.nombre} vs ${L.nombre} · ${pa[P.torneo]}`;window.scrollTo(0,0);
+ m.innerHTML=h;Notas.pinta();document.title=`${W.nombre} vs ${L.nombre} · ${pa[P.torneo]}`;window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',pinta);pinta();
 </script><script src="nav.js?v=1"></script></body></html>

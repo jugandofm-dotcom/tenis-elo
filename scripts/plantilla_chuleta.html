@@ -308,7 +308,7 @@ __CUERPO__
 <div class="vacio-filtro" id="nada">Ningún partido cumple el filtro. Quita la búsqueda o elige «Todos».</div>
 <div class="tools"><h2>Más</h2>__HERR__<select id="dia" aria-label="Ver otro día">__OPCIONES__</select></div>
 </div>
-<script src="sync.js?v=1"></script>
+<script src="sync.js?v=2"></script><script src="notas.js?v=1"></script><script src="repaso.js?v=1"></script>
 <script>
 (function(){const VER='__VER__';if(/chuleta-|ejemplo/.test(location.pathname))return;
  fetch('datos/ver.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v>VER)location.replace(location.pathname+'?v='+d.v+location.hash)}).catch(()=>{})})();

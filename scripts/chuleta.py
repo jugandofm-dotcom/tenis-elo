@@ -17,6 +17,7 @@ import analisis as AN
 from combinar import combinar, vale
 import prevision as PV
 import nombres as NB
+import dobles as DB
 
 RAIZ = Path(__file__).resolve().parent.parent
 TOURS = ["atp", "wta", "challenger-men", "challenger-women"]
@@ -1597,6 +1598,8 @@ EVIDENCIA = {
     "defiende_ahora": ("sin efecto", "En 2025-26 no se vio que estos jugadores rindan más de lo esperado"),
     "viaje": ("sin efecto", "Con pocos casos (258), no se vio que rindan peor de lo esperado"),
     "itf": ("aviso", "Sus partidos ITF no entran en la forma, el Elo ni las señales de la app: mira su ficha para verlos"),
+    "sin_explicar": ("aviso", "En 2025-26, con 8 puntos o más sin explicación, el jugador ganó 3,3 pts (±1,4) más de lo que decía el cierre en 1.156 partidos; entre 5 y 8 puntos, nada"),
+    "dobles": ("aviso", "Aún no está comprobado cuánto influye: empezamos a guardar los dobles el 22-12-2026"),
     "paron": ("aviso", "Tras un parón largo, su valoración y su forma en la app son de antes de parar: tómalas con pinzas. Aún no está comprobado si el mercado lo tiene en cuenta"),
 }
 
@@ -1699,6 +1702,137 @@ def itf_de(jid, f):
     return ITF_CACHE[k]
 
 
+@functools.lru_cache(1)
+def DOBLES():
+    return DB.leer()
+
+
+def dobles_txt(jid, f):
+    """[(texto, pesa)] de los dobles recientes: el último jugado (36 h) y si su pareja se retiró o no se presentó (4 días).
+    pesa = True si puede llegar cansado o tocado."""
+    ini = f["r"].get("startTime")
+    if not ini:
+        return []
+    e = html.escape
+    L = DB.de(jid, datetime.fromisoformat(ini.replace("Z", "+00:00")), DOBLES())
+    out = []
+    for h, x, gano, comp in L:
+        if x["e"] in ("completo", "retirada") and h <= 36:
+            du = x["du"]
+            t = f"{du // 60} h {du % 60:02d} min" if du and du >= 60 else f"{du} min" if du else "duración sin datos"
+            out.append((f"terminó un partido de dobles {h:.0f} h antes de este ({t}, {'ganó' if gano else 'perdió'})", bool(du and du >= 80 and h <= 24)))
+            break
+    for h, x, gano, comp in L:
+        if not gano and x["e"] in ("retirada", "walkover", "baja") and h <= 96:
+            q = {"retirada": "su pareja se retiró del dobles", "walkover": "su pareja no se presentó al dobles", "baja": "su pareja se dio de baja del dobles"}[x["e"]]
+            cu = "hoy" if h < 14 else f"hace {max(1, round(h / 24))} día{'s' if round(h / 24) > 1 else ''}"
+            out.append((f"{q} {cu} (con {e(comp)}). Puede ser por él, por su compañero o para reservarse" if (AN.ficha(jid) or {}).get("sexo") != "mujeres"
+                        else f"{q} {cu} (con {e(comp)}). Puede ser por ella, por su compañera o para reservarse", True))
+            break
+    return out
+
+
+def movido(mk):
+    """Puntos (sin margen) que ha ganado el primer jugador desde la apertura; negativo si van hacia el segundo."""
+    g, ap = mk.get("ganador"), mk.get("apertura")
+    if not g or not ap or not g[0] or not g[1] or not all(ap):
+        return 0
+    return (PV.sin_margen(g[0], g[1]) - PV.sin_margen(ap[0], ap[1])) * 100
+
+
+def _hoy(f):
+    ini = f["r"].get("startTime")
+    return datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID).date() if ini else datetime.now(MADRID).date()
+
+
+def fisico(f, jid, r_, corto=False):
+    """Lo que puede hacer que un jugador llegue tocado o cansado: lista de frases cortas."""
+    hoy, fi, out = _hoy(f), AN.ficha(jid) or {}, []
+    dias = lambda x: (hoy - date.fromisoformat(x)).days
+    m = sorted((r_ or {}).get("mto") or [], reverse=True)
+    if m and m[0][0]:
+        out.append(f"pidió atención médica hace {dias(m[0][0])} días")
+    rt = [x for x in fi.get("partidos", []) + fi.get("itf", []) if x[12] == "retirada" and not x[10] and 0 <= dias(x[0]) <= 21]
+    if rt:
+        out.append(f"se retiró de un partido hace {dias(max(x[0] for x in rt))} días")
+    it = itf_de(jid, f) or {}
+    if it.get("inactivo"):
+        out.append(f"{it['inactivo']} días sin competir")
+    elif it.get("paron"):
+        out.append("acaba de volver de un parón")
+    out += [re.sub(r"\. Puede ser.*", "", t) for t, pesa in dobles_txt(jid, f) if pesa]
+    mins = sum(x[13] or 0 for x in fi.get("partidos", []) if 0 < dias(x[0]) <= 7 and x[12] != "walkover")
+    if mins >= 480:
+        out.append(f"{mins // 60} h en pista en 7 días")
+    return out
+
+
+def porque_se_mueve(f, d, rA, rB, id1, id2):
+    """Motivos conocidos para que el dinero vaya hacia ese lado. Mismas reglas que la prueba con 2025-26 (analisis/sin_explicar.py), más MTO y dobles."""
+    rx, ry, jy = (rA, rB, id2) if d > 0 else (rB, rA, id1)
+    (fx, nx), (fy, ny) = AN.forma_num(rx), AN.forma_num(ry)
+    out = []
+    if nx and fx >= .9:
+        out.append("llega en gran momento")
+    if ny and fy <= -.9:
+        out.append("su rival está en mal momento")
+    if not out and nx and ny and fx - fy >= .6:
+        out.append("llega en mejor forma")
+    return out + [f"su rival {x}" if x[0] not in "0123456789" else f"su rival lleva {x}" for x in fisico(f, jy, ry)]
+
+
+def url_noticias(nombre, jid):
+    s = (NB_J().get(jid) or [""])[0]
+    completo = re.sub(r"^w?\d+-", "", s).replace("-", " ") or nombre
+    return "https://www.google.com/search?tbm=nws&q=" + quote(completo + " tennis")
+
+
+def minimas(mk, sg):
+    """Cuota desde la que compensa cada jugador: la de la señal 📉, o el precio justo más el margen de la regla."""
+    q, pin = mk.get("justa"), mk.get("pinnacle") and all(mk["pinnacle"][:2])
+    if q is None:
+        return None
+    m = [1.03 / q, 1.03 / (1 - q)]
+    if pin:   # 🏷️ una casa tuya paga un 3% más que Pinnacle: ahí basta con que siga pagando un 1% más
+        for l, p in ((0, q), (1, 1 - q)):
+            c = max((v[l] for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[0] and v[1]), default=0)
+            if c * p >= 1.03 and 1.3 <= c <= 4:
+                m[l] = 1.01 / p
+    if sg:
+        m[sg["lado"]] = sg["minima"]
+    return [round(x, 2) for x in m]
+
+
+def repaso_html(f, mk, sg, rA, rB, id1, id2):
+    """Datos para el repaso antes de apostar (docs/repaso.js pinta los colores en el móvil)."""
+    mn = minimas(mk, sg)
+    if not mn:
+        return ""
+    cs = [(MIS_CASAS[k], v) for k, v in (mk.get("casas") or {}).items() if k in MIS_CASAS and v and v[0] and v[1]]
+    mej = [list(max(((v[l], c) for c, v in cs), key=lambda x: x[0])) if cs else None for l in (0, 1)]
+    q = mk["justa"]
+    ev = [(mej[l][0] / mn[l] if mej[l] else 0) for l in (0, 1)]
+    pin = mk.get("pinnacle")
+    d = movido(mk)
+    datos = [[], []]
+    for l, jid in enumerate((id1, id2)):
+        fi = AN.ficha(jid) or {}
+        lim = (_hoy(f) - timedelta(days=365)).isoformat()
+        n = sum(1 for x in fi.get("partidos", []) if x[0] >= lim and x[12] != "walkover")
+        if n < 10:
+            datos[l].append(f"solo {n} partidos en el último año" if n else "sin partidos en el último año")
+        if ((itf_de(jid, f) or {}).get("n") or 0) >= 3:
+            datos[l].append("viene de jugar ITF y su forma no los cuenta")
+    try:
+        h = datetime.strptime(f"{_hoy(f).year}/{mk.get('hora')}", "%Y/%d/%m %H:%M").replace(tzinfo=MADRID).timestamp() * 1000
+    except (ValueError, TypeError):
+        h = None
+    D = {"n": [f["A"]["nombre"], f["B"]["nombre"]], "j": [id1, id2], "l": sg["lado"] if sg else (0 if ev[0] >= ev[1] else 1), "min": mn, "mej": mej,
+         "pin": round(PV.sin_margen(pin[0], pin[1]), 4) if pin and all(pin[:2]) else None, "mv": round(d, 1),
+         "sx": bool(abs(d) >= 5 and not porque_se_mueve(f, d, rA, rB, id1, id2)), "fi": [fisico(f, id1, rA), fisico(f, id2, rB)], "da": datos, "h": h}
+    return f"<div class='rp' data-rp='{html.escape(json.dumps(D, ensure_ascii=False, separators=(',', ':')), quote=True)}'></div>"
+
+
 def pistas_partido(f, mk, rA, rB, id1, id2):
     """Lo que el mercado puede estar infravalorando: (icono, texto). Pistas para mirar, no apuestas hechas."""
     import contexto as CX
@@ -1730,6 +1864,8 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
         v = CX.viaje(ficha, f["torneo"], g, hoy)
         if v and not v["mismo"] and v.get("km", 0) >= 5000 and v["dias"] <= 4:
             out.append(("✈️", f"<b>{e(nombre)}</b> llega de un viaje largo ({v['km']:,} km) con {v['dias']} días de margen".replace(",", "."), "viaje"))
+        for t_, _ in dobles_txt(jid, f):
+            out.append(("👥", f"<b>{e(nombre)}</b> {t_}", "dobles"))
         # zurdos
         if PF.manos().get(ido) == "L" and ficha:
             vz = [x for x in PF.vs_tipo_rival(ficha, hoy) if x[0] == "Contra zurdos"]
@@ -1773,11 +1909,17 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
                 out.append(("🔥", f"<b>{e(nombre)}</b> está en gran momento esta semana", "forma_buena"))
             elif n and sc <= -0.9:
                 out.append(("🥶", f"<b>{e(nombre)}</b> está en mal momento esta semana", "forma_mala"))
-    # mercado
-    if mk.get("apertura") and mk.get("ganador"):
-        d = (1 / mk["ganador"][0] - 1 / mk["apertura"][0]) * 100
-        if abs(d) >= 5:
-            out.append(("💸", f"El mercado se ha movido {abs(d):.0f} pts hacia <b>{e(A if d > 0 else B)}</b> desde la apertura", "mercado"))
+    # mercado: cuánto se ha movido y si algo de lo que sabemos lo explica
+    d = movido(mk)
+    if abs(d) >= 5:
+        x, otro, jo = (A, B, id2) if d > 0 else (B, A, id1)
+        por = porque_se_mueve(f, d, rA, rB, id1, id2)
+        t = f"El mercado se ha movido {abs(d):.0f} pts hacia <b>{e(x)}</b> desde la apertura"
+        if por:
+            out.append(("💸", f"{t}. Encaja con lo que sabemos: {e(', '.join(por))}", "mercado"))
+        else:
+            extra = (" En 2025-26, cuando pasó esto con 8 puntos o más, ese jugador ganó unos 3 pts más de lo que decía el cierre: mejor no ir en contra." if abs(d) >= 8 else "")
+            out.append(("❓", f"{t} y <b>nada de lo que sabemos lo explica</b>. <a href='{e(url_noticias(otro, jo))}' target='_blank' rel='noopener'>Buscar noticias de {e(otro)}</a>.{extra}", "sin_explicar"))
     mc = mk.get("mov_casas")
     if mc and mc[2] >= 3 and max(mc[0], mc[1]) >= max(3, 0.7 * mc[2]):
         out.append(("💸", f"{max(mc[0], mc[1])} de {mc[2]} casas han movido la cuota a la vez desde las {mc[3]}", "mercado"))
@@ -2135,9 +2277,10 @@ def precio_html(f, mk, sg):
         return (f"<div class='pre si'><span>🏷️ Paga de más</span><h4>{e((A, B)[l])} a {nf(mej[l][0])} en {e(mej[l][1])}</h4>"
                 f"<p>Es un {val[l]:.0%} más de lo que marca Pinnacle. Entra solo a <b>{nf(1.01 / (q if l == 0 else 1 - q))} o más</b>.</p>"
                 "<small>Regla en prueba. Comprueba la cuota en tu casa: puede haber cambiado.</small></div>")
-    fila = lambda n, p, m: f"<tr><td>{e(n)}</td><td>{nf(m[0])}<small>{e(m[1])}</small></td><td>{nf(1.03 / p)}</td></tr>"
+    mn = minimas(mk, None)
+    fila = lambda n, l, m: f"<tr><td>{e(n)}</td><td>{nf(m[0])}<small>{e(m[1])}</small></td><td>{nf(mn[l])}</td></tr>"
     return (f"<div class='pre no'><h4>Ahora mismo no hay buen precio</h4><table><tr><th></th><th>Te pagan</th><th>Compensa desde</th></tr>"
-            f"{fila(A, q, mej[0])}{fila(B, 1 - q, mej[1])}</table></div>")
+            f"{fila(A, 0, mej[0])}{fila(B, 1, mej[1])}</table></div>")
 
 
 def comparar_html(f, id1, id2, rA, rB):
@@ -2665,6 +2808,12 @@ def generar(filas):
             except Exception as ex:
                 print("Aviso veredicto:", ex)
                 ver = []
+            try:
+                rps = repaso_html(f, mk, sg, rA, rB, id1, id2)
+            except Exception as ex:
+                print("Aviso repaso:", ex)
+                rps = ""
+            ntj = "<div class='ntj' data-j='" + e(json.dumps([[id1, f["A"]["nombre"]], [id2, f["B"]["nombre"]]], ensure_ascii=False), quote=True) + "'></div>" if id1 and id2 else ""
             hay_valor = any(pt.get("x", -1) >= 0.02 and pt.get("casa") not in (None, "media") for pt in pts)
             hay_valor = hay_valor or "class='vb'" in tmerc
             partes.append(
@@ -2673,7 +2822,7 @@ def generar(filas):
                 f"</summary><div class='det'>"
                 f"<div class='mb'><button type='button' class='atras' aria-label='Volver a la lista'>‹</button><a href='torneo.html#{clave_torneo(torneo, f['r'].get('tour'))}'>{e(torneo)}<small>{e(f['hora'])} · {e(sup)}</small></a></div>{cabp}"
                 f"<nav class='tb'><button class='on' data-p='r'>Resumen</button><button data-p='a'>Cuotas</button><button data-p='an'>Análisis</button><button data-p='h'>Partidos</button><button data-p='m'>Más</button></nav>"
-                f"<div class='pn' data-p='r'>{precio_html(f, mk, sg)}{f'<div class={chr(39)}acc ap1{chr(39)}>{bj}</div>' if sg and bj else ''}{comparar}{pistas_html(pis, ver)}{recorrido_html(f, mk)}</div>"
+                f"<div class='pn' data-p='r'>{precio_html(f, mk, sg)}{f'<div class={chr(39)}acc ap1{chr(39)}>{bj}</div>' if sg and bj else ''}{rps}{comparar}{pistas_html(pis, ver)}{ntj}{recorrido_html(f, mk)}</div>"
                 f"<div class='pn' data-p='a' hidden><h3 class='ptit'>Cuotas</h3>{casas_html(f, mk)}{tmerc or '<p class=vacio>Aún no hay cuotas de las casas para este partido. Llegan con la foto de las 14:17.</p>'}{pinnacle_html(f, mk)}{dire}"
                 f"<div class='acc'>{bj}<a class='bt sec envivo' href='https://www.flashscore.com/match/{e(f['r'].get('matchId') or '')}/#/match-summary'>Marcador en directo</a></div></div>"
                 f"<div class='pn' data-p='an' hidden><h3 class='ptit'>Análisis</h3>{anal or '<p class=vacio>No hay datos suficientes de estos jugadores.</p>'}</div>"

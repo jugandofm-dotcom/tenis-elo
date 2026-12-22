@@ -113,7 +113,7 @@ input,button,select{font-family:inherit}
 </div>
 <main id="main"><p class="vacio">Escribe el apellido de un jugador o jugadora. Si añades un segundo nombre, verás la comparación y el cara a cara.</p></main>
 
-<script src="sync.js?v=1"></script>
+<script src="sync.js?v=2"></script><script src="notas.js?v=1"></script>
 <script>
 const ISO={"Argentina":"AR","Australia":"AU","Austria":"AT","Belarus":"BY","Belgium":"BE","Bolivia":"BO","Bosnia and Herzegovina":"BA","Brazil":"BR","Bulgaria":"BG","Canada":"CA","Chile":"CL","China":"CN","Chinese Taipei":"TW","Taiwan":"TW","Colombia":"CO","Croatia":"HR","Cyprus":"CY","Czech Republic":"CZ","Czechia":"CZ","Denmark":"DK","Dominican Republic":"DO","Ecuador":"EC","Egypt":"EG","Estonia":"EE","Finland":"FI","France":"FR","Georgia":"GE","Germany":"DE","Great Britain":"GB","United Kingdom":"GB","Greece":"GR","Hong Kong":"HK","Hungary":"HU","India":"IN","Indonesia":"ID","Ireland":"IE","Israel":"IL","Italy":"IT","Japan":"JP","Kazakhstan":"KZ","Latvia":"LV","Lebanon":"LB","Lithuania":"LT","Luxembourg":"LU","Malaysia":"MY","Mexico":"MX","Moldova":"MD","Monaco":"MC","Morocco":"MA","Netherlands":"NL","New Zealand":"NZ","Norway":"NO","Paraguay":"PY","Peru":"PE","Philippines":"PH","Poland":"PL","Portugal":"PT","Qatar":"QA","Romania":"RO","Russia":"RU","Saudi Arabia":"SA","Serbia":"RS","Singapore":"SG","Slovakia":"SK","Slovenia":"SI","South Africa":"ZA","South Korea":"KR","Korea":"KR","Spain":"ES","Sweden":"SE","Switzerland":"CH","Thailand":"TH","Tunisia":"TN","Turkey":"TR","Ukraine":"UA","United Arab Emirates":"AE","Uruguay":"UY","USA":"US","United States":"US","Uzbekistan":"UZ","Venezuela":"VE","Vietnam":"VN","Armenia":"AM","Azerbaijan":"AZ","Montenegro":"ME","North Macedonia":"MK","Kenya":"KE","Nigeria":"NG","Pakistan":"PK","Iran":"IR","Algeria":"DZ","Jordan":"JO","Costa Rica":"CR","Guatemala":"GT","El Salvador":"SV","Puerto Rico":"PR","Barbados":"BB","Jamaica":"JM","Iceland":"IS","Malta":"MT","Andorra":"AD"};
 const flagJ=p=>{const c=ISO[p];return c?`<span class="fl"><img src="banderas/${c.toLowerCase()}.svg" alt="${c}" title="${p}"></span>`:(p==='World'||p==='Europe'?'<span class="fl"><img src="banderas/mundo.svg" alt=""></span>':'')};
@@ -291,7 +291,7 @@ function pintar(){
  if(B){h+=duelo(A,B)+comparar(A,B)}
  h+=`<div class="cols ${B?'dos':''}">${[A,B].filter(Boolean).map((f,i)=>`<div>${ficha(f,B?(i?'B':'A'):'')}</div>`).join('')}</div>`;
  h+=`<div class="ia"><button id="iabtn">📋 Copiar para IA (ChatGPT, Gemini…)</button><span class="sub" id="iamsg">Copia todos los datos de ${B?'los dos jugadores':'este jugador'} con su explicación, para pegarlos en una IA gratuita.</span><textarea id="iatxt" readonly></textarea></div>`;
- $('main').innerHTML=h;
+ $('main').innerHTML=h;Notas.pinta();
  document.querySelectorAll('.filtros button').forEach(b=>b.onclick=()=>{EST.sup=b.dataset.s;pintar()});
  $('iabtn').onclick=async()=>{const t=textoIA(A,B);try{if(window.AndroidBridge){if(window.AndroidBridge.copy(t)!=='ok')throw 0}else await navigator.clipboard.writeText(t);$('iamsg').textContent='¡Copiado! Pégalo en ChatGPT o Gemini y hazle tu pregunta al final.'}catch(e){const x=$('iatxt');x.style.display='block';x.value=t;x.select();$('iamsg').textContent='Selecciona todo el texto de abajo y cópialo.'}};
  document.querySelectorAll('[data-graf]').forEach(el=>grafica(el,FICHAS[el.dataset.graf]));
@@ -347,7 +347,7 @@ function ficha(f,lado){
    <div class="kpi"><b class="${t90>0?'pos':t90<0?'neg':''}">${t90==null?'–':(t90>0?'+':'')+t90}</b><span>cambio en 90 días</span></div>
    <div class="kpi"><b style="color:#6b6a65">${f.elo}</b><span>Elo clásico (resultados)</span></div>
   </div></div>`;
- h+=vistazo(f);
+ h+=vistazo(f)+Notas.caja([[f.id,f.nombre]]);
  h+=perfilRadar(f);
  // estado físico
  h+=`<div class="card"><h2>Estado y actividad</h2>${es.al.map(a=>`<div class="alerta ${a[0]}">${esc(a[1])}</div>`).join('')}

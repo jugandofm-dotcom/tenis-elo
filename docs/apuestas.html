@@ -54,6 +54,7 @@ a.vpa{display:inline-block;margin-top:5px;font-size:13px;font-weight:600;color:v
  <div class="nota">Unidad = <input id="ueur" type="number" step="0.5" min="0.5" style="width:70px;display:inline-block;padding:3px 6px"> €. Datos guardados solo en este dispositivo.</div></div>
 <div class="card"><h2>¿Dónde aciertas?</h2><div class="nota" style="margin:-4px 0 8px">Empieza por <b>Motivo</b>: te dice qué razones para apostar te funcionan de verdad.</div><div class="tabs" id="tabs"></div><div class="tw" id="desg"></div>
  <div class="nota">Mira sobre todo el CLV con 20 o más apuestas: si es positivo de forma sostenida en un grupo, ahí tu criterio aporta.</div></div>
+<div class="card" id="mnot" hidden></div>
 <div class="card"><h2>Historial</h2><div class="tw" id="lista"></div></div>
 <div id="boleto"></div><div id="sync"></div>
 <div class="card"><h2>Copia de seguridad</h2>
@@ -61,11 +62,11 @@ a.vpa{display:inline-block;margin-top:5px;font-size:13px;font-weight:600;color:v
  <div style="margin-top:8px"><button class="sec" onclick="exportar()">Copiar mis apuestas</button> <button class="sec" onclick="importar()">Pegar copia…</button></div>
  <textarea id="bk" rows="3" style="margin-top:8px;display:none"></textarea><button id="bkok" style="display:none;margin-top:6px" onclick="anadir()">Añadir esta copia</button></div>
 </div>
-<script src="sync.js?v=1"></script>
+<script src="sync.js?v=2"></script><script src="notas.js?v=1"></script>
 <script>
 const K='misApuestas',KU='unidadEur';
 const MOTIVOS=[['forma','🔥 Forma'],['mercado','💸 El dinero entra'],['precio','💶 Buen precio'],['fisico','🔋 Físico / cansancio'],['motiv','🎯 Motivación / puntos'],
- ['cond','🌡️ Superficie / condiciones'],['h2h','⚔️ Cara a cara'],['estilo','🎾 Estilo de juego'],['zurdo','🫲 Zurdo'],['directo','📺 Lo vi en directo'],['intuicion','🤔 Intuición']];
+ ['cond','🌡️ Superficie / condiciones'],['h2h','⚔️ Cara a cara'],['estilo','🎾 Estilo de juego'],['zurdo','🫲 Zurdo'],['directo','📺 Lo vi en directo'],['nota','📝 Mi nota'],['intuicion','🤔 Intuición']];
 const MOTN=Object.fromEntries(MOTIVOS);
 const CASAS=['bet365','Betfair','Betway','Codere','Sportium','Versus','Winamax','Solcasino'];
 const load=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}};
@@ -149,6 +150,8 @@ function pintaForm(){const f=document.getElementById('form');if(!P){f.innerHTML=
  // casa con mejor cuota por defecto para el mercado elegido
  const mejor=()=>{const m=M.find(x=>x.k===fm.value);if(!m.cu)return;let b=null,bc=null;for(const c of CASAS){const o=m.cu(c);if(o&&(!b||o>b)){b=o;bc=c}}if(bc)fc.value=bc};
  fm.addEventListener('change',()=>{mejor();upd(true)});mejor();upd(true);
+ // si tienes una nota reciente de alguno de los dos, se marca el motivo para poder medir si tus notas aciertan
+ if([P.a,P.b].some(x=>x&&x[0]&&Notas.de(x[0],Notas.DIAS).length)){const b=document.querySelector('#fmot [data-k=nota]');if(b)b.classList.add('on')}
  f.scrollIntoView()}
 function seleccion(){const M=mercados(P),m=M.find(x=>x.k===fm.value),o=parseFloat(String(fo.value).replace(',','.'));
  if(!(o>1)){aviso('Pon la cuota');return null}
@@ -258,6 +261,16 @@ function pinta(){const l=load(),u=U();ueur.value=u;pintaSync();
   :'<div class="mute">Aún no has apuntado ninguna. Usa el botón «Apuntar esta apuesta» en un partido de la chuleta.</div>'}
 function revisa(id,v){const l=load();const b=l.find(x=>x.id===id);if(b){b.rev=b.rev===v?null:v;save(l);pinta()}}
 // ---------- sincronización entre dispositivos ----------
+// ¿Aciertan tus notas? Se mira el siguiente partido de cada jugador después de la nota y lo que esperaba el mercado al cierre
+async function pintaNotas(){const el=document.getElementById('mnot'),L=Notas.todas().sort((a,b)=>b.id<a.id?-1:1);el.hidden=!L.length;if(!L.length)return;
+ const F={};await Promise.all([...new Set(L.map(x=>x.j))].slice(0,60).map(async j=>{try{F[j]=await (await fetch('jugadores/'+j+'.json')).json()}catch(e){}}));
+ const R=L.map(x=>{const p=((F[x.j]||{}).partidos||[]).filter(p=>p[0]>x.f&&p[12]!=='walkover').sort((a,b)=>a[0]<b[0]?-1:1)[0];return {x,p}});
+ const S=s=>{const v=R.filter(r=>r.x.s===s&&r.p&&r.p[14]!=null);return v.length?{n:v.length,g:v.reduce((a,r)=>a+(r.p[10]?1:0),0),e:v.reduce((a,r)=>a+r.p[14]/100,0)}:null};
+ const li=(s,t)=>{const v=S(s);return v?`<li>${t}: ${v.n} partido${v.n>1?'s':''}, ganó <b>${v.g}</b> y el mercado esperaba <b>${v.e.toFixed(1).replace('.',',')}</b>.</li>`:''};
+ const sm=li(-1,'👎 Notas en contra')+li(1,'👍 Notas a favor');
+ el.innerHTML=`<h2>¿Aciertan tus notas?</h2>${sm?`<ul class="tips">${sm}</ul><div class="nota">Si en las notas en contra ganan menos de lo que esperaba el mercado, tu ojo aporta. Hacen falta 30 o más para fiarse.</div>`:'<div class="nota">Cuando esos jugadores vuelvan a jugar, aquí verás si acertaste.</div>'}
+ <div class="tw"><table>${R.slice(0,30).map(({x,p})=>`<tr><td style="white-space:normal">${x.s<0?'👎':x.s>0?'👍':'📝'} <a href="jugadores.html#${esc(x.j)}">${esc(x.n)}</a> <span class="mute">${esc(Notas.cuando(x.f))}</span><br>${esc(Notas.txt(x))}</td><td style="white-space:normal">${p?`${p[10]?'✅ ganó':'❌ perdió'} vs ${esc(p[7])}<br><span class="mute">${p[14]!=null?`le daban un ${Math.round(p[14])}%`:''}</span>`:'<span class="mute">sin jugar aún</span>'}</td></tr>`).join('')}</table></div>`}
+document.addEventListener('notas',pintaNotas);setTimeout(pintaNotas,0);
 function pintaSync(){const el=document.getElementById('sync');if(!el||!window.Sync)return;
  if(Sync.activo()){el.innerHTML=`<div class="card"><h2>🔄 Sincronización</h2><p style="font-size:14px;margin:0 0 6px">Activa en este dispositivo: tus apuestas, jugadores seguidos y unidad se comparten solos entre la app, el móvil y el ordenador. <span id="syncEstado" class="mute">${esc(window.__syncEstado||'')}</span></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" onclick="Sync.sync()">Sincronizar ahora</button><button class="sec" onclick="verCodigo()">Ver código para otro dispositivo</button><button class="sec" onclick="if(CONFQ){Sync.quitar();pintaSync()}else{CONFQ=true;aviso('Pulsa otra vez para desactivarla en este dispositivo')}">Desactivar aquí</button></div><div id="syncCod"></div></div>`;return}
