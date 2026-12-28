@@ -73,8 +73,11 @@ def candidatos(filas, casas, ficha, movido, ahora):
             continue
         J = [((r.get(k) or {}).get("playerId"), f[z]["nombre"]) for k, z in (("player1", "A"), ("player2", "B"))]
         F = [ficha(j) if j else None for j, _ in J]
-        if not all(F) or any(hace(m[0]) <= 14 for x in F for m in x.get("mto") or []) \
-                or any(p[12] == "retirada" and not p[10] and hace(p[0]) <= 21 for x in F for p in x["partidos"][:3]):
+        if not all(F):
+            motivo[r.get("matchId")] = "datos"
+            continue
+        if any(hace(m[0]) <= 14 for x in F for m in x.get("mto") or []) or any(p[12] == "retirada" and not p[10] and hace(p[0]) <= 21 for x in F for p in x["partidos"][:3]):
+            motivo[r.get("matchId")] = "fisico"
             continue   # con dudas físicas en cualquiera de los dos, fuera el partido entero
         S = [ficha12(x) for x in F]
         largo = r.get("tour") == "atp" and any(k in f["torneo"].lower() for k in ("australian open", "french open", "wimbledon", "us open")) and "qualif" not in (r.get("tournamentStage") or "").lower()
