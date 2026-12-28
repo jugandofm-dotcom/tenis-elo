@@ -446,10 +446,10 @@ estados();setInterval(()=>{estados();filtra()},60000);
 // Listas desplegables de "con valor" y "cumplen estrategia"
 function abrir(id,tab){abre(id,tab)}
 function construye(){const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),a=Date.now();
- const L=[...P].filter(d=>d.dataset.s&&Date.parse(d.dataset.ini)>a);document.getElementById('dst').hidden=!L.length||fp;
+ const L=[...P].filter(d=>d.dataset.s&&Date.parse(d.dataset.ini)>a&&(!fn||tramo(d)===fn));document.getElementById('dst').hidden=!L.length||fp;
  document.getElementById('dstf').innerHTML=L.map(d=>{const [n,c,k]=d.dataset.s.split('|');return `<a href="#${d.id}" onclick="abre('${d.id}');return false"><b>${esc(n)}</b><span>${esc(c)}<small>${esc(k)}</small></span><em>${esc([...d.querySelectorAll('summary .pl .nm')].map(x=>x.firstChild.textContent).join(' vs '))} · ${esc(d.querySelector('summary .h').firstChild.textContent)}</em></a>`}).join('');
  // los 5 que más merecen una mirada: puntos del servidor, más tus notas y los jugadores que sigues
- const S=leeSeg(),V=[...P].filter(d=>Date.parse(d.dataset.ini)>a&&!d.dataset.s&&(dsel===''||d.closest('section').dataset.dia===dsel)&&(circ==='Todos'||d.closest('section').dataset.circ===circ));
+ const S=leeSeg(),V=[...P].filter(d=>Date.parse(d.dataset.ini)>a&&!d.dataset.s&&(!fn||tramo(d)===fn)&&(fn||dsel===''||d.closest('section').dataset.dia===dsel)&&(circ==='Todos'||d.closest('section').dataset.circ===circ));
  const T=V.map(d=>{const [k,m]=(d.dataset.top||'0|').split('|'),ids=(d.dataset.ids||'').split(','),nm=[...d.querySelectorAll('summary .pl .nm')].map(x=>x.firstChild.textContent);let n=+k;const R=m?[m]:[];
   ids.forEach((i,z)=>{if(i&&S[i]){n+=2;R.push('Sigues a '+nm[z])}if(i&&window.Notas&&Notas.de(i,Notas.DIAS).length){n+=3;R.unshift('Tienes una nota de '+nm[z])}});return {d,n,R,nm}}).filter(x=>x.n>=2).sort((x,y)=>y.n-x.n||Date.parse(x.d.dataset.ini)-Date.parse(y.d.dataset.ini)).slice(0,5);
  const oc=fp||fl||fs||!!q.value.trim();document.getElementById('pmi').hidden=!T.length||oc;document.getElementById('ppr').hidden=!V.length||oc;if(/ejemplo/.test(location.pathname))document.getElementById('ppr').href='pronosticos.html?ej';
