@@ -15,6 +15,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 RAIZ = Path(__file__).resolve().parent.parent
+WEB = "https://jugandofm-dotcom.github.io/tenis-elo/"
 RUTA = RAIZ / "docs" / "datos" / "fun.json"
 MADRID = ZoneInfo("Europe/Madrid")
 CMIN, CMAX, TMIN, TMAX, PATAS = 1.15, 2.05, 3.0, 4.6, 5
@@ -159,9 +160,15 @@ def monta(C):
     mejor = max(tot, key=tot.get)   # para esas mismas selecciones, la casa que más paga (Winamax si se queda a menos de un 2%)
     casa = "Winamax" if tot.get("Winamax", 0) >= .98 * tot[mejor] else mejor
     S = sorted(S, key=lambda x: x["ini"])
-    return {"casa": casa, "cuota": tot[casa], "otras": dict(sorted(((c, t) for c, t in tot.items() if c != casa), key=lambda z: -z[1])),
+    R = {}   # recambios en la misma casa: la mejor opción de cada partido y tipo, primero las de mejor precio
+    for x in sorted((x for x in C if casa in x["cu"] and not any(x["mid"] == y["mid"] and x["lab"] == y["lab"] for y in S)), key=lambda x: (not despierto(x), -x["q"] * x["cu"][casa])):
+        R.setdefault((x["mid"], x["fam"]), x)
+    R = [z for y in S for z in sorted(R.values(), key=lambda x: abs(math.log(x["cu"][casa] / y["cu"][casa])) - .3 * math.log(x["q"] * x["cu"][casa]) + .5 * (not despierto(x)))[:8]]
+    R = list({(x["mid"], x["fam"]): x for x in R}.values())
+    pata = lambda x: {**{k: v for k, v in x.items() if k not in ("cu", "neg")}, "cuota": x["cu"][casa]}
+    return {"alt": [pata(x) for x in R],"casa": casa, "cuota": tot[casa], "otras": dict(sorted(((c, t) for c, t in tot.items() if c != casa), key=lambda z: -z[1])),
             "q": round(math.prod(x["q"] for x in S) * OPT, 4),
-            "ini": S[0]["ini"], "legs": [{**{k: v for k, v in x.items() if k not in ("cu", "neg")}, "cuota": x["cu"][casa]} for x in S]}
+            "ini": S[0]["ini"], "legs": [pata(x) for x in S]}
 
 
 def acierta(x, r):
@@ -193,6 +200,8 @@ def resolver(L):
                 x["r"] = acierta(x, r)
                 x["m"] = r["resultado"]
         R = [x.get("r") for x in d["legs"]]
+        if d.get("res") is None and (0 in R or None not in R):
+            d.pop("alt", None)   # ya no hacen falta los recambios
         if 0 in R:
             d["res"] = -1.0
         elif None not in R:
@@ -224,3 +233,28 @@ def actualizar(filas, casas, ficha, movido, ahora=None):
 
 def del_dia(dia):
     return next((d for d in leer() if d["d"] == dia and d.get("fija")), None)
+
+
+def cuenta_telegram():
+    """Un mensaje cuando se decide cada fun (se llama en cada cálculo diario, fuera de las horas de silencio)."""
+    import silencio
+    from telegram import manda_seguro
+    L, hoy = leer(), datetime.now(MADRID).date()
+    if silencio.callado():
+        return
+    for d in L:
+        if d.get("res") is None or d.get("av") or not d.get("fija"):
+            continue
+        if (hoy - datetime.fromisoformat(d["d"]).date()).days <= 3:
+            fin = f"✅ Ganada: con 1 € se llevaba {nf(d['res'] + 1, 2)} €" if d["res"] > 0 else "❌ No ha salido" if d["res"] < 0 else "➖ Nula: se devuelve lo apostado"
+            if not manda_seguro(f"🎉 Fun del {int(d['d'][8:])}/{int(d['d'][5:7])}, a {nf(d['cuota'], 2)}\n{fin}\n\n" + "\n".join(
+                    {1: "✅", 0: "❌", -1: "➖", None: "⏳"}[x.get("r")] + f" {x['lab']}" + (f" ({x['a'][1]} vs {x['b'][1]}" + (f", {x['m']}" if x.get("m") else "") + ")") for x in d["legs"])
+                    + ("\n\nEs la que propuso la app. Si cambiaste alguna, mira la tuya en Apuestas." if d["res"] else "") + f"\n{WEB}fun.html"):
+                continue
+            print("Fun del día: resultado enviado", d["d"])
+        d["av"] = 1
+    RUTA.write_text(json.dumps(L, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    cuenta_telegram()

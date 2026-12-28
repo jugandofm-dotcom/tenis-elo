@@ -56,6 +56,7 @@ def main(quien):
     except ValueError:
         suyo = {}
     p.write_text(json.dumps(unir(json.loads(p.read_text(encoding="utf-8")), suyo, quien), ensure_ascii=False), encoding="utf-8")
+    __import__("silencio").guardar()   # de noche, la app del móvil tampoco suena
     c = RAIZ / "datos" / "papel" / "anticipo.csv"
     r = remoto("datos/papel/anticipo.csv")
     if r and c.exists():

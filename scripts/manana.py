@@ -20,6 +20,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from combinar import WEB  # noqa: E402
 from historial import apostada  # noqa: E402
+from telegram import ENVIADOS, leer_enviados, nocturnos  # noqa: E402
 
 MADRID = ZoneInfo("Europe/Madrid")
 MARCA = RAIZ / "datos" / "manana.json"
@@ -111,6 +112,18 @@ def mensaje(ahora, apuestas=None, noche=False):
         if hecho and ahora - hecho > timedelta(hours=26):
             out[-1] += f"\n⚠️ Ojo: la lista es del {hecho.astimezone(MADRID):%d/%m a las %H:%M} y no se ha renovado."
     av = [a for a in lee("docs/alertas.json", {}).get("dinero", []) if (a.get("d") or {}).get("min") and t(a["inicio"]) and ahora < t(a["inicio"]) <= fin]
+    if not noche:   # los que salieron en horas de silencio, con todo lo necesario para decidir; solo si alguna casa sigue pagando la mínima
+        noct = nocturnos()
+        de_n = [a for a in av if f"{a['d']['mid']}|{a['d']['jug']}" in noct]
+        av = [a for a in av if a not in de_n]
+        viva = [a for a in de_n if max(a["d"].get("cuota") or 0, a["d"].get("wmx") or 0) >= a["d"]["min"]][:10]
+        if viva:
+            wx = lambda d: "sin dato, míralo" if not d.get("wmx") else nf(d["wmx"]) + (" ✅" if d["wmx"] >= d["min"] else " ❌ no llega")
+            out.append("🌙 Avisos de esta noche\n" + "\n".join(f"• {a['d']['jug']}: solo a {nf(a['d']['min'])} o más. Empieza a las {hora(a['inicio'])}\n   Paga más: {a['d']['casa']} {nf(a['d']['cuota'])}. Winamax: {wx(a['d'])}"
+                       + (f"\n   {a['d']['tor']}" if a["d"].get("tor") else "") for a in viva) + "\nMira la cuota antes de entrar: puede haber cambiado.")
+        perd = len(noct) - len(viva)
+        if perd > 0:
+            out.append(f"{pl(perd, 'aviso')} de esta noche ya no {'vale' if perd == 1 else 'valen'}: {'ha' if perd == 1 else 'han'} empezado o bajado de precio.")
     if av:
         out.append("🔔 Avisos abiertos\n" + "\n".join(f"• {a['d']['jug']}: mínimo {nf(a['d']['min'])}, empieza a las {hora(a['inicio'])}" for a in av[:6]) + ("\nMira la cuota antes de entrar: puede haber cambiado." if len(av) else ""))
     top = sorted(((int((x.get("top") or "0|").split("|")[0]), x) for x in hoy if (x.get("top") or "0|").split("|")[0].isdigit()), key=lambda z: (-z[0], z[1]["ini"]))
@@ -183,6 +196,11 @@ def main():
         if F.get("faltan") and not noche:   # cada torneo que falta se cuenta una sola vez
             F["avisado"] = F.get("avisado", []) + [x for x in F["faltan"] if x not in F.get("avisado", [])]
             (RAIZ / "datos" / "faltan.json").write_text(json.dumps(F, ensure_ascii=False), encoding="utf-8")
+        if not noche:   # los de la noche ya van dentro: que no salgan otra vez sueltos
+            nn, ya = nocturnos(), leer_enviados()
+            ya.update({a["id"]: a["inicio"] for a in lee("docs/alertas.json", {}).get("dinero", []) if a.get("d") and f"{a['d']['mid']}|{a['d']['jug']}" in nn
+                       and t(a["inicio"]) <= ahora + timedelta(hours=24)})
+            ENVIADOS.write_text(json.dumps(ya, ensure_ascii=False), encoding="utf-8")
         print("Mensaje enviado:", k)
 
 

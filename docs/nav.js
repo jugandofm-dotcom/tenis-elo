@@ -25,5 +25,5 @@ n.innerHTML='<div class="in">'+T.map(([h,t,i])=>{const s=`<svg viewBox="0 0 24 2
 const m=document.createElement('div');m.id='nvm';m.hidden=true;m.innerHTML='<div>'+M.map(([h,t,d])=>`<a href="${h}">${t}<small>${d}</small></a>`).join('')+'<p id="nvt"><span>Aspecto</span>'+[['auto','Automático'],['cla','Claro'],['osc','Oscuro']].map(([k,t])=>`<button type="button" data-t="${k}">${t}</button>`).join('')+'</p></div>';
 document.body.append(m,n);const b=document.getElementById('nvb'),ab=v=>{m.hidden=!v;b.setAttribute('aria-expanded',v)};
 b.onclick=()=>ab(m.hidden);const pt=()=>m.querySelectorAll('#nvt button').forEach(x=>{const o=window.Tema&&Tema.lee()===x.dataset.t;x.classList.toggle('on',o);x.setAttribute('aria-pressed',!!o);x.onclick=()=>{Tema.cambia(x.dataset.t);pt()}});pt();m.onclick=e=>{if(e.target===m)ab(false)};addEventListener('keydown',e=>{if(e.key==='Escape')ab(false)});
-fetch('alertas.json?'+Date.now()).then(r=>r.json()).then(d=>{const k=(d.dinero||[]).filter(a=>Date.parse(a.inicio)>Date.now()&&a.id.startsWith('c-')).length;
+fetch('alertas.json?'+Date.now()).then(r=>r.json()).then(d=>{const k=[...(d.dinero||[]),...(d.noche||[])].filter(a=>Date.parse(a.inicio)>Date.now()&&a.id.startsWith('c-')).length;
  if(k)n.querySelector('a[href="avisos.html"]').insertAdjacentHTML('beforeend',`<i>${k}</i>`)}).catch(()=>{})})();

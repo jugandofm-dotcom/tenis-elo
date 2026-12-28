@@ -47,6 +47,7 @@ jobs:
           git config user.email "vigia@users.noreply.github.com"
           guarda() {
             [ -d /tmp/estado ] && cp -r /tmp/estado/. .   # lo que va apuntando el rastreo
+            python scripts/silencio.py || true   # de 0:00 a 8:00 la app no suena
             git add datos docs
             git diff --cached --quiet && return 0
             git commit -qm "Vigía de cuotas"

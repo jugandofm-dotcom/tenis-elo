@@ -89,10 +89,15 @@ def main():
     ya = {(b[1], b[2], b[3]) for b in BA}
     hoyT = {(t[0], t[1], t[4]) for t in T}
     est = {(j, T[x[0]][1], T[x[0]][0]): x[1] for j, L in J.items() for x in L}
+    raiz = lambda n: re.sub(r"\s*Qualifying$", "", n)
+    dentro = {(j, raiz(n)) for (j, n, l), e in est.items() if e != "baja"}   # quien pasa de la previa al cuadro (o al revés) no se ha dado de baja
+    BA = [b for b in BA if not (b[1:] not in [[*k] for k, e in est.items() if e == "baja"] and (b[1], raiz(b[2])) in dentro and (b[1], b[2], b[3]) not in est)]
     for j, L in antes.get("j", {}).items():
         for x in L:
             t = antes["torneos"][x[0]]
             k = (j, t[1], t[0])
+            if (j, raiz(t[1])) in dentro and k not in est:
+                continue
             if x[1] in ("cuadro", "previa", "invitado") and t[0] >= lunes(hoy).isoformat() and (t[0], t[1], t[4]) in hoyT and est.get(k, "baja") == "baja" and k not in ya and not re.match(r"[MW]\d", t[2]):
                 BA.append([hoy.isoformat(), *k])
     for (j, n, l), e in est.items():

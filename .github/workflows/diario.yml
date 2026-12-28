@@ -103,12 +103,14 @@ jobs:
           python scripts/unir_alertas.py diario || true   # con lo que haya visto el vigía, para no repetir avisos
           python scripts/confirma.py || true
           python scripts/telegram.py
+          python scripts/fun.py || true   # cómo acabó la fun del día
           git show origin/main:datos/manana.json > /tmp/manana.json 2>/dev/null && cp /tmp/manana.json datos/manana.json   # para no repetirlo
           python scripts/manana.py --noche || true   # si esta noche se juega de madrugada, el mensaje sale ahora
       - name: 5. Guardar
         run: |
           git config user.name "calculo-automatico"
           git config user.email "actions@users.noreply.github.com"
+          python scripts/silencio.py || true   # de 0:00 a 8:00 la app no suena
           git add datos/ docs/
           if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
           git commit -qm "Cálculo diario $(date -u +'%F %H:%M')"
