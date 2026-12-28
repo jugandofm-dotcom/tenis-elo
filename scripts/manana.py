@@ -87,9 +87,9 @@ def motivo(x):
 
 
 def de_madrugada(ahora, partidos):
-    """Los que empiezan antes de las 8 de la mañana siguiente, si son bastantes para avisar la noche anterior."""
+    """Los que empiezan antes de las 9 de la mañana siguiente, si son bastantes para avisar la noche anterior."""
     L = ahora.astimezone(MADRID)
-    tope = (L + timedelta(days=1)).replace(hour=8, minute=0, second=0, microsecond=0)
+    tope = (L + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
     n = [x for x in partidos if t(x["ini"]) < tope]
     return n if len(n) >= 5 and len(n) >= .3 * len(partidos) else []
 
@@ -108,7 +108,7 @@ def mensaje(ahora, apuestas=None, noche=False):
         return None
     if hoy:
         c = Counter(x["c"] for x in hoy)
-        out.append(f"🎾 {pl(len(hoy), 'partido')} en las próximas 24 horas ({', '.join(f'{k} {n}' for k, n in c.most_common())}). El primero, a las {hora(hoy[0]['ini'])}." + (f"\nAntes de las 8:00 empiezan {len(mad)}." if noche else ""))
+        out.append(f"🎾 {pl(len(hoy), 'partido')} en las próximas 24 horas ({', '.join(f'{k} {n}' for k, n in c.most_common())}). El primero, a las {hora(hoy[0]['ini'])}.")
         if hecho and ahora - hecho > timedelta(hours=26):
             out[-1] += f"\n⚠️ Ojo: la lista es del {hecho.astimezone(MADRID):%d/%m a las %H:%M} y no se ha renovado."
     av = [a for a in lee("docs/alertas.json", {}).get("dinero", []) if (a.get("d") or {}).get("min") and t(a["inicio"]) and ahora < t(a["inicio"]) <= fin]
@@ -124,11 +124,24 @@ def mensaje(ahora, apuestas=None, noche=False):
         perd = len(noct) - len(viva)
         if perd > 0:
             out.append(f"{pl(perd, 'aviso')} de esta noche ya no {'vale' if perd == 1 else 'valen'}: {'ha' if perd == 1 else 'han'} empezado o bajado de precio.")
+    if noche:   # dos bloques: lo que empieza antes de las 9:00 y lo que puede esperar a mañana
+        lim = max(t(x["ini"]) for x in mad)
+        puntos = lambda x: int(z) if (z := (x.get("top") or "0|").split("|")[0]).isdigit() else 0
+        for tit, G, ok in (("⏰ DECIDE AHORA: antes de las 9:00", mad, lambda s: t(s) <= lim), ("☕ PUEDE ESPERAR A MAÑANA", [x for x in hoy if x not in mad], lambda s: t(s) > lim)):
+            A = [a for a in av if ok(a["inicio"])]
+            m = [f"🔔 {a['d']['jug']}: solo a {nf(a['d']['min'])} o más, {hora(a['inicio'])}" for a in A[:8]]
+            vis = {a["d"].get("mid") for a in A}
+            m += [f"👀 {hora(x['ini'])}: {x['a']} vs {x['b']}\n   {motivo(x)}" for x in sorted((x for x in G if puntos(x) >= 2 and x["mid"] not in vis), key=lambda x: (-puntos(x), x["ini"]))[:3 if G is mad else 2]]
+            if G or A:
+                out.append(f"{tit} ({pl(len(G), 'partido')})\n" + ("\n".join(m) or "Nada que destacar por ahora."))
+        if av:
+            out.append("🔔 es un aviso abierto. Mira la cuota antes de entrar: puede haber cambiado.")
+        av = []
     if av:
         out.append("🔔 Avisos abiertos\n" + "\n".join(f"• {a['d']['jug']}: mínimo {nf(a['d']['min'])}, empieza a las {hora(a['inicio'])}" for a in av[:6]) + ("\nMira la cuota antes de entrar: puede haber cambiado." if len(av) else ""))
     top = sorted(((int((x.get("top") or "0|").split("|")[0]), x) for x in hoy if (x.get("top") or "0|").split("|")[0].isdigit()), key=lambda z: (-z[0], z[1]["ini"]))
     top = [x for n, x in top if n >= 2 and not any(x["mid"] == a["d"].get("mid") for a in av)][:3]
-    if top:
+    if top and not noche:
         out.append("👀 Para mirar primero\n" + "\n".join(f"• {hora(x['ini'])}: {x['a']} vs {x['b']}\n   {motivo(x)}" for x in top))
     try:
         import fun
