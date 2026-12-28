@@ -1,8 +1,9 @@
 """Fun del día: una combinada pequeña (cuota total de 3 a 4,6) para seguir los partidos con emoción. NO es una apuesta de valor.
 
-Cómo elige: 3 a 5 favoritos a 1,15-1,55 en una de tus casas que rinden por encima de lo que esperaban las casas en sus últimos 10 partidos,
-a los que la cuota no les está subiendo y sin problemas físicos recientes; de todas las combinaciones, la de mejor precio y forma. Probada con
-2025 y 2026 a la cuota media de cierre (647 días, cuota 3,6): acierta el 26%, lo mismo que predice, y pierde un 6-7% de lo apostado. Peor racha, 18 días.
+Cómo elige: en cada partido mira ganador, primer set, hándicap de juegos, total de juegos y si acaba en dos sets. Para cada opción calcula la
+probabilidad con la cuota de todas las casas sin margen y los últimos 12 partidos de los dos, y solo admite las que tienen los números a favor.
+Combina de 2 a 5 partidos con tipos de apuesta distintos (tres si puede). Regla ajustada con enero-junio de 2026 y probada en julio-noviembre
+(173 días, cuota 3,42): acierta el 28% y queda en +0,5% (±12). Lo normal a la larga es perder algo: es diversión, no valor.
 Una por día. Se fija la noche anterior a partir de las 22 (o en cuanto haya partidos ese día) y ya no cambia.
 Salida: docs/datos/fun.json, con todas las que ha propuesto y cómo acabaron."""
 import csv
@@ -16,13 +17,12 @@ from zoneinfo import ZoneInfo
 RAIZ = Path(__file__).resolve().parent.parent
 RUTA = RAIZ / "docs" / "datos" / "fun.json"
 MADRID = ZoneInfo("Europe/Madrid")
-CMIN, CMAX, TMIN, TMAX, PATAS = 1.15, 1.55, 3.0, 4.6, 5
-CAL = 1.17   # los favoritos ganan algo más de lo que dice la cuota sin margen (se ajusta con el histórico)
-
-
-def real(q):
-    """Probabilidad de verdad de un favorito: la de las casas sin margen, corregida con 2025 y 2026."""
-    return 1 / (1 + ((1 - q) / q) ** CAL)
+CMIN, CMAX, TMIN, TMAX, PATAS = 1.15, 2.05, 3.0, 4.6, 5
+# probabilidad real de cada mercado según la de las casas sin margen y las estadísticas de los jugadores: (a, b, c), ajustado con 2026
+MOD = {"ganador": (-.0107, 1.2035, 0), "hcp+": (.0218, 1.1776, .0045), "hcp-": (-.0234, 1.3311, .0055), "s25": (-.0797, 1.216, .2372), "set1": (.002, 1.1561, 0),
+       "to": (-.0575, 1.0856, .0167), "tu": (.0481, 1.0458, .0161)}
+MODF = {"to": "to", "tu": "tu"}
+OPT = .92   # al elegir siempre lo que mejor pinta, la previsión sale algo optimista: en la prueba decía 31% y fue 28%
 
 
 def leer():
@@ -32,76 +32,148 @@ def leer():
         return []
 
 
+def ficha12(F):
+    """Medias de sus últimos 12 partidos al mejor de tres: juegos totales, diferencia de juegos, sets y primer set ganado."""
+    v = []
+    for p in F["partidos"]:
+        if p[12] != "completo" or len(v) == 12:
+            continue
+        try:
+            q = [tuple(int(z) for z in x.split("(")[0].split("-")) for x in p[11].split()]
+        except ValueError:
+            continue
+        if len(q) < 2 or max(sum(a > b for a, b in q), sum(a < b for a, b in q)) != 2:
+            continue
+        a, b = sum(x[0] for x in q), sum(x[1] for x in q)
+        v.append((a + b, a - b, len(q), q[0][0] > q[0][1]))
+    n = len(v)
+    return None if n < 6 else {"n": n, "tot": sum(x[0] for x in v) / n, "dif": sum(x[1] for x in v) / n, "sets": sum(x[2] for x in v) / n, "s1": sum(x[3] for x in v), "dos": sum(x[2] == 2 for x in v)}
+
+
+def prob(fam, q, x):
+    a, b, c = MOD[fam]
+    return 1 / (1 + math.exp(-(a + b * math.log(q / (1 - q)) + c * x)))
+
+
+nf = lambda x, d=1: f"{x:.{d}f}".replace(".", ",")
+
+
 def candidatos(filas, casas, ficha, movido, ahora):
-    """Un favorito por partido, con sus cuotas y los datos que lo respaldan."""
+    """De cada partido, las opciones de cada mercado con sus cuotas, su probabilidad y los datos que las respaldan."""
     out = []
+    hace = lambda x: (ahora.date() - datetime.fromisoformat(x).date()).days
     for f in filas:
         mk, r = f.get("mk") or {}, f["r"]
-        q, ini = mk.get("justa"), r.get("startTime")
-        if q is None or not ini:
+        ini = r.get("startTime")
+        if mk.get("justa") is None or not ini:
             continue
         ini = datetime.fromisoformat(ini.replace("Z", "+00:00"))
         if ini < ahora + timedelta(minutes=45):
             continue
-        l = 0 if q >= .5 else 1
-        q = q if l == 0 else 1 - q
-        P = [((r.get(k) or {}).get("playerId"), f[z]["nombre"]) for k, z in (("player1", "A"), ("player2", "B"))]
-        yo, riv = P[l], P[1 - l]
-        F = ficha(yo[0]) if yo[0] else None
-        if not F or not riv[0]:
+        J = [((r.get(k) or {}).get("playerId"), f[z]["nombre"]) for k, z in (("player1", "A"), ("player2", "B"))]
+        F = [ficha(j) if j else None for j, _ in J]
+        if not all(F) or any(hace(m[0]) <= 14 for x in F for m in x.get("mto") or []) \
+                or any(p[12] == "retirada" and not p[10] and hace(p[0]) <= 21 for x in F for p in x["partidos"][:3]):
+            continue   # con dudas físicas en cualquiera de los dos, fuera el partido entero
+        S = [ficha12(x) for x in F]
+        largo = r.get("tour") == "atp" and any(k in f["torneo"].lower() for k in ("australian open", "french open", "wimbledon", "us open")) and "qualif" not in (r.get("tournamentStage") or "").lower()
+        sup, op = f.get("sup_txt") or f["sup"], []
+        base = {"mid": r.get("matchId"), "ini": ini.isoformat(), "hora": f["hora"], "t": f["torneo"], "c": f["circ"], "s": sup, "a": list(J[0]), "b": list(J[1])}
+
+        def mete(fam, k, q, x, cu, lab, por, **mas):
+            cu = {casas[c]: o for c, o in cu.items() if c in casas and o and CMIN <= o <= CMAX}
+            if cu and .2 < q < .95:
+                op.append({**base, "fam": fam, "k": k, "q": round(prob(MODF.get(k) or (fam if fam != "hcp" else "hcp-" if mas["neg"] else "hcp+"), q, x), 4), "cu": cu, "lab": lab, "por": por, **mas})
+
+        todas = lambda d, l: {c: v[l] for c, v in (d or {}).items() if v and v[0] and v[1]}
+        justo = lambda d: (lambda v: sum(v) / len(v) if len(v) >= 2 else None)([(1 / v[0]) / (1 / v[0] + 1 / v[1]) for v in (d or {}).values() if v and v[0] and v[1]])
+        for l in (0, 1):
+            yo, riv = J[l], J[1 - l]
+            q = mk["justa"] if l == 0 else 1 - mk["justa"]
+            u = [p for p in F[l]["partidos"] if p[12] != "walkover" and p[14] is not None][:10]
+            g, esp = sum(p[10] for p in u), sum(p[14] for p in u) / 100
+            if len(u) >= 6 and g > esp and movido(mk) * (1 if l == 0 else -1) >= -1:
+                cru = {"dura": "hard", "cubierta": "hard", "tierra": "clay", "hierba": "grass"}.get(sup, "?")
+                V = [p[10] for p in F[l]["partidos"] if p[12] != "walkover" and hace(p[0]) <= 365 and cru in str(p[3]).lower()]
+                por = [f"Ha ganado {g} de sus últimos {len(u)}; las casas esperaban {nf(esp)}"]
+                if len(V) >= 5 and sum(V) * 2 > len(V):
+                    por.append(f"{sum(V)}-{len(V) - sum(V)} en {'dura' if sup == 'cubierta' else sup} en el último año")
+                mete("ganador", f"g{l}", q, 0, todas(mk.get("casas"), l), f"Gana {yo[1]}", por, jid=yo[0])
+            if not all(S):
+                continue
+            q1 = justo(mk.get("set1"))
+            if q1:
+                mete("set1", f"s{l}", q1 if l == 0 else 1 - q1, S[l]["s1"] / S[l]["n"] - S[1 - l]["s1"] / S[1 - l]["n"], todas(mk.get("set1"), l), f"{yo[1]} gana el primer set",
+                     [f"Ha ganado el primer set en {S[l]['s1']} de sus últimos {S[l]['n']}", f"{riv[1]}, en {S[1 - l]['s1']} de {S[1 - l]['n']}"], jid=yo[0])
+            if largo:
+                continue
+            for ln, qh, cs in (mk.get("alt") or {}).get("h", []):
+                L = ln if l == 0 else -ln
+                d = S[l]["dif"] - S[1 - l]["dif"]
+                if d <= 0:
+                    continue   # solo si los números van a su favor
+                dice = lambda v: f"gana por {nf(v)} juegos de media" if v > 0 else f"pierde por {nf(-v)} juegos de media" if v < 0 else "acaba empatado a juegos de media"
+                mete("hcp", f"h{l}", qh if l == 0 else 1 - qh, d, todas(cs, l), f"{yo[1]} {'+' if L > 0 else '−'}{nf(abs(L))} juegos",
+                     [f"En sus últimos {S[l]['n']}, {dice(S[l]['dif'])}", f"{riv[1]} {dice(S[1 - l]['dif'])}", ("Vale aunque pierda por menos de " if L > 0 else "Tiene que ganar por más de ") + f"{nf(abs(L))} juegos"], jid=yo[0], lin=L, neg=int(L < 0))
+        if largo or not all(S):
             continue
-        mv = movido(mk) * (1 if l == 0 else -1)
-        ps = [p for p in F["partidos"] if p[12] != "walkover"]
-        u = [p for p in ps if p[14] is not None][:10]
-        if len(u) < 6 or mv < -1:
-            continue
-        g, esp = sum(p[10] for p in u), sum(p[14] for p in u) / 100
-        hace = lambda x: (ahora.date() - datetime.fromisoformat(x).date()).days
-        if g <= esp or any(hace(m[0]) <= 14 for m in F.get("mto") or []) or any(p[12] == "retirada" and not p[10] and hace(p[0]) <= 21 for p in ps[:3]):
-            continue
-        sup = f.get("sup_txt") or f["sup"]
-        cru = {"dura": "hard", "cubierta": "hard", "tierra": "clay", "hierba": "grass"}.get(sup, "")
-        S = [p for p in ps if hace(p[0]) <= 365 and cru and cru in str(p[3]).lower()]
-        cu = {casas[k]: v[l] for k, v in (mk.get("casas") or {}).items() if k in casas and v and v[0] and v[1]}
-        por = [f"Ha ganado {g} de sus últimos {len(u)}; las casas esperaban " + f"{esp:.1f}".replace(".", ",")]
-        if len(S) >= 5:
-            por.append(f"{sum(p[10] for p in S)}-{sum(not p[10] for p in S)} en {'dura' if sup == 'cubierta' else sup} en el último año")
-        if mv >= 1:
-            por.append("Está entrando dinero a su favor")
-        out.append({"mid": r.get("matchId"), "ini": ini.isoformat(), "hora": f["hora"], "t": f["torneo"], "c": f["circ"], "s": sup, "a": list(yo), "b": list(riv),
-                    "jid": yo[0], "q": round(real(q), 4), "v": (g - esp) / len(u), "cu": cu, "por": por})
+        for ln, qt, cs in (mk.get("alt") or {}).get("t", []):
+            m = (S[0]["tot"] * S[0]["n"] + S[1]["tot"] * S[1]["n"]) / (S[0]["n"] + S[1]["n"]) - ln
+            for l, sel in ((0, "over"), (1, "under")):
+                if (m > 0) == (l == 0):   # solo hacia donde apuntan sus partidos
+                    mete("tot", "to" if l == 0 else "tu", qt if l == 0 else 1 - qt, abs(m), todas(cs, l), f"{'Más' if l == 0 else 'Menos'} de {nf(ln)} juegos",
+                         [f"Los últimos {S[0]['n']} de {J[0][1]}: {nf(S[0]['tot'])} juegos de media", f"Los últimos {S[1]['n']} de {J[1][1]}: {nf(S[1]['tot'])}"], sel=sel, lin=ln)
+        q2 = justo(mk.get("sets25"))
+        m = (S[0]["sets"] * S[0]["n"] + S[1]["sets"] * S[1]["n"]) / (S[0]["n"] + S[1]["n"])
+        if q2 and m < 2.4:
+            mete("s25", "u25", 1 - q2, 2.4 - m, todas(mk.get("sets25"), 1), "Acaba en dos sets", [f"{x[1]}: {s['dos']} de sus últimos {s['n']} acabaron en dos sets" for x, s in zip(J, S)], sel="under")
     return out
 
 
 def monta(C):
-    """La combinada: primero los que se juegan de 9 a 24 h (para poder verlos), por forma; todas en la misma casa."""
+    """La combinada: de cada partido, lo que mejor sale en los números; con tipos de apuesta distintos, todas en la misma casa
+    y, si se puede, de 9 a 24 h para poder verla."""
     despierto = lambda x: 9 <= datetime.fromisoformat(x["ini"]).astimezone(MADRID).hour
     op = []
     for casa in sorted({c for x in C for c in x["cu"]}):
-        nota = lambda x: math.log(x["q"] * x["cu"][casa]) + .15 * x["v"]   # precio y forma
-        L = sorted((x for x in C if CMIN <= x["cu"].get(casa, 0) <= CMAX), key=lambda x: (not despierto(x), -nota(x)))[:12]
-        for n in range(3, PATAS + 1):
-            for S in combinations(L, n):
-                o = math.prod(x["cu"][casa] for x in S)
-                if TMIN <= o <= TMAX and len({x["jid"] for x in S}) == n:
-                    op.append((sum(map(despierto, S)) / n >= .75, sum(map(nota, S)) + (.02 if casa == "Winamax" else 0), casa, S))
+        B = {}
+        for x in C:
+            if casa in x["cu"]:
+                v, k = math.log(x["q"] * x["cu"][casa]), (x["mid"], x["fam"])
+                if k not in B or v > B[k][0]:
+                    B[k] = (v, x)
+        L, c = [], {}
+        for z in sorted(B.values(), key=lambda z: (not despierto(z[1]), -z[0])):   # hasta 6 de cada tipo
+            if c.get(z[1]["fam"], 0) < 6:
+                c[z[1]["fam"]] = c.get(z[1]["fam"], 0) + 1
+                L.append(z)
+        for n in range(2, PATAS + 1):
+            for S in combinations(L[:22], n):
+                o = math.prod(x["cu"][casa] for _, x in S)
+                if TMIN <= o <= TMAX and len({x["mid"] for _, x in S}) == n and len({x["fam"] for _, x in S}) >= min(n, 3):
+                    op.append((sum(despierto(x) for _, x in S) / n >= .75, sum(v for v, _ in S) + (.02 if casa == "Winamax" else 0), casa, [x for _, x in S]))
     if not op:
         return None
     _, _, casa, S = max(op, key=lambda z: z[:2])
-    tot = {}
-    for c in set.intersection(*(set(x["cu"]) for x in S)):
-        t = 1
-        for x in S:
-            t *= x["cu"][c]
-        tot[c] = round(t, 2)
+    tot = {c: round(math.prod(x["cu"][c] for x in S), 2) for c in set.intersection(*(set(x["cu"]) for x in S))}
     mejor = max(tot, key=tot.get)   # para esas mismas selecciones, la casa que más paga (Winamax si se queda a menos de un 2%)
     casa = "Winamax" if tot.get("Winamax", 0) >= .98 * tot[mejor] else mejor
-    q = 1
-    for x in S:
-        q *= x["q"]
     S = sorted(S, key=lambda x: x["ini"])
-    return {"casa": casa, "cuota": tot[casa], "otras": dict(sorted(((c, t) for c, t in tot.items() if c != casa), key=lambda z: -z[1])), "q": round(q, 4),
-            "ini": S[0]["ini"], "legs": [{**{k: v for k, v in x.items() if k not in ("cu", "v")}, "cuota": x["cu"][casa]} for x in S]}
+    return {"casa": casa, "cuota": tot[casa], "otras": dict(sorted(((c, t) for c, t in tot.items() if c != casa), key=lambda z: -z[1])),
+            "q": round(math.prod(x["q"] for x in S) * OPT, 4),
+            "ini": S[0]["ini"], "legs": [{**{k: v for k, v in x.items() if k not in ("cu", "neg")}, "cuota": x["cu"][casa]} for x in S]}
+
+
+def acierta(x, r):
+    """1 acierta, 0 falla, -1 nula (no se jugó, hubo retirada o quedó justo en la línea: cada casa tiene su norma)."""
+    if r["estado"] != "completo":
+        return -1
+    q = [tuple(int(z) for z in s.split("(")[0].split("-")) for s in r["resultado"].split()]
+    g, yo = sum(a for a, _ in q) - sum(b for _, b in q), 1 if x.get("jid") == r["ganador_id"] else -1
+    k = x["k"][0] if x["k"] not in ("to", "tu", "u25") else x["k"]
+    d = {"g": lambda: yo, "s": lambda: yo * (q[0][0] - q[0][1]), "h": lambda: yo * g + x["lin"], "u25": lambda: 1 if len(q) == 2 else -1,
+         "to": lambda: sum(a + b for a, b in q) - x["lin"], "tu": lambda: x["lin"] - sum(a + b for a, b in q)}[k]()
+    return -1 if d == 0 else int(d > 0)
 
 
 def resolver(L):
@@ -117,8 +189,8 @@ def resolver(L):
             continue
         for x in d["legs"]:
             r = P.get(x["mid"])
-            if r and "r" not in x:   # 1 acierta, 0 falla, -1 nula (no se jugó o hubo retirada: cada casa tiene su norma)
-                x["r"] = (int(r["ganador_id"] == x["jid"]) if r["estado"] == "completo" else -1)
+            if r and "r" not in x:
+                x["r"] = acierta(x, r)
                 x["m"] = r["resultado"]
         R = [x.get("r") for x in d["legs"]]
         if 0 in R:

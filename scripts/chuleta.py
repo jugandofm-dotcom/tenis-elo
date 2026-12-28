@@ -150,6 +150,10 @@ def compactar_lineas(r):
             out["casas"] = casas
             qs = [(1 / o1) / (1 / o1 + 1 / o2) for o1, o2 in casas.values()]
             out["justa"] = round(sum(qs) / len(qs), 4)
+    try:
+        out["alt"] = lineas_alt(om)
+    except Exception as ex:
+        print("Aviso líneas alternativas:", ex)
     cand = []
     for (mk, lt, ln, sel), v in g.items():
         if mk == "OVER_UNDER" and lt == "GAMES" and sel == "over" and ("OVER_UNDER", "GAMES", ln, "under") in g:
@@ -176,6 +180,26 @@ def compactar_lineas(r):
         hc = porcasa("ASIAN_HANDICAP", ln, "player1", -ln, "player2")
         if hc:
             out["hcp_c"] = hc
+    return out
+
+
+def lineas_alt(om):
+    """Todas las líneas de juegos con dos casas o más, para la fun del día: {"h"|"t": [[línea, prob. justa del jugador 1 / del más, {casa: [cuota, cuota]}]]}."""
+    out = {}
+    for c, mkt, s1, s2, sg in (("h", "ASIAN_HANDICAP", "player1", "player2", -1), ("t", "OVER_UNDER", "over", "under", 1)):
+        d = {}
+        for casa, v in _pc(om, mkt).items():
+            for (ln, s), o in v.items():
+                o2 = v.get((sg * ln, s2)) if s == s1 and ln is not None else None
+                if o and o2 and min(o, o2) > 1:
+                    d.setdefault(ln, {})[casa] = [o, o2]
+        L = []
+        for ln, cs in sorted(d.items()):
+            if len(cs) >= 2 and any(1.12 <= x <= 2.1 for o in cs.values() for x in o):
+                q = sum((1 / a) / (1 / a + 1 / b) for a, b in cs.values()) / len(cs)
+                L.append([ln, round(q, 4), {k: v for k, v in cs.items() if k in MIS_CASAS}])
+        if L:
+            out[c] = L
     return out
 
 
