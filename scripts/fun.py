@@ -1,20 +1,28 @@
 """Fun del día: una combinada pequeña (cuota total de 3 a 4,6) para seguir los partidos con emoción. NO es una apuesta de valor.
 
-Cómo elige: favoritos a 1,20-1,50 en una de tus casas que rinden por encima de lo que esperaban las casas en sus últimos 10 partidos,
-a los que la cuota no les está subiendo y sin problemas físicos recientes. Prueba con 2025 y 2026 (592 días, 4 selecciones, cuota media 3,53):
-acierta el 26% y pierde entre un 6% y un 10% de lo apostado. Es de los criterios que menos perdían, y ninguno ganaba con garantías.
+Cómo elige: 3 a 5 favoritos a 1,15-1,55 en una de tus casas que rinden por encima de lo que esperaban las casas en sus últimos 10 partidos,
+a los que la cuota no les está subiendo y sin problemas físicos recientes; de todas las combinaciones, la de mejor precio y forma. Probada con
+2025 y 2026 a la cuota media de cierre (647 días, cuota 3,6): acierta el 26%, lo mismo que predice, y pierde un 6-7% de lo apostado. Peor racha, 18 días.
 Una por día. Se fija la noche anterior a partir de las 22 (o en cuanto haya partidos ese día) y ya no cambia.
 Salida: docs/datos/fun.json, con todas las que ha propuesto y cómo acabaron."""
 import csv
 import json
+import math
 from datetime import datetime, timedelta, timezone
+from itertools import combinations
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 RAIZ = Path(__file__).resolve().parent.parent
 RUTA = RAIZ / "docs" / "datos" / "fun.json"
 MADRID = ZoneInfo("Europe/Madrid")
-CMIN, CMAX, TMIN, TMAX, PATAS = 1.20, 1.50, 3.0, 4.6, 5
+CMIN, CMAX, TMIN, TMAX, PATAS = 1.15, 1.55, 3.0, 4.6, 5
+CAL = 1.17   # los favoritos ganan algo más de lo que dice la cuota sin margen (se ajusta con el histórico)
+
+
+def real(q):
+    """Probabilidad de verdad de un favorito: la de las casas sin margen, corregida con 2025 y 2026."""
+    return 1 / (1 + ((1 - q) / q) ** CAL)
 
 
 def leer():
@@ -61,7 +69,7 @@ def candidatos(filas, casas, ficha, movido, ahora):
         if mv >= 1:
             por.append("Está entrando dinero a su favor")
         out.append({"mid": r.get("matchId"), "ini": ini.isoformat(), "hora": f["hora"], "t": f["torneo"], "c": f["circ"], "s": sup, "a": list(yo), "b": list(riv),
-                    "jid": yo[0], "q": round(q, 4), "v": (g - esp) / len(u), "cu": cu, "por": por})
+                    "jid": yo[0], "q": round(real(q), 4), "v": (g - esp) / len(u), "cu": cu, "por": por})
     return out
 
 
@@ -70,23 +78,16 @@ def monta(C):
     despierto = lambda x: 9 <= datetime.fromisoformat(x["ini"]).astimezone(MADRID).hour
     op = []
     for casa in sorted({c for x in C for c in x["cu"]}):
-        L = [x for x in C if CMIN <= x["cu"].get(casa, 0) <= CMAX and x["q"] * x["cu"][casa] >= .93]
-        S, o = [], 1
-        for x in sorted(L, key=lambda x: (not despierto(x), -x["v"])):
-            if o >= TMIN or len(S) == PATAS:
-                break
-            if o * x["cu"][casa] <= TMAX and not any(x["jid"] == y["jid"] for y in S):
-                S.append(x)
-                o *= x["cu"][casa]
-        if o < TMIN:
-            continue
-        q = 1
-        for x in S:
-            q *= x["q"]
-        op.append((sum(map(despierto, S)) / len(S), q * o + (.03 if casa == "Winamax" else 0), casa, S))
+        nota = lambda x: math.log(x["q"] * x["cu"][casa]) + .15 * x["v"]   # precio y forma
+        L = sorted((x for x in C if CMIN <= x["cu"].get(casa, 0) <= CMAX), key=lambda x: (not despierto(x), -nota(x)))[:12]
+        for n in range(3, PATAS + 1):
+            for S in combinations(L, n):
+                o = math.prod(x["cu"][casa] for x in S)
+                if TMIN <= o <= TMAX and len({x["jid"] for x in S}) == n:
+                    op.append((sum(map(despierto, S)) / n >= .75, sum(map(nota, S)) + (.02 if casa == "Winamax" else 0), casa, S))
     if not op:
         return None
-    _, _, casa, S = max(op, key=lambda z: (z[0] >= .5, z[1]))
+    _, _, casa, S = max(op, key=lambda z: z[:2])
     tot = {}
     for c in set.intersection(*(set(x["cu"]) for x in S)):
         t = 1
