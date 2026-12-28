@@ -151,7 +151,7 @@ def compactar_lineas(r):
             qs = [(1 / o1) / (1 / o1 + 1 / o2) for o1, o2 in casas.values()]
             out["justa"] = round(sum(qs) / len(qs), 4)
     try:
-        out["alt"] = lineas_alt(om)
+        out["alt"] = lineas_alt(om, out.get("justa"))
     except Exception as ex:
         print("Aviso líneas alternativas:", ex)
     cand = []
@@ -183,12 +183,30 @@ def compactar_lineas(r):
     return out
 
 
-def lineas_alt(om):
+def casas_del_reves(om, p):
+    """Casas que mandan el hándicap con los jugadores cambiados: con +juegos no se puede cubrir menos veces que ganar, ni con −juegos más."""
+    mal = set()
+    for casa, v in _pc(om, "ASIAN_HANDICAP").items():
+        for (ln, s), o in v.items():
+            o2 = v.get((-ln, "player2")) if s == "player1" and ln else None
+            if o and o2:
+                q = (1 / o) / (1 / o + 1 / o2)
+                if (ln > 0 and q < p - .03) or (ln < 0 and q > p + .03):
+                    mal.add(casa)
+    return mal
+
+
+def lineas_alt(om, p=None):
     """Todas las líneas de juegos con dos casas o más, para la fun del día: {"h"|"t": [[línea, prob. justa del jugador 1 / del más, {casa: [cuota, cuota]}]]}."""
     out = {}
     for c, mkt, s1, s2, sg in (("h", "ASIAN_HANDICAP", "player1", "player2", -1), ("t", "OVER_UNDER", "over", "under", 1)):
         d = {}
+        if c == "h" and p is None:
+            continue
+        mal = casas_del_reves(om, p) if c == "h" else ()
         for casa, v in _pc(om, mkt).items():
+            if casa in mal:
+                continue
             for (ln, s), o in v.items():
                 o2 = v.get((sg * ln, s2)) if s == s1 and ln is not None else None
                 if o and o2 and min(o, o2) > 1:
