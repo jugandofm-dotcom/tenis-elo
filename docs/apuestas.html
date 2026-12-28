@@ -235,10 +235,10 @@ let AGR='mot';
 const GRUPOS={mot:['Motivo',b=>(b.mot&&b.mot.length?b.mot:['sin']).map(k=>MOTN[k]||'Sin motivo')],tipo:['Mercado',b=>b.tipo],c:['Circuito',b=>b.c],cuota:['Cuota',b=>b.cuota<1.5?'menos de 1,50':b.cuota<2?'1,50-2,00':b.cuota<3?'2,00-3,00':'3,00 o más'],
  conf:['Confianza',b=>'★'.repeat(b.conf)],s:['Superficie',b=>b.s],casa:['Casa',b=>b.casa]};
 function pinta(){const l=load(),u=U();ueur.value=u;pintaSync();
- const ev=l.map(b=>({b,...evalua(b)}));document.getElementById('sem').innerHTML=semana(ev,u);const res=ev.filter(e=>e.res);const sumS=res.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0);
+ const todo=l.map(b=>({b,...evalua(b)})),ev=todo.filter(e=>!e.b.fun);document.getElementById('sem').innerHTML=semana(ev,u)+funL(todo.filter(e=>e.b.fun),u);const res=ev.filter(e=>e.res);const sumS=res.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0);
  const bn=res.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0);const cl=ev.filter(e=>e.clv!=null);const clv=cl.length?cl.reduce((a,e)=>a+e.clv,0)/cl.length:null;
  const ac=res.filter(e=>e.res==='W').length,fa=res.filter(e=>e.res==='L').length;
- const G=Comun.gl;kpis.innerHTML=[['Ganadas',`${ac} de ${ac+fa}`,`${l.length-res.length} pendiente${l.length-res.length===1?'':'s'}`],
+ const G=Comun.gl;kpis.innerHTML=[['Ganadas',`${ac} de ${ac+fa}`,`${ev.length-res.length} pendiente${ev.length-res.length===1?'':'s'}`],
   ['Beneficio',`<span class="${bn>=0?'pos':'neg'}">${(bn>=0?'+':'')+(bn*u).toFixed(2).replace('.',',')} €</span>`,`${(bn>=0?'+':'')+bn.toFixed(2).replace('.',',')} unidades`],
   [G('rent'),`<span class="${bn>=0?'pos':'neg'}">${sumS?pc(bn/sumS):'–'}</span>`,sumS?`de ${(sumS*u).toFixed(0)} € apostados`:''],
   [G('valor','Valor medio'),`<span class="${clv>0?'pos':clv<0?'neg':''}">${pc(clv)}</span>`,`en ${cl.length} apuesta${cl.length===1?'':'s'}`]]
@@ -256,7 +256,7 @@ function pinta(){const l=load(),u=U();ueur.value=u;pintaSync();
    ${b.combi?'<span class="m">'+b.legs.map((x,i)=>{const r=(e.legs||[])[i]||{};return `${r.res==='W'?'✅':r.res==='L'?'❌':r.res==='P'?'➖':'⏳'} ${esc(x.lab)} a ${n2(x.cuota)}`}).join('<br>')+'</span>':''}${pr}
    ${ABI===b.id?`<div class="o"><button class="sec" onclick="manual('${b.id}','W')">Ganada</button><button class="sec" onclick="manual('${b.id}','L')">Perdida</button><button class="sec" onclick="manual('${b.id}','P')">Nula</button>${b.manual?`<button class="sec" onclick="manual('${b.id}',null)">Automático</button>`:''}<button class="sec x" onclick="borrar('${b.id}')">${BORRAR===b.id?'¿Seguro? Borrar':'Borrar'}</button></div>`
     :`<div class="o">${!b.combi&&b.a[0]&&b.b[0]&&e.res?`<a href="partido.html#${esc(b.a[0])}|${esc((b.ini||'').slice(0,10))}|${esc(b.b[0])}">Ver cómo fue</a>`:''}<button class="sec x" style="color:var(--court)" onclick="ABI='${b.id}';pinta()">Cambiar</button></div>`}</div>`};
- const or=ev.slice().sort((a,b)=>(b.b.ini||b.b.creado).localeCompare(a.b.ini||a.b.creado)),pd=or.filter(e=>!e.res).reverse(),fn=or.filter(e=>e.res);
+ const or=todo.slice().sort((a,b)=>(b.b.ini||b.b.creado).localeCompare(a.b.ini||a.b.creado)),pd=or.filter(e=>!e.res).reverse(),fn=or.filter(e=>e.res);
  lista.innerHTML=l.length?(pd.length?`<h2 class="t">Pendientes</h2>${pd.map(tj).join('')}`:'')+(fn.length?`<h2 class="t">Terminadas</h2>${fn.slice(0,NV).map(tj).join('')}${fn.length>NV?`<button class="sec" style="width:100%" onclick="NV+=30;pinta()">Ver más (${fn.length-NV})</button>`:''}`:'')
   :'<div class="card"><h2>Aún no has apuntado ninguna</h2><p style="margin:0 0 8px">Cuando apuestes, pulsa <b>«He apostado»</b> en el aviso o en el partido. El resultado y el beneficio se ponen solos al día siguiente.</p><a href="avisos.html" style="color:var(--court);font-weight:600">Ver los avisos</a></div>'}
 let ABI=null,NV=20;
@@ -290,6 +290,8 @@ async function activaSync(){try{const c=await Sync.activar(syncTok.value);pintaS
 async function uneSync(){try{await Sync.unir(syncCodIn.value);aviso('Conectado: ya compartes tus apuestas');pintaSync();pinta()}catch(e){aviso(e.message)}}
 function verCodigo(){const c=Sync.codigo();document.getElementById('syncCod').innerHTML=`<p style="font-size:13.5px;margin:8px 0 4px">Copia este código y pégalo en «Tengo un código» en el otro dispositivo (app, móvil u ordenador):</p><textarea readonly style="width:100%;height:70px;font-size:12px" onclick="this.select()">${esc(c)}</textarea><div class="nota">Trátalo como una contraseña: con él se ven tus apuestas.</div>`}
 window.trasSync=()=>{try{pinta()}catch(e){}};
+// las fun del día van aparte: no cuentan en el beneficio, ni en el valor, ni en tu regla de parar
+function funL(F,u){if(!F.length)return '';const R=F.filter(e=>e.res&&e.res!=='P'),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0)*u;return `<p style="margin:10px 0 0">🎉 <a href="fun.html">Fun del día</a>, aparte: ${R.length?`<b>${R.filter(e=>e.res==='W').length} de ${R.length}</b> ganadas, <b class="${B>=0?'pos':'neg'}">${(B>=0?'+':'−')+Math.abs(B).toFixed(2).replace('.',',')} €</b>`:`${F.length} pendiente${F.length>1?'s':''}`}.</p>`}
 function semana(ev,u){const S=ev.filter(e=>{const t=new Date(e.b.ini||e.b.creado).getTime();return t>=Date.now()-7*864e5&&t<=Date.now()+864e5}),R=S.filter(e=>e.res&&e.res!=='P');if(!S.length)return '';
  const B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0);
  let pico=0,ac=0,caida=0;for(const e of ev.filter(e=>e.res).sort((a,b)=>(a.b.ini||'').localeCompare(b.b.ini||''))){ac+=ben(e.b,e.res,e.legs);pico=Math.max(pico,ac);caida=pico-ac}
@@ -310,4 +312,4 @@ function leeHash(){const m=location.hash.match(/add=([A-Za-z0-9_-]+)/);MODO_COMB
  if(m){try{P=deco(m[1]);P.gan=P.gan||{};P.s1=P.s1||{};P.s25=P.s25||{}}catch(e){P=null}}pintaForm()}
 window.addEventListener('hashchange',leeHash);leeHash();pintaBoleto();pinta();
 fetch('datos/cierres.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{CIERRES=j;pinta()}).catch(()=>{});
-</script><script src="nav.js?v=4"></script></body></html>
+</script><script src="nav.js?v=5"></script></body></html>

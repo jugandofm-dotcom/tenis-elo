@@ -117,6 +117,14 @@ def mensaje(ahora, apuestas=None, noche=False):
     top = [x for n, x in top if n >= 2 and not any(x["mid"] == a["d"].get("mid") for a in av)][:3]
     if top:
         out.append("👀 Para mirar primero\n" + "\n".join(f"• {hora(x['ini'])}: {x['a']} vs {x['b']}\n   {motivo(x)}" for x in top))
+    try:
+        import fun
+        x = fun.del_dia((L.date() + timedelta(days=int(noche))).isoformat())
+        dicha = not noche and lee("datos/manana.json", {}).get("noche") == (L.date() - timedelta(days=1)).isoformat()
+        if x and not dicha and t(x["ini"]) > ahora:
+            out.append(f"🎉 Fun del día, a {nf(x['cuota'])} en {x['casa']}\n" + "\n".join(f"• {hora(y['ini'])}: gana {y['a'][1]} ({nf(y['cuota'])})" for y in x["legs"]) + f"\nEs por diversión: 1 €. {WEB}fun.html")
+    except Exception as ex:
+        print("Mensaje: sin fun del día:", type(ex).__name__)
     if apuestas:
         B, u = apuestas
         pend = sorted((b for b in B if t(b.get("ini") or "") and ahora - timedelta(hours=3) < t(b["ini"]) and resuelta(b, P) is None), key=lambda b: b["ini"])

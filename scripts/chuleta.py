@@ -3053,6 +3053,10 @@ def generar(filas):
     except Exception as ex:
         print("Aviso registro de señales:", ex)
     try:
+        __import__("fun").actualizar([x[0] for v in bloques.values() for x in v], MIS_CASAS, ficha, movido)
+    except Exception as ex:
+        print("Aviso fun del día:", type(ex).__name__, ex)
+    try:
         escribir_torneos([x[0] for v in bloques.values() for x in v])
     except Exception as ex:
         print("Aviso torneos:", ex)
