@@ -59,9 +59,10 @@ def prob(fam, q, x):
 nf = lambda x, d=1: f"{x:.{d}f}".replace(".", ",")
 
 
-def candidatos(filas, casas, ficha, movido, ahora):
+def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=None):
     """De cada partido, las opciones de cada mercado con sus cuotas, su probabilidad y los datos que las respaldan."""
-    out = []
+    out, motivo = [], {} if motivo is None else motivo
+    cmin, cmax = cmin or CMIN, cmax or CMAX
     hace = lambda x: (ahora.date() - datetime.fromisoformat(x).date()).days
     for f in filas:
         mk, r = f.get("mk") or {}, f["r"]
@@ -85,7 +86,7 @@ def candidatos(filas, casas, ficha, movido, ahora):
         base = {"mid": r.get("matchId"), "ini": ini.isoformat(), "hora": f["hora"], "t": f["torneo"], "c": f["circ"], "s": sup, "a": list(J[0]), "b": list(J[1])}
 
         def mete(fam, k, q, x, cu, lab, por, **mas):
-            cu = {casas[c]: o for c, o in cu.items() if c in casas and o and CMIN <= o <= CMAX}
+            cu = {casas[c]: o for c, o in cu.items() if c in casas and o and cmin <= o <= cmax}
             if cu and .2 < q < .95:
                 out.append({**base, "fam": fam, "k": k, "q": round(prob(MODF.get(k) or (fam if fam != "hcp" else "hcp-" if mas["neg"] else "hcp+"), q, x), 4), "cu": cu, "lab": lab, "por": por, **mas})
 
@@ -236,6 +237,55 @@ def actualizar(filas, casas, ficha, movido, ahora=None):
 
 def del_dia(dia):
     return next((d for d in leer() if d["d"] == dia and d.get("fija")), None)
+
+
+PICKS, HIST = RAIZ / "docs" / "datos" / "picks.json", RAIZ / "docs" / "datos" / "picks_hist.json"
+
+
+def _lee(p, v):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return v
+
+
+def picks(filas, casas, ficha, movido, ahora=None):
+    """«Recomiéndame un pick»: en cada partido, hasta tres opciones de tipos distintos, de la que mejor sale a la que menos.
+    Probado con jul-nov de 2026 (8.919 partidos, uno por partido, cuota 1,52): acierta el 63% y pierde un 4,6%, casi como ir siempre al favorito.
+    El primero de cada partido se guarda en picks_hist.json para medir cómo van de verdad."""
+    ahora = ahora or datetime.now(timezone.utc)
+    mot, G = {}, {}
+    for x in candidatos(filas, casas, ficha, movido, ahora, 1.30, 2.15, mot):
+        casa = max(x["cu"], key=lambda c: x["cu"][c])
+        if x["cu"].get("Winamax", 0) >= .98 * x["cu"][casa]:
+            casa = "Winamax"
+        y = {**{k: v for k, v in x.items() if k not in ("cu", "neg")}, "casa": casa, "cuota": x["cu"][casa]}
+        y["e"] = round(y["q"] * y["cuota"] - 1, 3)
+        g = G.setdefault(x["mid"], {})
+        if x["fam"] not in g or y["e"] > g[x["fam"]]["e"]:
+            g[x["fam"]] = y
+    N = {m: sorted(g.values(), key=lambda y: -y["e"])[:3] for m, g in G.items()}
+    N.update({m: v for m, v in mot.items() if m not in N})
+    V, H = _lee(PICKS, {}), _lee(HIST, [])
+    ya = {x["mid"] for x in H}
+    ini = lambda L: datetime.fromisoformat(L[0]["ini"])
+    # los que empiezan en menos de 45 minutos conservan su última recomendación, para poder consultarla hasta el final
+    N.update({m: L for m, L in V.items() if m not in N and isinstance(L, list) and L and ini(L) > ahora})
+    for m, L in V.items():   # los que ya han empezado pasan al marcador
+        if isinstance(L, list) and L and m not in N and m not in ya and ini(L) <= ahora:
+            H.append({k: L[0][k] for k in ("mid", "ini", "fam", "k", "jid", "lin", "lab", "cuota", "q", "e") if k in L[0]})
+    falta = {x["mid"] for x in H if "r" not in x}
+    if falta:
+        R = {}
+        for p in sorted((RAIZ / "datos" / "partidos").glob("*.csv"))[-3:]:
+            with open(p, newline="", encoding="utf-8") as fh:
+                R.update({r["match_id"]: r for r in csv.DictReader(fh) if r["match_id"] in falta})
+        for x in H:
+            if "r" not in x and x["mid"] in R:
+                x["r"] = acierta(x, R[x["mid"]])
+    PICKS.write_text(json.dumps(N, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    HIST.write_text(json.dumps(H[-6000:], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Picks: {sum(isinstance(v, list) for v in N.values())} partidos con recomendación, {len(mot)} descartados, {sum(x.get('r') in (0, 1) for x in H)} terminados")
 
 
 def cuenta_telegram():
