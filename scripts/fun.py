@@ -77,13 +77,13 @@ def candidatos(filas, casas, ficha, movido, ahora):
             continue   # con dudas físicas en cualquiera de los dos, fuera el partido entero
         S = [ficha12(x) for x in F]
         largo = r.get("tour") == "atp" and any(k in f["torneo"].lower() for k in ("australian open", "french open", "wimbledon", "us open")) and "qualif" not in (r.get("tournamentStage") or "").lower()
-        sup, op = f.get("sup_txt") or f["sup"], []
+        sup = f.get("sup_txt") or f["sup"]
         base = {"mid": r.get("matchId"), "ini": ini.isoformat(), "hora": f["hora"], "t": f["torneo"], "c": f["circ"], "s": sup, "a": list(J[0]), "b": list(J[1])}
 
         def mete(fam, k, q, x, cu, lab, por, **mas):
             cu = {casas[c]: o for c, o in cu.items() if c in casas and o and CMIN <= o <= CMAX}
             if cu and .2 < q < .95:
-                op.append({**base, "fam": fam, "k": k, "q": round(prob(MODF.get(k) or (fam if fam != "hcp" else "hcp-" if mas["neg"] else "hcp+"), q, x), 4), "cu": cu, "lab": lab, "por": por, **mas})
+                out.append({**base, "fam": fam, "k": k, "q": round(prob(MODF.get(k) or (fam if fam != "hcp" else "hcp-" if mas["neg"] else "hcp+"), q, x), 4), "cu": cu, "lab": lab, "por": por, **mas})
 
         todas = lambda d, l: {c: v[l] for c, v in (d or {}).items() if v and v[0] and v[1]}
         justo = lambda d: (lambda v: sum(v) / len(v) if len(v) >= 2 else None)([(1 / v[0]) / (1 / v[0] + 1 / v[1]) for v in (d or {}).values() if v and v[0] and v[1]])
