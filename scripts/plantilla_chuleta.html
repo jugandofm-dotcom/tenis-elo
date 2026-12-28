@@ -370,7 +370,7 @@ __CUERPO__
 <div class="vacio-filtro" id="nada">Ningún partido cumple el filtro. Quita la búsqueda o elige «Todos».</div>
 <div class="tools"><h2>Más</h2>__HERR__</div>
 </div>
-<script src="comun.js?v=3"></script><script src="sync.js?v=4"></script><script src="notas.js?v=3"></script><script src="repaso.js?v=5"></script><script src="perfil.js?v=2"></script>
+<script src="comun.js?v=3"></script><script src="sync.js?v=4"></script><script src="notas.js?v=3"></script><script src="repaso.js?v=5"></script><script src="perfil.js?v=2"></script><script src="pick.js?v=1"></script>
 <script>
 const VERP='__VER__';
 (function(){const VER=VERP;if(/ejemplo/.test(location.pathname))return;
@@ -397,7 +397,7 @@ function muestra(){if(abierto){abierto.style.display='';abierto.closest('section
 // cada partido se descarga al tocarlo (los que tienen aviso, por adelantado)
 const DIR=/ejemplo/.test(location.pathname)?'ej/':'m/';
 function carga(d){if(d._p)return d._p;
- return d._p=fetch(DIR+d.id+'.html?v='+VERP).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(h=>{d.querySelectorAll('.car').forEach(x=>x.remove());d.querySelector('summary').insertAdjacentHTML('afterend',h);d._ok=1;pintaSeg();if(window.Notas)Notas.pinta();if(window.Perfil)Perfil.pinta(d);if(d.open)document.dispatchEvent(new Event('notas'))})
+ return d._p=fetch(DIR+d.id+'.html?v='+VERP).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(h=>{d.querySelectorAll('.car').forEach(x=>x.remove());d.querySelector('summary').insertAdjacentHTML('afterend',h);d._ok=1;pintaSeg();if(window.Notas)Notas.pinta();if(window.Perfil)Perfil.pinta(d);if(window.Pick)Pick.pon(d);if(d.open)document.dispatchEvent(new Event('notas'))})
  .catch(x=>{d._p=null;const c=d.querySelector('.car .vacio');if(c)c.innerHTML=x===404?'Este partido ya no está en la lista de hoy. <button type="button" class="bt" onclick="location.reload()">Actualizar la lista</button>':'No se ha podido cargar. Mira si tienes conexión. <button type="button" class="bt" onclick="reintenta()">Reintentar</button>'})}
 function espera(d){if(d._ok||d.querySelector('.car'))return;const n=[...d.querySelectorAll('summary .pl .nm')].map(x=>x.firstChild.textContent).join(' vs ');
  d.insertAdjacentHTML('beforeend','<div class="det car"><div class="mb"><button type="button" class="atras" aria-label="Volver a la lista">‹</button><a></a></div><p class="vacio" role="status">Cargando el partido…</p></div>');d.querySelector('.car .mb a').textContent=n}
