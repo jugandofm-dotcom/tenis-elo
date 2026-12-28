@@ -23,6 +23,10 @@ CMIN, CMAX, TMIN, TMAX, PATAS = 1.15, 2.05, 3.0, 4.6, 5
 # probabilidad real de cada mercado según la de las casas sin margen y las estadísticas de los jugadores: (a, b, c), ajustado con 2026
 MOD = {"ganador": (-.0107, 1.2035, 0), "hcp+": (.0218, 1.1776, .0045), "hcp-": (-.02, 1.15, .0055), "s25": (-.0797, 1.216, .2372), "set1": (.002, 1.1561, 0),
        "to": (-.0575, 1.0856, .0167), "tu": (.0481, 1.0458, .0161)}
+# lo mismo, ajustado a las cuotas de los picks (1,60-2,50)
+PMIN, PMAX = 1.60, 2.50
+MODP = {"ganador": (-.0013, 1.1689, 0), "hcp+": (.0147, 1.2675, .0058), "hcp-": (-.0135, 1.2544, .0064), "s25": (-.121, 1.2997, .2856), "set1": (.0022, 1.1139, 0),
+        "to": (-.0506, 1.0296, .0165), "tu": (.0495, 1.048, .0162)}
 MODF = {"to": "to", "tu": "tu"}
 OPT = .92   # al elegir siempre lo que mejor pinta, la previsión sale algo optimista: en la prueba decía 31% y fue 28%
 
@@ -52,15 +56,15 @@ def ficha12(F):
     return None if n < 6 else {"n": n, "tot": sum(x[0] for x in v) / n, "dif": sum(x[1] for x in v) / n, "sets": sum(x[2] for x in v) / n, "s1": sum(x[3] for x in v), "dos": sum(x[2] == 2 for x in v)}
 
 
-def prob(fam, q, x):
-    a, b, c = MOD[fam]
+def prob(fam, q, x, mod=None):
+    a, b, c = (mod or MOD)[fam]
     return 1 / (1 + math.exp(-(a + b * math.log(q / (1 - q)) + c * x)))
 
 
 nf = lambda x, d=1: f"{x:.{d}f}".replace(".", ",")
 
 
-def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=None):
+def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=None, mod=None):
     """De cada partido, las opciones de cada mercado con sus cuotas, su probabilidad y los datos que las respaldan."""
     out, motivo = [], {} if motivo is None else motivo
     cmin, cmax = cmin or CMIN, cmax or CMAX
@@ -89,7 +93,7 @@ def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=
         def mete(fam, k, q, x, cu, lab, por, **mas):
             cu = {casas[c]: o for c, o in cu.items() if c in casas and o and cmin <= o <= cmax}
             if cu and .2 < q < .95:
-                out.append({**base, "fam": fam, "k": k, "q": round(prob(MODF.get(k) or (fam if fam != "hcp" else "hcp-" if mas["neg"] else "hcp+"), q, x), 4), "cu": cu, "lab": lab, "por": por, **mas})
+                out.append({**base, "fam": fam, "k": k, "q": round(prob(MODF.get(k) or (fam if fam != "hcp" else "hcp-" if mas["neg"] else "hcp+"), q, x, mod), 4), "cu": cu, "lab": lab, "por": por, **mas})
 
         todas = lambda d, l: {c: v[l] for c, v in (d or {}).items() if v and v[0] and v[1]}
         justo = lambda d: (lambda v: sum(v) / len(v) if len(v) >= 2 else None)([(1 / v[0]) / (1 / v[0] + 1 / v[1]) for v in (d or {}).values() if v and v[0] and v[1]])
@@ -252,11 +256,11 @@ def _lee(p, v):
 
 def picks(filas, casas, ficha, movido, ahora=None):
     """«Recomiéndame un pick»: en cada partido, hasta tres opciones de tipos distintos, de la que mejor sale a la que menos.
-    Probado con jul-nov de 2026 (8.919 partidos, uno por partido, cuota 1,52): acierta el 63% y pierde un 4,6%, casi como ir siempre al favorito.
+    A cuotas de 1,60 a 2,50. Ajustado con ene-jun de 2026 y probado con jul-nov (8.563 partidos, uno por partido, cuota media 1,71): acierta el 56% y pierde un 4,2%.
     El primero de cada partido se guarda en picks_hist.json para medir cómo van de verdad."""
     ahora = ahora or datetime.now(timezone.utc)
     mot, G = {}, {}
-    for x in candidatos(filas, casas, ficha, movido, ahora, 1.30, 2.15, mot):
+    for x in candidatos(filas, casas, ficha, movido, ahora, PMIN, PMAX, mot, MODP):
         casa = max(x["cu"], key=lambda c: x["cu"][c])
         if x["cu"].get("Winamax", 0) >= .98 * x["cu"][casa]:
             casa = "Winamax"
