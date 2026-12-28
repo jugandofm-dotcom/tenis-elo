@@ -2,7 +2,7 @@
 
 Fuente: ticktocktennis.com (listas de inscritos de ATP, Challenger, WTA, WTA 125 e ITF; se actualiza a diario). Se lee como mucho dos veces al día.
 Salida: datos/inscritos.json {"hecho", "torneos": [[lunes, nombre, categoría, pista, sexo]], "j": {id: [[índice, estado, puesto, ranking protegido]]}, "bajas": [[día, id, torneo, lunes]]}
-        datos/categorias.json (se va completando)."""
+        datos/categorias.json (se completa cada semana con los torneos que van apareciendo)."""
 import json
 import re
 import sys
@@ -16,9 +16,7 @@ from ranking import llano, lunes
 RAIZ = Path(__file__).resolve().parent.parent
 SAL, CAT = RAIZ / "datos" / "inscritos.json", RAIZ / "datos" / "categorias.json"
 URL = "https://www.ticktocktennis.com/"
-MES = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}
 PISTA = {"hardcourt": "dura", "claycourt": "tierra", "grasscourt": "hierba", "hard": "dura", "clay": "tierra", "grass": "hierba", "indoor": "cubierta", "indoor hardcourt": "cubierta", "indoor hard": "cubierta"}
-CL = r"(name|main|wc|qual|qnext|cancelled|pdfLinks|mainPdf|qualPdf|draws|label|url|note|text|link|status)"
 
 
 def baja(p):
@@ -27,22 +25,10 @@ def baja(p):
         return x.read().decode("utf-8")
 
 
-def semanas(t, hoy):
-    """[(lunes, {grupo: [torneos]})]"""
-    out = []
-    for m in re.finditer(r"//\s*WEEK\s+\d+\s*-\s*(\w{3})\w*\s+(\d+)\s*\n\s*(?:atp|wta)Data\.week\d\s*=\s*", t):
-        o = t[m.end():]
-        o = o[:re.search(r"\};\s*\n", o).start() + 1]
-        o = re.sub(r"([{,]\s*)" + CL + r"\s*:", r'\1"\2":', o)
-        o = re.sub(r",(\s*[\]}])", r"\1", o)
-        try:
-            d = json.loads(o)
-        except ValueError as ex:
-            print("Aviso inscritos: semana ilegible", m.group(1), m.group(2), str(ex)[:80])
-            continue
-        f = min((date(y, MES[m.group(1)], int(m.group(2))) for y in (hoy.year - 1, hoy.year, hoy.year + 1)), key=lambda x: abs((x - hoy).days))
-        out.append((lunes(f), d))
-    return out
+def semanas(t):
+    """[(lunes, {grupo: [torneos]})] del archivo data-atp.js / data-wta.js (formato de diciembre de 2026)."""
+    d, _ = json.JSONDecoder().raw_decode(t[re.search(r"TTT_LISTS\.\w+\s*=\s*(?=\{\")", t).end():])
+    return [(lunes(date.fromisoformat(w["date"])), w["tiers"]) for w in d["weeks"]]
 
 
 def cat_de(grupo, nombre):
@@ -70,13 +56,13 @@ def main():
     T, J, sin = [], {}, 0
     for sx, p, s in (("hombres", "atp", "h"), ("mujeres", "wta", "m")):
         casa = Casa(sx)
-        for lun, g in semanas(baja(p), hoy):
+        for lun, g in semanas(baja(f"data-{p}.js")):
             for grupo, L in g.items():
                 for x in L:
                     nom, _, su = x["name"].rpartition(" - ")
                     nom = nom or x["name"]
                     c = "UC" if "United Cup" in nom else cat_de(grupo, nom)
-                    nom = re.sub(r"\s*\((CH|WTA|ATP)[^)]*\)", "", nom).strip()
+                    nom = re.sub(r"\s*\((?:CH|WTA|ATP)[^)]*\)", "", nom).strip()
                     if x.get("cancelled"):
                         continue
                     if c.startswith("CH") or c in ("250", "500", "1000", "125"):
@@ -128,19 +114,6 @@ def main():
             print("Ranking oficial:", len(of), "jugadores")
     except Exception as ex:
         print("Aviso inscritos: ranking oficial no leído:", type(ex).__name__, ex)
-    try:   # calendario de la temporada: semana, ciudad y categoría
-        q = baja("draws")
-        a = int(re.search(r"(20\d\d) Season", q).group(1))
-        p1 = date(a, 1, 1)
-        p1 += timedelta((7 - p1.weekday()) % 7)
-        for n in ("atpEvents", "atpChallengers", "wtaEvents"):
-            i = q.index("const " + n)
-            for w, _, c, ci, _ in re.findall(r'\["(\d+)","((?:[^"\\]|\\.)*)","([^"]*)","([^"]*)","([^"]*)"', q[i:q.index("const ", i + 10)]):
-                if c.startswith("CH-") or c in ("250", "500", "1000", "125"):
-                    for x in ci.split(",")[0].split("/"):
-                        cats[f"{'m' if n == 'wtaEvents' else 'h'}|{p1 + timedelta(7 * (int(w) - 1))}|{llano(x)}"] = c
-    except Exception as ex:
-        print("Aviso inscritos: calendario no leído:", type(ex).__name__, ex)
     lim = (hoy - timedelta(420)).isoformat()
     CAT.write_text(json.dumps({k: v for k, v in sorted(cats.items()) if k.split("|")[1] >= lim}, ensure_ascii=False, indent=0), encoding="utf-8")
     print(f"Inscritos: {len(T)} torneos, {len(J)} jugadores nuestros, {sin} nombres sin ficha, {len(BA)} bajas")
