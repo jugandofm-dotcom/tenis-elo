@@ -14,7 +14,7 @@ label{display:block;font-size:13.5px;font-weight:600;color:var(--sub);margin-bot
 .ba{height:10px;border-radius:5px;background:var(--gris);overflow:hidden;margin:10px 0 4px}.ba i{display:block;height:100%;background:var(--court)}
 table{width:100%;border-collapse:collapse}td,th{padding:9px 0;border-top:1px solid var(--line2);text-align:right}td:first-child,th:first-child{text-align:left}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td.q{font:700 19px/1.2 var(--num)}
 .nota{font-size:13.5px;color:var(--sub);margin:8px 4px}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--court);outline-offset:2px}a{color:var(--court)}
-</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=3"></head><body><header><div><h1>Simular un partido</h1><p>Elige dos jugadores y mira cuál sería la cuota justa</p></div></header>
+</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head><body><header><div><h1>Simular un partido</h1><p>Elige dos jugadores y mira cuál sería la cuota justa</p></div></header>
 <main><div class="c"><div class="bu"><label>Primer jugador<input data-l="0" placeholder="Escribe el apellido" autocomplete="off"></label></div><div class="bu"><label>Segundo jugador<input data-l="1" placeholder="Escribe el apellido" autocomplete="off"></label></div>
 <label style="margin:0">Pista</label><div class="cs" id="su"></div><label style="margin:12px 0 0">Partido</label><div class="cs" id="se"></div></div><div id="r"></div></main>
 <script src="comun.js?v=3"></script><script>
@@ -36,4 +36,4 @@ function pinta(){const el=document.getElementById('r'),[A,B]=E.j;if(!A||!B){el.i
  <div class="c"><table><tr><th>${gl('justa','Cuotas justas')}</th><th>${esc(A[1])}</th><th>${esc(B[1])}</th></tr>${f('Gana el partido',p,1-p)}${f('Gana el primer set',s,1-s)}${f('Gana '+w,d,e)}</table></div>
  <p class="nota">Sale del ${gl('nivel')} de cada uno en esa pista. No tiene en cuenta la forma, las lesiones ni el cansancio: si el partido se juega de verdad, fíate más de las cuotas de su página.${A[15]||B[15]?' <b>Ojo: de uno de los dos hay pocos partidos.</b>':''}</p><p class="nota"><a href="jugadores.html#${esc(A[0])},${esc(B[0])}">Comparar sus fichas</a></p>`}
 fetch('jugadores/indice.json').then(r=>r.json()).then(d=>{L=d.jugadores}).catch(()=>{document.getElementById('r').innerHTML='<p class="nota">No se han podido cargar los jugadores. Comprueba la conexión y vuelve a entrar.</p>'});
-</script><script src="nav.js?v=6"></script></body></html>
+</script><script src="nav.js?v=7"></script></body></html>

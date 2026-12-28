@@ -13,7 +13,7 @@ main{padding:12px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:22px 2px 8px}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}td,th{padding:10px;text-align:left;border-top:1px solid var(--line2);vertical-align:top}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td small{display:block;color:var(--sub);font-size:13px}td.n,th.n{text-align:right;white-space:nowrap}
 .pos{color:var(--ok)}.neg{color:var(--ko)}.nota{font-size:13.5px;color:var(--sub);margin:8px 4px}
 ol,ul{margin:0;padding-left:20px}li{margin:7px 0}li:first-child{margin-top:0}li:last-child{margin-bottom:0}a{color:var(--court)}
-</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=3"></head><body><header><div><h1>¿Funciona el sistema?</h1><p>Todos los avisos, como si apostaras 1 unidad en cada uno</p></div></header>
+</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head><body><header><div><h1>¿Funciona el sistema?</h1><p>Todos los avisos, como si apostaras 1 unidad en cada uno</p></div></header>
 <main><div id="m"></div>
 <h2>Las reglas</h2><div class="c"><ul>
 <li><b>2 € por apuesta, siempre igual.</b> Ni más después de perder ni más después de ganar.</li>
@@ -51,4 +51,4 @@ const tabla=(t,G)=>{const F=G.map(([n,L])=>[n,res(L)]).filter(x=>x[1].n).sort((a
  h+='<h2>¿Llegas tú a tiempo?</h2>'+(nT?`<table><tr><th></th><th class="n">Entraste</th><th class="n">Ya bajó</th><th class="n">Tardaste</th></tr>${F.map(([c,w])=>`<tr><td><b>${esc(c)}</b></td><td class="n">${w.s}</td><td class="n">${w.n}</td><td class="n">${w.t.length?md(w.t):'–'}</td></tr>`).join('')}</table><p class="nota">Has llegado a ${B.length} de ${nT}.${nT<30?' Con menos de 30 aún no dice mucho.':B.length/nT<.5?' Se te escapan más de la mitad: habría que avisarte antes o cambiar de casa.':''}</p>`:'<div class="c">En cada aviso, pulsa «He apostado» o «Ya había bajado». Aquí verás en qué casas te da tiempo a coger la cuota y en cuáles no.</div>');
  if(T.length)h+='<p class="nota"><a href="avisos.html#historial">Ver todos los avisos, uno por uno</a></p>';
  m.innerHTML=h})();
-</script><script src="nav.js?v=6"></script></body></html>
+</script><script src="nav.js?v=7"></script></body></html>

@@ -344,18 +344,28 @@ details.sx>summary::after{content:"";width:9px;height:9px;flex:none;border:solid
 @media(prefers-reduced-motion:reduce){.mini,details.sx>summary::after{transition:none}}
 @media(max-width:350px){.acs{grid-template-columns:1fr 1fr}.hav>b{font-size:38px}}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom));z-index:80}
-</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=3"></head><body>__SPRITE__
+</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head><body>__SPRITE__
 <header class="app"><div class="in"><div><h1>Partidos__TITULO__</h1><span class="up">Actualizado el __ACT__</span></div>
 </div></header>
 <div class="wrap">
+<div class="hoy" id="tudia"></div>
+<script>// tu día: avisos abiertos, la fun y lo que tienes pendiente
+(()=>{if(/ejemplo/.test(location.pathname)){document.getElementById('tudia').remove();return}
+ const D={av:null,fun:null},hm=x=>new Date(x).toLocaleString('es-ES',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}),n2=x=>x.toFixed(2).replace('.',',');
+ const ic={a:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>',f:'<path d="M4 9V6h16v3a3 3 0 0 0 0 6v3H4v-3a3 3 0 0 0 0-6zM14 6v12"/>',p:'<path d="M5 4h14v16l-3.5-2-3.5 2-3.5-2L5 20zM9 9h6M9 13h6"/>'};
+ const c=(h,i,b,s,on)=>`<a href="${h}"${on?' class="si"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic[i]}</svg><b>${b}</b><span>${s}</span></a>`;
+ window.tuDia=()=>{let P=[];try{P=JSON.parse(localStorage.getItem('misApuestas')||'[]').filter(b=>!b.manual&&!b.borrado&&Date.parse(b.ini||0)+3*36e5>Date.now()).sort((a,b)=>a.ini<b.ini?-1:1)}catch(e){}
+  const f=D.fun;document.getElementById('tudia').innerHTML=c('avisos.html','a',D.av===null?'–':D.av,D.av===1?'aviso abierto':'avisos abiertos',D.av>0)+c('fun.html','f',f?n2(f.cuota):'–',f?'Fun '+f.dia:'Sin fun por ahora')+c('apuestas.html','p',P.length,P.length?`pendiente${P.length>1?'s':''}, ${hm(P[0].ini)}`:'apuestas pendientes')};
+ tuDia();const J=u=>fetch(u+'?'+Date.now()).then(r=>r.json());
+ J('alertas.json').then(d=>{D.av=[...(d.dinero||[]),...(d.noche||[])].filter(a=>Date.parse(a.inicio)>Date.now()&&a.id.startsWith('c-')).length;tuDia()}).catch(()=>{});
+ J('datos/fun.json').then(L=>{const h=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date()),d=L.filter(x=>x.fija&&x.d>=h&&Date.parse(x.ini)>Date.now())[0];if(d)D.fun={cuota:d.cuota,dia:d.d===h?'de hoy':'de mañana'};tuDia()}).catch(()=>{});
+ ['apuestas','trasSync'].forEach(e=>document.addEventListener(e,()=>tuDia()))})();</script>
 <div class="bar"><div class="seg" id="seg">__DIAS__</div><div class="row"><input id="q" type="search" placeholder="Buscar jugador o torneo" autocomplete="off" aria-label="Buscar jugador o torneo"></div>
 <div class="chips"><button class="nw" data-n="n" hidden>Decide ahora</button><button class="nw" data-n="w" hidden>Puede esperar</button>__CHIPS__<span class="sep"></span><button class="f" data-f="p">Con precio</button><button class="l" data-f="l">En juego</button><button class="s" data-f="s">Siguiendo <span id="nseg"></span></button></div></div>
 <div class="dst" id="dst" hidden><h2>Con precio ahora</h2><div class="f" id="dstf"></div></div>
 <div class="pmi" id="pmi" hidden><h2>Para mirar primero</h2><div id="pmil"></div></div>
 <a class="ppr" id="ppr" href="pronosticos.html" hidden><b>Haz tu pronóstico</b><span>Sin ver las cuotas, para saber si tu ojo acierta más que las casas</span></a>
 <div class="cnt" id="cnt"></div>
-<a id="fund" href="fun.html" hidden style="display:none"></a>
-<script>fetch('datos/fun.json?'+Date.now()).then(r=>r.json()).then(L=>{const h=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date()),d=L.filter(x=>x.fija&&x.d>=h&&Date.parse(x.ini)>Date.now())[0];if(!d)return;const a=document.getElementById('fund');a.hidden=false;a.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:15px;line-height:1.3';a.innerHTML='<span><b>Fun '+(d.d===h?'de hoy':'de mañana')+'</b><br><span style="color:var(--sub)">'+d.legs.length+' partidos, 1 € por diversión</span></span><b style="font:700 26px/1 var(--num)">'+d.cuota.toFixed(2).replace('.',',')+'</b>'}).catch(()=>{})</script>
 __CUERPO__
 <div class="vacio-filtro" id="nada">Ningún partido cumple el filtro. Quita la búsqueda o elige «Todos».</div>
 <div class="tools"><h2>Más</h2>__HERR__</div>
@@ -463,4 +473,4 @@ document.addEventListener('apuestas',pend);document.addEventListener('trasSync',
 if(!document.querySelector('details.pm')){document.querySelector('.bar').style.display='none';document.querySelector('.tools').style.display='none'}
 filtra();
 (window.requestIdleCallback||(f=>setTimeout(f,800)))(()=>[...P].filter(d=>d.dataset.s&&Date.parse(d.dataset.ini)>Date.now()).slice(0,8).forEach(carga));
-</script><script src="nav.js?v=6"></script></body></html>
+</script><script src="nav.js?v=7"></script></body></html>

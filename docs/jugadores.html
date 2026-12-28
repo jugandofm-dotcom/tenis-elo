@@ -106,7 +106,7 @@ button.st{background:none;border:0;font-size:24px;color:var(--gris);cursor:point
 td a.res{color:var(--ink);text-decoration:none;font-weight:600}
 input,button,select{font-family:inherit}
 </style>
-<script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=3"></head>
+<script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head>
 <body>
 <header class="top">
  <h1>Jugadores</h1>
@@ -114,7 +114,8 @@ input,button,select{font-family:inherit}
 </header>
 <div class="buscar">
  <div class="campo"><input id="qa" placeholder="Jugador (apellido)" autocomplete="off"><div class="lista" id="la"></div></div>
- <div class="campo"><input id="qb" placeholder="Comparar con… (opcional)" autocomplete="off"><div class="lista" id="lb"></div></div>
+ <button type="button" id="cmp" style="border:0;background:none;color:var(--court);font:600 15px var(--tx);padding:6px 2px;cursor:pointer;justify-self:start">Comparar dos jugadores</button>
+ <div class="campo" id="cb" hidden><input id="qb" placeholder="Comparar con (apellido)" autocomplete="off"><div class="lista" id="lb"></div></div>
 </div>
 <main id="main"><p class="vacio">Cargando…</p></main>
 
@@ -151,7 +152,7 @@ async function init(){
   const pos={hombres:0,mujeres:0};IDX.lista.forEach(j=>{j.pos=++pos[j[3]]});
   $('sub').textContent=`Datos hasta el ${fmtF(d.actualizado)}`;
  }catch(e){$('sub').textContent='No se pudo cargar el índice.';return}
- buscador('qa','la','a');buscador('qb','lb','b');
+ $('cmp').onclick=()=>{$('cb').hidden=false;$('cmp').hidden=true;$(EST.a?'qb':'qa').focus()};buscador('qa','la','a');buscador('qb','lb','b');
  window.addEventListener('hashchange',desdeHash);desdeHash();
 }
 function buscador(inp,lst,lado){
@@ -172,7 +173,7 @@ async function desdeHash(){
  EST.ctx=null;
  if(cs){EST.ctx={sup:cs,torneo:ct||'',vel:cv===''||cv==null?null:+cv,circ:cc||''};if(['dura','cubierta','tierra','hierba'].includes(cs))EST.sup=cs}
  if(EST.a&&IDX.por[EST.a])$('qa').value=IDX.por[EST.a][1];if(EST.b&&IDX.por[EST.b])$('qb').value=IDX.por[EST.b][1];
- if(!EST.a){$('qa').value='';$('qb').value='';return ranking()}
+ $('cb').hidden=!EST.b;$('cmp').hidden=!!EST.b;if(!EST.a){$('qa').value='';$('qb').value='';return ranking()}
  $('main').innerHTML='<p class="vacio">Cargando ficha…</p>';
  try{await Promise.all([EST.a,EST.b].filter(Boolean).map(cargar))}catch(e){$('main').innerHTML='<p class="vacio">No se encontró la ficha.</p>';return}
  pintar();
@@ -189,8 +190,8 @@ function enVivo(ch){if(!RKD){fetch('datos/ranking.json',{cache:'no-cache'}).then
  return ch+`<div class="enl" style="margin:0 0 12px"><a href="${u}" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:13px 12px;background:var(--card)">Ver ${r?'la race':'el ranking'} ${w?'WTA':'ATP'} al momento en live-tennis.eu</a></div><div class="card rk"><h2>${r?`Race ${w?'WTA':'ATP'} ${new Date(Date.now()+4*864e5).getFullYear()}`:`Ranking ${w?'WTA':'ATP'} en vivo`}</h2><div class="rkh"><span></span><span></span><span>Puntos</span><span>${r?'Ranking':'Cambio'}</span></div>${L.slice(0,RK.n).map(([j,v])=>{const d=v[0]-v[2];return `<a href="#${j[0]}"${r&&(r?v[4]:0)===8?' class="cor"':''}><i>${r?v[4]:v[2]}</i><span class="nj">${ava(j[1],flagJ(j[2]),j[0],'',v[0])}<span><b>${esc(j[1])}</b><small>${r?'':'n.º '+v[0]+' oficial'}</small></span></span><b class="v">${v[6]?'':'≈'}${mil(r?v[5]:v[3])}</b><em class="${r||!d?'':d>0?'pos':'neg'}">${r?v[0]:d?(d>0?'▲':'▼')+Math.abs(d):'='}</em></a>`}).join('')||'<p class="vacio">La temporada aún no ha empezado.</p>'}${L.length>RK.n?'<button class="masr" style="width:100%">Ver más</button>':''}</div>
  <p class="nota" style="padding:0 4px">${r?`Puntos sumados este año. ${w?'No cuentan los WTA 125 ni los ITF. ':''}Los ocho primeros van a las Finals (con una plaza reservada para un campeón de Grand Slam).`:`Cómo quedaría el ranking del lunes con lo jugado hasta ahora${T?'':'. Esta semana aún no ha cambiado nada'}. Se renueva varias veces al día, no punto a punto.`} Es un cálculo nuestro con las normas de cada circuito: ≈ quiere decir que a ese jugador nos falta algún torneo. No sabemos quién lleva sanciones, que restan puntos.</p>`}
 function ranking(){const lim=new Date(Date.now()-120*864e5).toISOString().slice(0,10),L=IDX.lista.filter(j=>j[3]===RK.x&&!j[15]&&j[6]>=lim).sort((a,b)=>b[RK.s]-a[RK.s]);
- const ch=(o,k)=>`<div class="filtros">${o.map(([t,v])=>`<button data-rk="${k}" data-v="${v}" class="${String(RK[k])===String(v)?'on':''}">${t}</button>`).join('')}</div>`;
- const C0=ch([['Hombres','hombres'],['Mujeres','mujeres']],'x')+ch([['Según las casas','c'],['Ranking en vivo','v'],['Race','r']],'v');if(RK.v!=='c'){$('main').innerHTML=enVivo(C0);return}
+ const ch=(o,k)=>`<div class="${k==='s'?'filtros':'sg3'}">${o.map(([t,v])=>`<button data-rk="${k}" data-v="${v}" class="${String(RK[k])===String(v)?'on':''}">${t}</button>`).join('')}</div>`;
+ const C0=ch([['Hombres','hombres'],['Mujeres','mujeres']],'x')+ch([['Mejores','c'],['Ranking en vivo','v'],['Race','r']],'v');if(RK.v!=='c'){$('main').innerHTML=enVivo(C0);return}
  $('main').innerHTML=C0+ch([['General',4],['Dura',10],['Tierra',11],['Hierba',12]],'s')
  +`<div class="card rk"><h2>Los mejores según las casas</h2><div class="rkh"><span></span><span></span><span>${Comun.gl('nivel')}</span><span>90 días</span></div>${L.slice(0,RK.n).map((j,i)=>`<a href="#${j[0]}"><i>${i+1}</i><span class="nj">${ava(j[1],flagJ(j[2]),j[0],'',j[5])}<span><b>${esc(j[1])}</b><small>${j[5]?'n.º '+esc(j[5])+' oficial':''}</small></span></span><b class="v">${j[RK.s]}</b><em class="${j[14]>0?'pos':j[14]<0?'neg':''}">${j[14]>0?'+':''}${j[14]??'–'}</em></a>`).join('')}</div>${L.length>RK.n?'<button class="masr">Ver más</button>':''}
  <p class="nota" style="padding:0 4px">No es el ranking oficial: ordena a los jugadores por lo que las casas dicen de ellos partido a partido. Solo salen los que han jugado en los últimos 4 meses.</p>`}
@@ -479,5 +480,5 @@ function textoIA(A,B){
 }
 init();
 </script>
-<script src="perfil.js?v=2"></script><script src="saber.js?v=2"></script><script src="nav.js?v=6"></script></body>
+<script src="perfil.js?v=2"></script><script src="saber.js?v=2"></script><script src="nav.js?v=7"></script></body>
 </html>

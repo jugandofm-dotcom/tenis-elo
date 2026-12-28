@@ -71,7 +71,7 @@ select,input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(-
 .res .b b{color:var(--ko)}
 .esc{margin-top:10px;font-size:14.5px}.esc li{margin:5px 0}
 .val{margin-top:10px;border-radius:12px;padding:10px;font-size:14.5px}.val.ok{background:var(--ok2)}.val.mal{background:var(--ko2)}.val.amb{background:var(--mid2)}
-</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=3"></head><body>
+</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head><body>
 <header><div class="hc"><h1>Calculadora en directo</h1><p>Pon el marcador y mira la cuota justa en ese momento</p></div></header>
 <main>
 <div class="card">
@@ -161,4 +161,4 @@ function valor(P){const a=parseFloat(String(cv.value).replace(',','.')),b=parseF
  const k=location.hash.slice(1);const i0=Math.max(0,D.findIndex(x=>x.mid===k));sel.value=i0;
  const elegir=()=>{X=D[+sel.value];AB=anclar(X);E={sa:0,sb:0,ga:0,gb:0,sA:true,pA:0,pB:0};pinta()};
  sel.onchange=elegir;if(D.length)elegir();else out.innerHTML='No hay partidos hoy ni mañana.'})();
-</script><script src="nav.js?v=6"></script></body></html>
+</script><script src="nav.js?v=7"></script></body></html>
