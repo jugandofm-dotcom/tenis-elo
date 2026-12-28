@@ -129,7 +129,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button.st');if
  b.classList.toggle('on',!!S[b.dataset.id]);b.textContent=S[b.dataset.id]?'★':'☆';
  try{if(window.AndroidBridge&&AndroidBridge.setSeguidos)AndroidBridge.setSeguidos(JSON.stringify(Object.keys(S)))}catch(e){}});
 const $=id=>document.getElementById(id);
-const IDX={lista:[],por:{}}, FICHAS={}, EST={a:null,b:null,sup:'todas',ctx:null};
+let CMP=0;const IDX={lista:[],por:{}}, FICHAS={}, EST={a:null,b:null,sup:'todas',ctx:null};
 const SUPN={hard:'dura',clay:'tierra',grass:'hierba',carpet:'dura'};
 const TOURN={atp:'ATP','challenger-men':'Challenger',wta:'WTA','challenger-women':'WTA 125','itf-men':'ITF','itf-women':'ITF'};
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -152,7 +152,7 @@ async function init(){
   const pos={hombres:0,mujeres:0};IDX.lista.forEach(j=>{j.pos=++pos[j[3]]});
   $('sub').textContent=`Datos hasta el ${fmtF(d.actualizado)}`;
  }catch(e){$('sub').textContent='No se pudo cargar el índice.';return}
- $('cmp').onclick=()=>{$('cb').hidden=false;$('cmp').hidden=true;$(EST.a?'qb':'qa').focus()};buscador('qa','la','a');buscador('qb','lb','b');
+ $('cmp').onclick=()=>{CMP=1;$('cb').hidden=false;$('cmp').hidden=true;$(EST.a?'qb':'qa').focus()};buscador('qa','la','a');buscador('qb','lb','b');
  window.addEventListener('hashchange',desdeHash);desdeHash();
 }
 function buscador(inp,lst,lado){
@@ -173,7 +173,7 @@ async function desdeHash(){
  EST.ctx=null;
  if(cs){EST.ctx={sup:cs,torneo:ct||'',vel:cv===''||cv==null?null:+cv,circ:cc||''};if(['dura','cubierta','tierra','hierba'].includes(cs))EST.sup=cs}
  if(EST.a&&IDX.por[EST.a])$('qa').value=IDX.por[EST.a][1];if(EST.b&&IDX.por[EST.b])$('qb').value=IDX.por[EST.b][1];
- $('cb').hidden=!EST.b;$('cmp').hidden=!!EST.b;if(!EST.a){$('qa').value='';$('qb').value='';return ranking()}
+ if(EST.b)CMP=1;$('cb').hidden=!CMP;$('cmp').hidden=!!CMP;if(!EST.a){$('qa').value='';$('qb').value='';return ranking()}
  $('main').innerHTML='<p class="vacio">Cargando ficha…</p>';
  try{await Promise.all([EST.a,EST.b].filter(Boolean).map(cargar))}catch(e){$('main').innerHTML='<p class="vacio">No se encontró la ficha.</p>';return}
  pintar();
