@@ -21,7 +21,7 @@ function dib(el,d){const id=d.id.slice(1);
  const s=S[id];if(s.c)return el.innerHTML='<div class="t" role="status">Mirando los números…</div>';
  if(!D)return el.innerHTML='<div class="t"><b>No se ha podido cargar.</b> Comprueba la conexión. <div class="bs"><button type="button" class="so" data-k="re">Reintentar</button></div></div>';
  const L=D[id];if(!Array.isArray(L)||!L.length){const [a,b]=POR[L]||['Sin pick en este partido','Ningún mercado tiene los números a favor en tus casas, o aún no han puesto cuotas.'];return el.innerHTML=`<div class="t"><h4>Pick para este partido</h4><div class="c"><div><b>${a}</b></div></div><p style="margin:8px 0 0">${b}</p></div>`}
- const x=L[s.i%L.length],y=!EJ&&lee().find(b=>b.fun==='pick-'+id),av=(d.dataset.s||'').split('|'),mal=x.e<-.07,bien=x.e>=.02;
+ const x=L[s.i%L.length],y=!EJ&&lee().find(b=>b.fun==='pick-'+id),av=(d.dataset.s||'').split('|'),mal=x.e<-.07,bien=x.e>=.03;
  el.innerHTML=`<div class="t"><h4>${s.i%L.length?`Opción ${s.i%L.length+1} de ${L.length}`:'Pick para este partido'}</h4><div class="c"><div><b>${esc(x.lab)}</b><small>Debería salir ${Math.round(x.q*100)} de cada 100 veces</small></div><div><b>${n2(x.cuota)}</b><small>${esc(x.casa)}</small></div></div>
  <ul>${x.por.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
  <p class="v${bien?' s':''}">${bien?'<b>Paga algo más de lo que vale, según el modelo</b>Comprueba la cuota antes: puede ser una casa que se ha quedado atrás. Aún no está demostrado que gane.':mal?'<b>Es lo mejor del partido, pero pagan poco</b>Yo lo dejaría pasar.':'<b>Tiene respaldo, pero no ventaja</b>Picks así aciertan unas 6 de cada 10 veces y aun así pierden unos 5 céntimos por euro.'}</p>

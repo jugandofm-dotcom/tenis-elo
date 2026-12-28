@@ -19,8 +19,9 @@ WEB = "https://jugandofm-dotcom.github.io/tenis-elo/"
 RUTA = RAIZ / "docs" / "datos" / "fun.json"
 MADRID = ZoneInfo("Europe/Madrid")
 CMIN, CMAX, TMIN, TMAX, PATAS = 1.15, 2.05, 3.0, 4.6, 5
+# el hándicap de favorito salía a 1,33, pero con pocos partidos a cuotas bajas: se deja prudente, como los demás mercados
 # probabilidad real de cada mercado según la de las casas sin margen y las estadísticas de los jugadores: (a, b, c), ajustado con 2026
-MOD = {"ganador": (-.0107, 1.2035, 0), "hcp+": (.0218, 1.1776, .0045), "hcp-": (-.0234, 1.3311, .0055), "s25": (-.0797, 1.216, .2372), "set1": (.002, 1.1561, 0),
+MOD = {"ganador": (-.0107, 1.2035, 0), "hcp+": (.0218, 1.1776, .0045), "hcp-": (-.02, 1.15, .0055), "s25": (-.0797, 1.216, .2372), "set1": (.002, 1.1561, 0),
        "to": (-.0575, 1.0856, .0167), "tu": (.0481, 1.0458, .0161)}
 MODF = {"to": "to", "tu": "tu"}
 OPT = .92   # al elegir siempre lo que mejor pinta, la previsión sale algo optimista: en la prueba decía 31% y fue 28%
