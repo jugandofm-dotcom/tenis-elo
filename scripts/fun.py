@@ -112,7 +112,7 @@ def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=
             if not all(S):
                 continue
             q1 = justo(mk.get("set1"))
-            if q1:
+            if q1 and (mod is None or S[l]["s1"] / S[l]["n"] > S[1 - l]["s1"] / S[1 - l]["n"]):   # en los picks, solo quien suele ganarlo más que el rival
                 mete("set1", f"s{l}", q1 if l == 0 else 1 - q1, S[l]["s1"] / S[l]["n"] - S[1 - l]["s1"] / S[1 - l]["n"], todas(mk.get("set1"), l), f"{yo[1]} gana el primer set",
                      [f"Ha ganado el primer set en {S[l]['s1']} de sus últimos {S[l]['n']}", f"{riv[1]}, en {S[1 - l]['s1']} de {S[1 - l]['n']}"], jid=yo[0])
             if largo:
