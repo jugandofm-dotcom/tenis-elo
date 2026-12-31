@@ -32,6 +32,7 @@ SAL, HIST = RAIZ / "docs" / "datos" / "campeones.json", RAIZ / "docs" / "datos" 
 UA = {"User-Agent": "tenis-elo (uso personal; github.com/jugandofm-dotcom/tenis-elo)"}
 MES = {m: i + 1 for i, m in enumerate("january february march april may june july august september october november december".split())}
 SLAMS = {"australian open": "Australian Open", "french open": "French Open", "roland garros": "French Open", "wimbledon": "Wimbledon Championships", "us open": "US Open"}
+RESP = []   # tamaño de cada respuesta, para ver en el registro si las webs contestan
 ESCALA, PESO_CUADRO, CLASIF = 1., .5, 45   # CLASIF: puntos por debajo de la media de un clasificado aún sin nombre
 BANDAS = ((3, 4), (5, 8), (9, 16), (17, 32))
 RONDAS = ("Final", "Semifinales", "Cuartos", "Octavos")
@@ -139,6 +140,7 @@ def _url(k, ano):
 
 def pdf(k, ano):
     b = _baja(_url(k, ano))
+    RESP.append(len(b))
     if len(b) < 5000 or not b.startswith(b"%PDF"):
         return None
     with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
@@ -218,7 +220,7 @@ def busca_cuadros(M, hoy):
         c = f"{k}_{ini.year if ini.month < 12 else ano}"
         T.setdefault(c, {"k": k, "ini": ini.isoformat()}).update(titulo=d["titulo"], ciudad=d["ciudad"], fechas=d["fechas"], cuadro=d["cuadro"])
     if ver:
-        print(f"Cuadros: {len(ver)} consultados, {bien} publicados")
+        print(f"Cuadros: {len(ver)} consultados, {bien} publicados; respuestas {RESP}")
     # 3) Grand Slams
     for lun, nom, cat, _, sx in cerca:
         s = SLAMS.get(llano(nom))

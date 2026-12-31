@@ -1,0 +1,15 @@
+name: prueba cuadros
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils >/dev/null; pip install -q numpy
+          cd scripts && python -c "
+          import campeones as K
+          for k in ('atp_339','wta_800'):
+              d=K.pdf(k,2026);print('PRUEBA',k,d and d['titulo'],d and len(d['cuadro']))
+          w=K._wiki(action='parse',page='2026 Australian Open – Men\'s singles',prop='wikitext');print('PRUEBA wiki',len(str(w)))
+          print('PRUEBA',K.pdf('atp_339',2027),K.RESP)"
