@@ -75,6 +75,7 @@ def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=
         mk, r = f.get("mk") or {}, f["r"]
         ini = r.get("startTime")
         if mk.get("justa") is None or not ini:
+            motivo[r.get("matchId")] = "cuotas"   # aún no hemos bajado las cuotas de este partido
             continue
         ini = datetime.fromisoformat(ini.replace("Z", "+00:00"))
         if ini < ahora + timedelta(minutes=45):

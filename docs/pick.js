@@ -13,14 +13,14 @@ let D=null,H=null;const S={};
 const J=u=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
 const baja=()=>D?Promise.resolve():Promise.all([J('datos/picks'+(EJ?'_ejemplo':'')+'.json'),J('datos/picks_hist.json')]).then(([a,b])=>{D=a;H=(b||[]).filter(x=>x.r===0||x.r===1)});
 const lee=()=>{try{const v=JSON.parse(localStorage.getItem('misApuestas')||'[]');return Array.isArray(v)?v:[]}catch(e){return []}},uni=()=>{let v=2;try{v=parseFloat(localStorage.getItem('unidadEur'))||2}catch(e){}return v};
-const POR={fisico:['Mejor no apostar','Uno de los dos llega con dudas físicas: pidió al médico o se retiró hace poco.'],datos:['Mejor no apostar','Tenemos muy pocos partidos de alguno de los dos.']};
+const POR={fisico:['Mejor no apostar','Uno de los dos llega con dudas físicas: pidió al médico o se retiró hace poco.'],cuotas:['Aún no tenemos sus cuotas','Las casas ya pueden haberlas puesto, pero la app las descarga la tarde anterior al partido, sobre las 15:30, y otra vez por la noche. Vuelve a probar entonces.'],datos:['Mejor no apostar','Tenemos muy pocos partidos de alguno de los dos.']};
 function marca(){if(!H||H.length<20)return 'Desde el 1 de enero apuntamos todos los picks para ver cómo van de verdad.';
  const g=H.filter(x=>x.r).length,b=H.reduce((a,x)=>a+(x.r?x.cuota-1:-1),0)/H.length*100;return `Van ${g} de ${H.length} acertados. Con 1 € en cada uno: ${b>=0?'+':'−'}${Math.abs(b).toFixed(1).replace('.',',')}%.`}
 function dib(el,d){const id=d.id.slice(1);
  if(!S[id]){el.innerHTML='<button type="button" class="ab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.500 10.900V16h7v-2.100A6 6 0 0 0 12 3zM9.500 19.500h5"/></svg>Recomiéndame un pick</button>';return}
  const s=S[id];if(s.c)return el.innerHTML='<div class="t" role="status">Mirando los números…</div>';
  if(!D)return el.innerHTML='<div class="t"><b>No se ha podido cargar.</b> Comprueba la conexión. <div class="bs"><button type="button" class="so" data-k="re">Reintentar</button></div></div>';
- const L=D[id];if(!Array.isArray(L)||!L.length){const [a,b]=POR[L]||['Sin pick en este partido','Ninguna apuesta entre 1,60 y 2,50 tiene los números a favor en tus casas, o aún no han puesto cuotas.'];return el.innerHTML=`<div class="t"><h4>Pick para este partido</h4><div class="c"><div><b>${a}</b></div></div><p style="margin:8px 0 0">${b}</p></div>`}
+ const L=D[id];if(!Array.isArray(L)||!L.length){const [a,b]=POR[L]||['Sin pick en este partido','Ninguna apuesta entre 1,60 y 2,50 tiene los números a favor en tus casas.'];return el.innerHTML=`<div class="t"><h4>Pick para este partido</h4><div class="c"><div><b>${a}</b></div></div><p style="margin:8px 0 0">${b}</p></div>`}
  const x=L[s.i%L.length],y=!EJ&&lee().find(b=>b.fun==='pick-'+id),av=(d.dataset.s||'').split('|'),mal=x.e<-.07,bien=x.e>=.03;
  el.innerHTML=`<div class="t"><h4>${s.i%L.length?`Opción ${s.i%L.length+1} de ${L.length}`:'Pick para este partido'}</h4><div class="c"><div><b>${esc(x.lab)}</b><small>Debería salir ${Math.round(x.q*100)} de cada 100 veces</small></div><div><b>${n2(x.cuota)}</b><small>${esc(x.casa)}</small></div></div>
  <ul>${x.por.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
