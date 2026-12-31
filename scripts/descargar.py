@@ -111,7 +111,9 @@ def guardar(filas):
         for f in lista:
             f = {k: str(v) for k, v in f.items()}
             if f["match_id"] not in previos: nuevos += 1
-            elif previos[f["match_id"]] != f: actualizados += 1
+            elif not f["ronda"]:
+                f["ronda"] = previos[f["match_id"]]["ronda"]   # la lista diaria no trae la ronda: no borrar la que ya tenemos
+            if f["match_id"] in previos and previos[f["match_id"]] != f: actualizados += 1
             previos[f["match_id"]] = f
         orden = sorted(previos.values(), key=lambda x: (x["fecha"], x["tour"], x["torneo"], x["match_id"]))
         with open(ruta, "w", newline="", encoding="utf-8") as fh:
@@ -129,6 +131,12 @@ def main():
         sys.exit(f"Respuesta inesperada de Apify: {str(datos)[:300]}")
     filas = [f for f in (fila(r) for r in datos) if f]
     nuevos, act = guardar(filas)
+    import rondas   # fase de cada partido y ronda deducida
+    et = rondas._lee(rondas.ETAPAS, {})
+    et.update({r["matchId"]: int("qualif" in (r.get("tournamentStage") or "").lower()) for r in datos if r.get("matchId") and not r.get("round")})
+    vistos = {x["match_id"] for p in sorted(CARPETA.glob("*.csv"))[-3:] for x in csv.DictReader(open(p, encoding="utf-8"))}
+    rondas.ETAPAS.write_text(json.dumps({k: v for k, v in et.items() if k in vistos}, separators=(",", ":")), encoding="utf-8")
+    rondas.main()
     print(f"Recibidos {len(datos)} registros -> {len(filas)} partidos terminados. Nuevos: {nuevos}. Actualizados: {act}.")
     if not filas and os.environ.get("AVISAR_SI_VACIO") == "1":
         sys.exit("AVISO: no ha llegado ningún partido terminado (¿proveedor caído?).")
