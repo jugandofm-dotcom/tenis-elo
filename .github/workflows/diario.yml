@@ -80,6 +80,13 @@ jobs:
         run: python scripts/faltan.py
       - name: 3b. Fichas de jugadores
         run: python scripts/fichas.py
+      - name: 3c. Cuadros de los torneos y candidatos a campeón (gratis; 3 veces al día)
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '23 5 * * *' || github.event.schedule == '43 18 * * *' || github.event.schedule == '13 21 * * *' }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          which pdftotext || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)
+          python scripts/campeones.py
       - name: 4. Chuleta de hoy y mañana
         env:
           LINEAS: ${{ (github.event.schedule == '17 13 * * *' || github.event.schedule == '37 20 * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.lineas == '1')) && '1' || '0' }}

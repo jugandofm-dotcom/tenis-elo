@@ -77,7 +77,7 @@ const U=()=>{let v=2;try{v=parseFloat(localStorage.getItem(KU))||2}catch(e){}ret
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n2=x=>x==null||isNaN(x)?'–':x.toFixed(2).replace('.',',');
 const pc=(x,d=1)=>x==null||isNaN(x)?'–':(x>0?'+':'')+(x*100).toFixed(d).replace('.',',')+'%';
-let CIERRES={};
+let CIERRES={},CAMP={};
 /* ---------- formulario ---------- */
 function deco(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);const u=new Uint8Array([...b].map(c=>c.charCodeAt(0)));return JSON.parse(new TextDecoder().decode(u))}
 let P=null;
@@ -209,6 +209,9 @@ function evaluaAuto(b){ // devuelve {res:'W'|'L'|'P'|null, clv}
   if(E.some(e=>!e.res))return {res:null,clv:null,legs:E,nota:`${E.filter(e=>e.res).length} de ${E.length} resueltas`};
   if(E.every(e=>e.res==='P'))return {res:'P',clv:null,legs:E};
   return {res:'W',clv:clvCombi(b,E),legs:E}}
+ if(b.camp){const x=CAMP[b.camp.k],j=b.camp.j;if(!x)return {res:null,clv:null}; // campeón o finalista de un torneo
+  if(b.camp.t==='final'){if(x.f.includes(j))return {res:'W',clv:null};return x.el.includes(j)||x.c||x.f.length>1?{res:'L',clv:null}:{res:null,clv:null,nota:'Sigue en el torneo'}}
+  return x.c?{res:x.c===j?'W':'L',clv:null}:x.el.includes(j)?{res:'L',clv:null}:{res:null,clv:null,nota:'Sigue en el torneo'}}
  const x=CIERRES[b.mid];if(!x)return {res:null,clv:null};
  if(x.e==='walkover')return {res:'P',clv:null,nota:'no se jugó'};
  const S=sets(x.r);if(!S.length)return {res:null,clv:null};
@@ -252,7 +255,7 @@ function pinta(){const l=load(),u=U();ueur.value=u;pintaSync();
    return `<tr><td><b>${esc(k)}</b></td><td>${L.length}</td><td>${R.length}</td><td class="${B>=0?'pos':'neg'}">${(B>=0?'+':'')+(B*u).toFixed(2).replace('.',',')} €</td><td>${S?pc(B/S):'–'}</td><td class="${c>0?'pos':c<0?'neg':''}">${pc(c)}${C.length?` <span class="mute">(${C.length})</span>`:''}</td></tr>`}).join('')+'</table>';
  const tj=e=>{const b=e.b,d=new Date(b.ini||b.creado),h=d.toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),g=ben(b,e.res,e.legs)*u;
   const pr=e.res?`<span class="r ${e.res==='W'?'pos':e.res==='L'?'neg':'mute'}">${e.res==='W'?'✅ Ganada':e.res==='L'?'❌ Perdida':'➖ Nula'} ${e.res==='P'?'':(g>=0?'+':'−')+Math.abs(g).toFixed(2).replace('.',',')+' €'}${e.clv!=null?`<span class="${e.clv>=0?'pos':'neg'}" style="font-weight:500"> · valor ${pc(e.clv)}</span>`:''}</span>`:`<span class="r mute">⏳ ${esc(e.nota||(d>Date.now()?'Por jugar':'Esperando resultado'))}</span>`;
-  return `<div class="ap"><b class="l">${esc(b.lab)}</b><span class="q">${n2(b.cuota)}</span><span class="m">${b.combi?'':esc(b.a[1])+' vs '+esc(b.b[1])+', '}${esc(h)}<br>${esc(b.casa)}, ${(b.stake*u).toFixed(2).replace('.',',')} €${b.t?' · '+esc(b.t):''}${(b.mot||[]).length?'<br>'+b.mot.map(k=>esc(MOTN[k]||k)).join(', '):''}${b.nota?'<br>'+esc(b.nota):''}</span>
+  return `<div class="ap"><b class="l">${esc(b.lab)}</b><span class="q">${n2(b.cuota)}</span><span class="m">${b.combi||b.camp?'':esc(b.a[1])+' vs '+esc(b.b[1])+', '}${esc(h)}<br>${b.casa?esc(b.casa)+', ':''}${(b.stake*u).toFixed(2).replace('.',',')} €${b.t?' · '+esc(b.t):''}${(b.mot||[]).length?'<br>'+b.mot.map(k=>esc(MOTN[k]||k)).join(', '):''}${b.nota?'<br>'+esc(b.nota):''}</span>
    ${b.combi?'<span class="m">'+b.legs.map((x,i)=>{const r=(e.legs||[])[i]||{};return `${r.res==='W'?'✅':r.res==='L'?'❌':r.res==='P'?'➖':'⏳'} ${esc(x.lab)} a ${n2(x.cuota)}`}).join('<br>')+'</span>':''}${pr}
    ${ABI===b.id?`<div class="o"><button class="sec" onclick="manual('${b.id}','W')">Ganada</button><button class="sec" onclick="manual('${b.id}','L')">Perdida</button><button class="sec" onclick="manual('${b.id}','P')">Nula</button>${b.manual?`<button class="sec" onclick="manual('${b.id}',null)">Automático</button>`:''}<button class="sec x" onclick="borrar('${b.id}')">${BORRAR===b.id?'¿Seguro? Borrar':'Borrar'}</button></div>`
     :`<div class="o">${!b.combi&&b.a[0]&&b.b[0]&&e.res?`<a href="partido.html#${esc(b.a[0])}|${esc((b.ini||'').slice(0,10))}|${esc(b.b[0])}">Ver cómo fue</a>`:''}<button class="sec x" style="color:var(--court)" onclick="ABI='${b.id}';pinta()">Cambiar</button></div>`}</div>`};
@@ -291,7 +294,7 @@ async function uneSync(){try{await Sync.unir(syncCodIn.value);aviso('Conectado: 
 function verCodigo(){const c=Sync.codigo();document.getElementById('syncCod').innerHTML=`<p style="font-size:13.5px;margin:8px 0 4px">Copia este código y pégalo en «Tengo un código» en el otro dispositivo (app, móvil u ordenador):</p><textarea readonly style="width:100%;height:70px;font-size:12px" onclick="this.select()">${esc(c)}</textarea><div class="nota">Trátalo como una contraseña: con él se ven tus apuestas.</div>`}
 window.trasSync=()=>{try{pinta()}catch(e){}};
 // las fun del día van aparte: no cuentan en el beneficio, ni en el valor, ni en tu regla de parar
-function funL(F,u){if(!F.length)return '';const R=F.filter(e=>e.res&&e.res!=='P'),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0)*u;return `<p style="margin:10px 0 0">🎉 Por diversión (<a href="fun.html">fun</a> y picks), aparte: ${R.length?`<b>${R.filter(e=>e.res==='W').length} de ${R.length}</b> ganadas, <b class="${B>=0?'pos':'neg'}">${(B>=0?'+':'−')+Math.abs(B).toFixed(2).replace('.',',')} €</b>`:`${F.length} pendiente${F.length>1?'s':''}`}.</p>`}
+function funL(F,u){if(!F.length)return '';const R=F.filter(e=>e.res&&e.res!=='P'),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0)*u;return `<p style="margin:10px 0 0">🎉 Por diversión (<a href="fun.html">fun</a>, picks y <a href="campeones.html">campeones</a>), aparte: ${R.length?`<b>${R.filter(e=>e.res==='W').length} de ${R.length}</b> ganadas, <b class="${B>=0?'pos':'neg'}">${(B>=0?'+':'−')+Math.abs(B).toFixed(2).replace('.',',')} €</b>`:`${F.length} pendiente${F.length>1?'s':''}`}.</p>`}
 function semana(ev,u){const S=ev.filter(e=>{const t=new Date(e.b.ini||e.b.creado).getTime();return t>=Date.now()-7*864e5&&t<=Date.now()+864e5}),R=S.filter(e=>e.res&&e.res!=='P');if(!S.length)return '';
  const B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0);
  let pico=0,ac=0,caida=0;for(const e of ev.filter(e=>e.res).sort((a,b)=>(a.b.ini||'').localeCompare(b.b.ini||''))){ac+=ben(e.b,e.res,e.legs);pico=Math.max(pico,ac);caida=pico-ac}
@@ -311,5 +314,6 @@ let MODO_COMBI=false;
 function leeHash(){const m=location.hash.match(/add=([A-Za-z0-9_-]+)/);MODO_COMBI=/combi=1/.test(location.hash);
  if(m){try{P=deco(m[1]);P.gan=P.gan||{};P.s1=P.s1||{};P.s25=P.s25||{}}catch(e){P=null}}pintaForm()}
 window.addEventListener('hashchange',leeHash);leeHash();pintaBoleto();pinta();
+fetch('datos/campeones.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{CAMP=j.fin||{};pinta()}).catch(()=>{});
 fetch('datos/cierres.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{CIERRES=j;pinta()}).catch(()=>{});
-</script><script src="nav.js?v=7"></script></body></html>
+</script><script src="nav.js?v=8"></script></body></html>
