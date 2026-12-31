@@ -1965,6 +1965,10 @@ def pistas_partido(f, mk, rA, rB, id1, id2):
         p = CX.proximos_de(PROXIMOS, jid, f["torneo"])
         if p:
             out.append(("📅", f"<b>{e(nombre)}</b> ya está en el cuadro de {e(p[0][1])}", None))
+        # después de ganar un torneo o llegar lejos
+        tl = CX.tras_llegar_lejos(ficha, f["torneo"], f["r"].get("surface") or "hard", hoy)
+        if tl:
+            out.append(("📉" if tl["malo"] else "🏆", f"<b>{e(nombre)}</b> {e(tl['txt'])}", None))
         # físico
         if (r_ or {}).get("mto"):
             out.append(("🚩", f"<b>{e(nombre)}</b> {mto_txt(jid, r_['mto'])}", None))

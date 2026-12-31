@@ -14,6 +14,8 @@ from itertools import combinations
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from contexto import tras_llegar_lejos
+
 RAIZ = Path(__file__).resolve().parent.parent
 WEB = "https://jugandofm-dotcom.github.io/tenis-elo/"
 RUTA = RAIZ / "docs" / "datos" / "fun.json"
@@ -85,6 +87,8 @@ def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=
         if any(hace(m[0]) <= 14 for x in F for m in x.get("mto") or []) or any(p[12] == "retirada" and not p[10] and hace(p[0]) <= 21 for x in F for p in x["partidos"][:3]):
             motivo[r.get("matchId")] = "fisico"
             continue   # con dudas físicas en cualquiera de los dos, fuera el partido entero
+        # quien llega de ganar o de una final y cambia de superficie, o vuelve de un parón, rinde peor en su primer partido: no se apuesta por él
+        flojos = {j for (j, _), x in zip(J, F) if (tras_llegar_lejos(x, f["torneo"], r.get("surface") or "hard", ini.astimezone(MADRID).date()) or {}).get("malo")}
         S = [ficha12(x) for x in F]
         largo = r.get("tour") == "atp" and any(k in f["torneo"].lower() for k in ("australian open", "french open", "wimbledon", "us open")) and "qualif" not in (r.get("tournamentStage") or "").lower()
         sup = f.get("sup_txt") or f["sup"]
@@ -92,7 +96,7 @@ def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=
 
         def mete(fam, k, q, x, cu, lab, por, **mas):
             cu = {casas[c]: o for c, o in cu.items() if c in casas and o and cmin <= o <= cmax}
-            if cu and .2 < q < .95:
+            if cu and .2 < q < .95 and mas.get("jid") not in flojos:
                 out.append({**base, "fam": fam, "k": k, "q": round(prob(MODF.get(k) or (fam if fam != "hcp" else "hcp-" if mas["neg"] else "hcp+"), q, x, mod), 4), "cu": cu, "lab": lab, "por": por, **mas})
 
         todas = lambda d, l: {c: v[l] for c, v in (d or {}).items() if v and v[0] and v[1]}

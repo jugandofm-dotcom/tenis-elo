@@ -392,7 +392,7 @@ def analiza(t, D, cat, sup, hoy, slam=False):
         L.append(["Cuadro favorable", int(z >= 1.08 * m), f"{pc(z)} de ganar, y con un sorteo cualquiera {pc(m)}"])
         u = [h for h in D.H[ids[i]] if h[0] < t["ini"]][-10:]
         g, y = sum(h[1] for h in u), [h[1] - h[2] for h in u if h[2]]
-        L.append(["En racha", int(len(y) >= 6 and g >= 6 and sum(y) / len(y) >= .05), f"{g} victorias en sus últimos {len(u)} partidos" + (", más de lo que esperaban las casas" if y and sum(y) / len(y) >= .05 else ", lo que esperaban las casas o menos" if y else "")])
+        L.append(["En racha", int(len(y) >= 6 and g >= 6 and sum(y) / len(y) >= .05), f"{g} victorias en sus últimos {len(u)} partidos" + (", más de lo que esperaban las casas" if y and sum(y) / len(y) >= .05 else ", lo que esperaban las casas o menos" if y else "") + (f". Viene de ganar en {lejos(i)['tor']}: comprobado, eso no le resta" if lejos(i) and not lejos(i)["malo"] else "")])
         u = [p for p in (x or {}).get("partidos", []) if p[12] != "walkover" and SUP.get(p[3]) == sup and p[0] < t["ini"] and (ini - date.fromisoformat(p[0])).days <= 365]
         g = sum(bool(p[10]) for p in u)
         L.append([f"Buen año en {sup}", int(len(u) >= 6 and g / len(u) >= .62), f"{g} victorias y {len(u) - g} derrotas"])
@@ -405,6 +405,12 @@ def analiza(t, D, cat, sup, hoy, slam=False):
             L.append(["Defiende puntos", 0, "no jugó aquí el año pasado"])
         return L
 
+    def lejos(i):
+        from contexto import tras_llegar_lejos
+        x = fic(i)   # como estaba antes de empezar el torneo
+        x = x and {"partidos": [p for p in x["partidos"] if p[0] < t["ini"]]}
+        return tras_llegar_lejos(x, t["ciudad"].split(",")[0].title(), {"dura": "hard", "tierra": "clay", "hierba": "grass"}[sup], ini) or {}
+
     def contra(i, f):
         L, c = [], [(p * (1 - w), n, k) for k, o in rivales(i) for _, n, p, w in o if k != "Final"]
         if c:
@@ -414,6 +420,8 @@ def analiza(t, D, cat, sup, hoy, slam=False):
             L.append(f"{nombre(f)}, quien más opciones tiene, va por su mitad del cuadro")
         if base[-1][i] <= .92 * medio[-1][i]:
             L.append("El cuadro le perjudica")
+        if lejos(i).get("malo"):
+            L.append(lejos(i)["txt"][0].upper() + lejos(i)["txt"][1:])
         return L
 
     empezado = bool(hechas) or hoy > ini
@@ -422,7 +430,7 @@ def analiza(t, D, cat, sup, hoy, slam=False):
         vale = [i in orden and int(D.E[ids[i]]["partidos"]) >= 10 and bool(fic(i)) and not fisico(fic(i), hoy) for i in range(N)]
         f = int(np.argmax(q))
         t["rec"] = [{"j": ids[i], "n": n, "q": round(float(q[i]), 4), "qf": round(float(Q[-2][i]), 4), "a": casillas(i), "contra": contra(i, f)}
-                    for n, i in enumerate(elige(q, vale, seed, casillas)) if i is not None]
+                    for n, i in enumerate(elige(q, vale, seed, lambda i: [] if lejos(i).get("malo") else casillas(i))) if i is not None]
     J = []
     for i in np.argsort(-q):
         i = int(i)

@@ -189,6 +189,38 @@ def defiende(ficha, torneo, hoy):
     return {"nada": False, "txt": txt, "ronda": r, "campeon": bool(ult[10] and r == "Final"), "partidos": len(ps)}
 
 
+def tras_llegar_lejos(ficha, torneo, sup, hoy):
+    """Si este es su primer partido después de ganar un torneo o llegar a la final o semifinal: {"que", "tor", "dias", "malo", "txt"}.
+    Medido con 42.000 partidos de 2025-26 frente a la cuota de cierre (primer partido del torneo siguiente, antes de 8 días):
+    - Campeones: ganan el 68,8% y las casas daban el 67,0% (474). No hay resaca. Y repiten título lo calculado (18 de 172; se esperaban 17,1).
+    - Campeón, finalista o semifinalista que cambia de superficie: 46% y daban el 54% (123; pasa en 2025 y en 2026).
+    - Campeón o finalista que vuelve tras 22-60 días, sin contar enero: 55% y daban el 62,5% (139).
+    Los dos últimos son grupos pequeños elegidos entre muchos: sirven para no apostar por él, no para apostar en contra.
+    `sup` como en los datos: hard, clay, grass."""
+    ps = [p for p in (ficha or {}).get("partidos", []) if p[0] <= hoy.isoformat() and p[12] != "walkover"]
+    if not ps or (ciudad(ps[0][1]) == ciudad(torneo) and (hoy - date.fromisoformat(ps[0][0])).days <= 9):
+        return None
+    u = ps[0]
+    que = "ganó" if u[10] and u[5] == "Final" else "llegó a la final" if u[5] == "Final" else "llegó a semifinales" if u[5] == "Semi-finals" else None
+    d = (hoy - date.fromisoformat(u[0])).days
+    if not que or d > 60:
+        return None
+    norm = lambda x: "hard" if x == "carpet" else x
+    cambia = d <= 8 and norm(u[3]) != norm(sup)
+    vuelve = 22 <= d <= 60 and que != "llegó a semifinales" and hoy.month != 1
+    hace = "ayer" if d == 1 else "hoy" if d == 0 else f"hace {d} días"
+    es = {"hard": "dura", "clay": "tierra", "grass": "hierba"}
+    if cambia:
+        txt = f"{que} en {u[1]} {hace} y ahora cambia a {es.get(norm(sup), sup)}: así suelen rendir peor en el primer partido (ganan el 46%, las casas daban el 54%; 123 casos)"
+    elif vuelve:
+        txt = f"{que} en {u[1]} y vuelve tras {d} días parado: así suelen rendir peor en el primer partido (ganan el 55%, las casas daban el 62%; 139 casos)"
+    elif d <= 8 and que == "ganó":
+        txt = f"ganó en {u[1]} {hace}. No le resta: los campeones rinden igual o algo mejor de lo que dicen las cuotas la semana siguiente (474 casos)"
+    else:
+        return None
+    return {"que": que, "tor": u[1], "dias": d, "malo": cambia or vuelve, "txt": txt}
+
+
 def proximos_de(prox, jid, torneo_actual):
     """Partidos ya programados del jugador en OTRO torneo en los próximos días."""
     c = ciudad(torneo_actual)
