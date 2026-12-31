@@ -1,12 +1,12 @@
 """Campeón de torneo: quién puede ganar cada torneo según el cuadro oficial, con sus posibles rivales ronda a ronda. Diversión (1 €), NO valor.
 
-- Cuadros: PDF oficiales de ATP, Challenger, WTA y WTA 125; los cuatro Grand Slams, de Wikipedia. Gratis y sin gastar crédito de nadie.
+- Cuadros: PDF oficiales de ATP y WTA (sin Challenger ni WTA 125: ahí las casas no ofrecen campeón); los cuatro Grand Slams, de Wikipedia. Gratis y sin gastar crédito de nadie.
 - Fuerza de cada jugador: nuestra valoración de mercado (75%) y el Elo (25%) en la superficie del torneo.
 - Se calcula la probabilidad exacta de cada ronda. El cuadro solo pesa la mitad de lo que dice la cuenta: en la prueba con 362 torneos de 2026,
   los jugadores con un cuadro aparentemente muy fácil ganaron menos de lo previsto (11 de 354 cuando se esperaban 29).
 - Prueba (ajustado con ene-jun, comprobado con jul-dic de 2026): el favorito ganó 87 de 362
   (se esperaban 70) y el elegido en la otra mitad, 35 de 360 (se esperaban 42). No hay cuotas antiguas de campeón, así que no se sabe
-  si da o quita dinero. Las casas se quedan bastante más margen aquí que en un partido: por eso se pide una cuota mínima.
+  si da o quita dinero. Solo ATP y WTA (89 torneos): el favorito ganó 29 (esperados 23) y el otro 6 (esperados 13); por eso la web pide más cuota a los no favoritos. Las casas se quedan bastante más margen aquí que en un partido: por eso se pide una cuota mínima.
 Salida: docs/datos/campeones.json, datos/cuadros.json (ids y cuadros leídos), docs/datos/campeones_hist.json (cómo acaban las recomendaciones)."""
 import csv
 import json
@@ -192,7 +192,7 @@ def busca_cuadros(M, hoy):
             print("Cuadros: Wikipedia no responde", type(ex).__name__)
             M["wiki"] = (hoy - timedelta(days=5)).isoformat()   # otra vez pasado mañana
     ins = _lee(RAIZ / "datos" / "inscritos.json", {}).get("torneos", [])
-    cerca = [t for t in ins if -8 <= (date.fromisoformat(t[0]) - hoy).days <= 5 and not re.match(r"[MW]\d", t[2]) and t[2] not in ("UC", "Finals")]
+    cerca = [t for t in ins if -8 <= (date.fromisoformat(t[0]) - hoy).days <= 5 and not re.match(r"[MW]\d", t[2]) and t[2] not in ("UC", "Finals", "125") and not t[2].startswith("CH")]   # en Challenger y WTA 125 no se puede apostar al campeón
     T = M.setdefault("t", {})
     # 1) por ciudad; 2) los que no tienen ciudad conocida todavía
     ver = set()
@@ -202,17 +202,23 @@ def busca_cuadros(M, hoy):
             if (k[:3] == "atp") == (sx == "h") and (c == ciudad(v["c"]) or c in llano(v["t"]).split(" open")[0] or (not v["c"] and c in llano(v["t"]))):
                 ver.add(k)
     ver |= {t["k"] for t in T.values() if t["k"][:3] in ("atp", "wta") and not t.get("fin") and (hoy - date.fromisoformat(t["ini"])).days <= 15}
+    bien = 0
     ver = {k for k in ver if not any(t["k"] == k and t.get("fin") for t in T.values())}
     for k in sorted(ver):
         ano = (hoy + timedelta(days=5)).year
         d = pdf(k, ano)
+        bien += d is not None
         time.sleep(.4)
         ini = d and empieza(d["fechas"], ano)
         if not ini or not -16 <= (ini - hoy).days <= 6:
             continue
         I.setdefault(k, {"c": "", "t": d["titulo"]})["c"] = d["ciudad"]
+        if "challenger" in (d["fechas"] + d["titulo"]).lower():
+            continue
         c = f"{k}_{ini.year if ini.month < 12 else ano}"
         T.setdefault(c, {"k": k, "ini": ini.isoformat()}).update(titulo=d["titulo"], ciudad=d["ciudad"], fechas=d["fechas"], cuadro=d["cuadro"])
+    if ver:
+        print(f"Cuadros: {len(ver)} consultados, {bien} publicados")
     # 3) Grand Slams
     for lun, nom, cat, _, sx in cerca:
         s = SLAMS.get(llano(nom))
