@@ -1,18 +1,18 @@
 hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
-01/01 01:00,WTA,Brisbane,dura,Cabrera L.,Liutova K.,0.113,"9,38","1,20",+6.5,"2,30","1,97",17.5,"2,11","2,13",Liutova K.: valoración provisional (9 partidos)
-01/01 01:00,WTA,Brisbane,dura,Burrage J.,Day K.,0.411,"2,53","1,77",+2.5,"2,09","2,07",21.5,"2,11","2,05",
-01/01 01:00,WTA,Brisbane,dura,Zakharova A.,Begu I.,0.726,"1,43","3,79",-4.5,"2,02","2,14",19.5,"1,98","2,20",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-01/01 01:00,WTA,Brisbane,dura,Sasnovich A.,Inglis M.,0.749,"1,39","4,14",-4.5,"1,95","2,23",19.5,"1,99","2,17",
-01/01 02:30,WTA,Brisbane,dura,Kokkinis T.,Bronzetti L.,0.314,"3,37","1,55",+3.5,"2,29","1,97",20.5,"2,06","2,19",Kokkinis T.: valoración provisional (4 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-01/01 02:30,WTA,Brisbane,dura,Sobolieva A.,Noha Akugue N.,0.317,"3,28","1,52",+4.5,"1,95","2,23",20.5,"2,14","2,03",
-01/01 02:30,WTA,Brisbane,dura,Kudermetova P.,Sramkova R.,0.517,"2,05","2,19",-0.5,"2,11","2,13",21.5,"2,11","2,13",
-01/01 02:30,WTA,Brisbane,dura,Oliynykova O.,Gadecki O.,0.308,"3,37","1,50",+4.5,"2,02","2,14",20.5,"2,21","1,97",
-01/01 03:00,ATP,United Cup,dura,Prizmic D.,Shevchenko A.,0.587,"1,79","2,54",-2.5,"2,21","2,00",22.5,"2,13","2,07",
-01/01 04:00,WTA,Brisbane,dura,Zhang S.,Hunter S.,0.619,"1,68","2,73",-3.5,"2,16","2,01",20.5,"2,02","2,14",
+01/01 01:00,WTA,Brisbane,dura,Cabrera L.,Liutova K.,0.093,"11,38","1,17",+7.5,"1,92","2,37",17.5,"2,27","1,99",Liutova K.: valoración provisional (9 partidos)
+01/01 01:00,WTA,Brisbane,dura,Burrage J.,Day K.,0.356,"2,92","1,62",+3.5,"2,06","2,10",21.5,"2,17","1,99",
+01/01 01:00,WTA,Brisbane,dura,Zakharova A.,Begu I.,0.729,"1,43","3,84",-4.5,"2,01","2,16",19.5,"1,98","2,19",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+01/01 01:00,WTA,Brisbane,dura,Sasnovich A.,Inglis M.,0.778,"1,34","4,68",-5.5,"2,24","1,94",19.5,"2,08","2,08",
+01/01 02:30,WTA,Brisbane,dura,Kokkinis T.,Bronzetti L.,0.290,"3,66","1,49",+4.5,"1,99","2,27",20.5,"2,11","2,13",Kokkinis T.: valoración provisional (4 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+01/01 02:30,WTA,Brisbane,dura,Sobolieva A.,Noha Akugue N.,0.314,"3,31","1,52",+4.5,"1,96","2,22",20.5,"2,14","2,02",
+01/01 02:30,WTA,Brisbane,dura,Kudermetova P.,Sramkova R.,0.535,"1,98","2,28",-1.5,"2,16","2,08",21.5,"2,11","2,13",
+01/01 02:30,WTA,Brisbane,dura,Oliynykova O.,Gadecki O.,0.320,"3,25","1,53",+4.5,"1,97","2,20",20.5,"2,18","1,99",
+01/01 03:00,ATP,United Cup,dura,Prizmic D.,Shevchenko A.,0.588,"1,79","2,55",-2.5,"2,20","2,01",22.5,"2,14","2,07",
+01/01 04:00,WTA,Brisbane,dura,Zhang S.,Hunter S.,0.606,"1,72","2,64",-2.5,"1,98","2,19",20.5,"2,01","2,16",
 01/01 04:00,WTA,Brisbane,dura,Wan M.,Yaneva E.,0.500,–,–,,–,–,,–,–,Wan M.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
-01/01 04:00,WTA,Brisbane,dura,Teichmann J.,Kawa K.,0.592,"1,76","2,55",-2.5,"2,03","2,13",20.5,"2,00","2,17",
-01/01 04:00,WTA,Brisbane,dura,Timofeeva M.,Kostovic T.,0.677,"1,54","3,22",-3.5,"1,92","2,27",20.5,"2,10","2,06",
-01/01 04:30,WTA,United Cup,dura,Vekic D.,Putintseva Y.,0.446,"2,38","1,91",+1.5,"2,17","2,07",20.5,"2,02","2,23",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-01/01 10:00,WTA,United Cup,dura,Chwalinska M.,Bencic B.,0.409,"2,59","1,79",+2.5,"2,16","2,08",20.5,"2,03","2,22",
-01/01 11:30,ATP,United Cup,dura,Hurkacz H.,Kym J.,0.678,"1,52","3,20",-2.5,"1,93","2,21",22.5,"1,91","2,24",
-02/01 00:30,WTA,United Cup,dura,Parry D.,Raducanu E.,0.353,"2,95","1,61",+3.5,"2,13","2,03",20.5,"2,07","2,09",
+01/01 04:00,WTA,Brisbane,dura,Teichmann J.,Kawa K.,0.612,"1,70","2,68",-3.5,"2,19","1,98",20.5,"2,02","2,15",
+01/01 04:00,WTA,Brisbane,dura,Timofeeva M.,Kostovic T.,0.692,"1,50","3,37",-4.5,"2,21","1,96",20.5,"2,13","2,03",
+01/01 04:30,WTA,United Cup,dura,Vekic D.,Putintseva Y.,0.429,"2,47","1,86",+2.5,"2,08","2,16",20.5,"2,03","2,22",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+01/01 10:00,WTA,United Cup,dura,Chwalinska M.,Bencic B.,0.386,"2,75","1,73",+3.5,"2,02","2,23",20.5,"2,05","2,20",
+01/01 11:30,ATP,United Cup,dura,Hurkacz H.,Kym J.,0.687,"1,50","3,29",-2.5,"1,89","2,26",22.5,"1,92","2,22",
+02/01 00:30,WTA,United Cup,dura,Parry D.,Raducanu E.,0.343,"3,03","1,58",+3.5,"2,18","1,99",20.5,"2,08","2,08",
