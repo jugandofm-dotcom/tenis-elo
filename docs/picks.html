@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Picks del día</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15.5px/1.45 Barlow,system-ui,sans-serif}
+header{background:var(--night);color:#fff;padding:14px 16px 12px}header div,main,#fz{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:14px;color:var(--gris)}
+#fz{padding:14px 12px 0}main{padding:0 12px 24px}h2{font:700 20px/1.1 var(--num);margin:22px 2px 8px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden}.tx{padding:16px}.tx p{margin:0}.tx p+p{margin-top:10px}
+.no{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--sub)}.no b{color:var(--ink);display:block;font-size:17px;margin-bottom:3px}.no a{color:var(--court);font-weight:600}
+.ve{margin:12px 0 0;border-radius:10px;padding:11px 13px;background:var(--mid2);color:var(--midt)}.ve.si{background:var(--ok2);color:var(--okt)}.ve.ma{background:var(--ko2);color:var(--kot)}.ve b{display:block}.ve a{color:inherit;font-weight:600}
+.j{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;align-items:end;margin-top:12px}label{font-size:14px;color:var(--sub);display:block}input,select{width:100%;margin-top:4px;height:50px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;padding:0 12px}input[inputmode]{font:700 22px var(--num)}
+.b1{height:50px;border:0;border-radius:10px;background:var(--court);color:var(--on);font:600 16px/1.15 Barlow,sans-serif;cursor:pointer;width:100%}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--court);outline-offset:-2px}
+.pk>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 10px;padding:13px 16px;align-items:start}.pk>summary::-webkit-details-marker{display:none}.pk+.pk{border-top:1px solid var(--line2)}
+.pk .h{font:700 17px/1.35 var(--num);color:var(--sub)}.pk .n{font-size:16.5px;font-weight:600;line-height:1.25}.pk small{display:block;font-size:14px;font-weight:400;color:var(--sub);line-height:1.35}.pk .q{text-align:right;font:700 23px/1.1 var(--num)}.pk .q small{font-family:Barlow,sans-serif}
+.de{padding:0 16px 16px}.de ul{margin:0;padding:0 0 0 18px}.de li{margin:3px 0}.de>a{display:inline-block;margin-top:12px;color:var(--court);font-weight:600}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px}.k b{display:block;font:700 27px/1.1 var(--num)}.k span{font-size:13.5px;color:var(--sub);display:block}.pos{color:var(--ok)}.neg{color:var(--ko)}</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head><body><header><div><h1>Picks del día</h1><p id="up">Cinco apuestas sencillas con los números a favor. Por diversión, 1 €</p></div></header>
+<div id="fz"></div><main id="m"></main>
+<script src="sync.js?v=5"></script><script src="evalua.js?v=1"></script><script src="tope.js?v=1"></script>
+<script>
+const EJ=/[?&]ej\b/.test(location.search),K='misApuestas',M=document.getElementById('m'),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),n2=(x,d=2)=>x.toFixed(d).replace('.',','),num=t=>parseFloat(String(t).replace(',','.'));
+const lee=()=>{try{const v=JSON.parse(localStorage.getItem(K)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}},uni=()=>{let v=2;try{v=parseFloat(localStorage.getItem('unidadEur'))||2}catch(e){}return v};
+const hm=x=>new Date(x).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}),iso=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(d);
+const TI={ganador:'Ganador',set1:'1er set',hcp:'Hándicap juegos',tot:'Total juegos',s25:'Sets'};
+let D=null;const CU={},AB=new Set();if(EJ)document.getElementById('up').textContent='Ejemplo con partidos de otra semana. No sirve para apostar.';
+const dia=s=>new Date(s+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+const juicio=e=>e>=.03?['si','Paga algo más de lo que vale, según el modelo','Comprueba antes que la cuota siga ahí.']:e<-.07?['ma','Pagan poco','Yo la dejaría pasar.']:['','Tiene respaldo, pero no ventaja','A la larga, picks así pierden unos 4 céntimos por euro.'];
+function fila(x){const y=EJ?null:lee().find(b=>b.fun==='pick-'+x.mid),ya=!EJ&&Date.parse(x.ini)<=Date.now(),J=juicio(x.e),r='r'in x?(x.r===1?'✅ ':x.r===0?'❌ ':'➖ '):'';
+ return `<details class="pk" data-m="${esc(x.mid)}"${AB.has(x.mid)?' open':''}><summary><span class="h">${hm(x.ini)}</span><span class="n">${r}${esc(x.lab)}<small>${esc(x.a[1])} vs ${esc(x.b[1])}<br>${esc(x.t)} (${esc(x.c)})</small></span><span class="q">${n2(x.cuota)}<small>${esc(x.casa)}</small></span></summary>
+ <div class="de"><ul><li>Debería salir ${Math.round(x.q*100)} de cada 100 veces</li>${x.por.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${'r'in x?`<p class="ve"><b>${x.r===1?'Acertado':x.r===0?'Fallado':'Nulo'}</b>${esc(x.m||'')}</p>`:`<p class="ve ${J[0]}"><b>${J[1]}</b>${J[2]}</p>`}
+ ${y?`<p class="ve si">Apuntado: ${esc(y.lab)} a ${n2(y.cuota)}. <a href="apuestas.html">Verlo en Apuestas</a></p>`:ya||'r'in x?'':`<div class="j"><label>Cuota que te dan<input inputmode="decimal" data-cu value="${esc(CU[x.mid]??n2(x.cuota))}"></label><button type="button" class="b1" data-ap="${esc(x.mid)}">Lo he jugado por 1 €</button></div>`}<a href="${EJ?'ejemplo':'index'}.html#m${esc(x.mid)}">Ver el partido</a></div></details>`}
+function pinta(){if(!D)return M.innerHTML='<div class="no"><b>No se ha podido cargar</b>Comprueba la conexión y vuelve a entrar.</div>';
+ const h=iso(new Date()),A=EJ?D.slice(-1):D.filter(d=>d.d>=h&&d.L.length),R=D.filter(d=>d.fija).flatMap(d=>d.L).filter(x=>x.r===0||x.r===1),B=R.reduce((a,x)=>a+(x.r?x.cuota-1:-1),0);
+ M.innerHTML=(A.length?A.map(d=>`<h2>${EJ?'Un día cualquiera':d.d===h?'Hoy, '+dia(d.d):'Mañana, '+dia(d.d)}</h2>${d.fija||EJ?'':'<p style="margin:0 2px 8px;color:var(--sub);font-size:14px">Provisional: puede cambiar hasta esta noche.</p>'}<div class="f">${d.L.map(fila).join('')}</div>`).join(''):'<div class="no"><b>Aún no hay picks</b>Salen la tarde anterior, cuando la app descarga las cuotas (sobre las 15:30), y quedan fijos por la noche. <a href="picks.html?ej">Ver un ejemplo</a></div>')
+ +(R.length?`<h2>Cómo van</h2><div class="f k"><div><b>${R.filter(x=>x.r).length} de ${R.length}</b><span>acertados</span></div><div><b class="${B>=0?'pos':'neg'}">${(B>=0?'+':'−')+n2(Math.abs(B))} €</b><span>con 1 € en cada uno</span></div></div>`:'')
+ +'<h2>Qué esperar</h2><div class="f tx"><p>Son cinco al día para no tener que ir partido por partido. No aciertan más que el pick que pidas en cualquier otro: en la prueba con 346 días de 2026 salieron 57 de cada 100 y perdieron unos 4 céntimos por euro.</p><p>No hace falta jugarlos todos. Los cinco cada día serían 150 € apostados al mes, y lo normal sería perder unos 6 €.</p></div>'}
+M.addEventListener('toggle',e=>{const k=e.target.dataset.m;if(k)e.target.open?AB.add(k):AB.delete(k)},true);
+M.addEventListener('input',e=>{if('cu'in e.target.dataset)CU[e.target.closest('.pk').dataset.m]=e.target.value});
+M.addEventListener('click',e=>{const b=e.target.closest('[data-ap]');if(!b)return;const x=D.flatMap(d=>d.L).find(y=>y.mid===b.dataset.ap),o=num(CU[x.mid]??x.cuota);if(!(o>1)){b.textContent='Revisa la cuota';return}if(EJ){b.textContent='Es un ejemplo: no se guarda';return}
+ if(Tope.frena(b,1))return;const v=lee(),f='pick-'+x.mid;if(!v.some(z=>z.fun===f)){v.push({id:f,fun:f,creado:new Date().toISOString(),mod:Date.now(),mid:x.mid,ini:x.ini,hora:x.hora,t:x.t,c:x.c,s:x.s,a:x.a,b:x.b,tipo:TI[x.fam]||'Otra',k:x.k,jid:x.jid||null,sel:x.sel||null,lin:x.lin??null,lab:x.lab,casa:x.casa,cuota:o,stake:1/uni(),conf:1,nota:'Pick de la app',pj:null,pq:x.q,manual:null,mot:[]});
+ try{localStorage.setItem(K,JSON.stringify(v))}catch(z){b.textContent='No se pudo guardar';return}}pinta();Tope.pinta()});
+window.trasSync=()=>{if(D&&!M.contains(document.activeElement))pinta()};
+fetch('datos/picks_dia'+(EJ?'_ejemplo':'')+'.json?'+Date.now()).then(r=>r.ok?r.json():[]).then(d=>{D=d;const a=d.filter(z=>z.d>=iso(new Date()))[0]||(EJ&&d[d.length-1]);if(a&&a.L[0])AB.add(a.L[0].mid);pinta()}).catch(pinta);
+</script><script src="nav.js?v=9"></script></body></html>

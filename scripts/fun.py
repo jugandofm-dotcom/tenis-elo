@@ -293,9 +293,92 @@ def picks(filas, casas, ficha, movido, ahora=None):
         for x in H:
             if "r" not in x and x["mid"] in R:
                 x["r"] = acierta(x, R[x["mid"]])
+    picks_del_dia(N, ahora)
     PICKS.write_text(json.dumps(N, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     HIST.write_text(json.dumps(H[-6000:], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Picks: {sum(isinstance(v, list) for v in N.values())} partidos con recomendación, {len(mot)} descartados, {sum(x.get('r') in (0, 1) for x in H)} terminados")
+
+
+DIA, PRECIOS = RAIZ / "docs" / "datos" / "picks_dia.json", RAIZ / "docs" / "datos" / "precios.json"
+
+
+def picks_del_dia(N, ahora):
+    """Cinco picks al día (uno por partido, dos como mucho de cada tipo, mejor de 9 a 24 h). Se fijan la noche anterior a partir de las 22.
+    Es por comodidad: en la prueba con 2026 (346 días, 1.709 picks) acertaron el 57% y perdieron un 4,3%, lo mismo que cualquier otro pick."""
+    loc, L = ahora.astimezone(MADRID), _lee(DIA, [])
+    L = [d for d in L if d.get("fija") or d["d"] >= loc.date().isoformat()]
+    dia_de = lambda y: datetime.fromisoformat(y["ini"]).astimezone(MADRID)
+    for dia in (loc.date(), loc.date() + timedelta(days=1)):
+        k = dia.isoformat()
+        if any(d["d"] == k and d.get("fija") for d in L):
+            continue
+        L, S, c = [d for d in L if d["d"] != k], [], {}
+        for y in sorted((y for v in N.values() if isinstance(v, list) for y in v if dia_de(y).date() == dia and dia_de(y) > ahora), key=lambda y: (dia_de(y).hour < 9, -y["e"])):
+            if len(S) < 5 and c.get(y["fam"], 0) < 2 and all(z["mid"] != y["mid"] for z in S):
+                S.append(y)
+                c[y["fam"]] = c.get(y["fam"], 0) + 1
+        if S:
+            L.append({"d": k, "fija": int(dia == loc.date() or loc.hour >= 22), "L": sorted(S, key=lambda y: y["ini"])})
+    falta = {y["mid"] for d in L for y in d["L"] if "r" not in y}
+    if falta:
+        R = {}
+        for p in sorted((RAIZ / "datos" / "partidos").glob("*.csv"))[-3:]:
+            with open(p, newline="", encoding="utf-8") as fh:
+                R.update({r["match_id"]: r for r in csv.DictReader(fh) if r["match_id"] in falta})
+        for d in L:
+            for y in d["L"]:
+                if "r" not in y and y["mid"] in R:
+                    y["r"], y["m"] = acierta(y, R[y["mid"]]), R[y["mid"]]["resultado"]
+    L.sort(key=lambda d: d["d"])
+    DIA.write_text(json.dumps(L[-400:], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("Picks del día:", "; ".join(f"{d['d']}: {len(d['L'])}" for d in L[-2:]) or "ninguno")
+
+
+# las casas pagan de menos a los que tienen pocas opciones: (a, b) para pasar de la media de las casas a la frecuencia real (2026)
+NEUTRO = {"g": (0, 1.235), "s": (0, 1.171), "h": (0, 1.188), "o25": (.108, 1.288), "u25": (-.108, 1.288), "to": (-.031, 1.132), "tu": (.031, 1.132)}
+
+
+def prudente(k, q):
+    """Probabilidad para comprobar una cuota: la menor entre la de las casas sin margen y la corregida. Mejor quedarse corto que dar por buena una mala."""
+    if not q or not 0 < q < 1:
+        return None
+    a, b = NEUTRO.get(k) or NEUTRO[k[0]]
+    return round(min(q, 1 / (1 + math.exp(-(a + b * math.log(q / (1 - q)))))), 4)
+
+
+def precios(filas, casas, ahora=None):
+    """Para «¿Merece la pena esta cuota?»: probabilidad y mejor cuota de tus casas de cada apuesta de cada partido.
+    {mid: {ini, t, c, s, a, b, o: [[k, línea, prob, casa, cuota]]}}"""
+    ahora, M = ahora or datetime.now(timezone.utc), {}
+    par = lambda d: [(1 / v[0]) / (1 / v[0] + 1 / v[1]) for v in (d or {}).values() if v and v[0] and v[1]]
+    for f in filas:
+        mk, r = f.get("mk") or {}, f["r"]
+        if mk.get("justa") is None or not r.get("startTime"):
+            continue
+        ini = datetime.fromisoformat(r["startTime"].replace("Z", "+00:00"))
+        if ini < ahora:
+            continue
+        largo = r.get("tour") == "atp" and any(k in f["torneo"].lower() for k in ("australian open", "french open", "wimbledon", "us open")) and "qualif" not in (r.get("tournamentStage") or "").lower()
+        O = []
+
+        def mete(ks, lins, q, cs):
+            for l in (0, 1):
+                cu = {casas[c]: v[l] for c, v in (cs or {}).items() if c in casas and v and v[l]}
+                m = max(cu, key=cu.get) if cu else None
+                O.append([ks[l], lins[l], prudente(ks[l], q if l == 0 else 1 - q), m, cu.get(m)])
+        mete(("g0", "g1"), (None, None), mk["justa"], mk.get("casas"))
+        for ks, d in ((("s0", "s1"), mk.get("set1")), (("o25", "u25"), None if largo else mk.get("sets25"))):
+            v = par(d)
+            if len(v) >= 2:
+                mete(ks, (None, None), sum(v) / len(v), d)
+        for ln, q, cs in (mk.get("alt") or {}).get("h", []):
+            mete(("h0", "h1"), (ln, -ln), q, cs)
+        for ln, q, cs in (mk.get("alt") or {}).get("t", []):
+            mete(("to", "tu"), (ln, ln), q, cs)
+        M[r["matchId"]] = {"ini": ini.isoformat(), "hora": f["hora"], "t": f["torneo"], "c": f["circ"], "s": f.get("sup_txt") or f["sup"],
+                           "a": [(r.get("player1") or {}).get("playerId"), f["A"]["nombre"]], "b": [(r.get("player2") or {}).get("playerId"), f["B"]["nombre"]], "o": O}
+    PRECIOS.write_text(json.dumps({"hecho": ahora.isoformat(timespec="minutes"), "M": M}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Precios para comprobar cuotas: {len(M)} partidos")
 
 
 def cuenta_telegram():

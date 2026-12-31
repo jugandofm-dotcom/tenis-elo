@@ -3104,6 +3104,7 @@ def generar(filas):
         print("Aviso fun del día:", type(ex).__name__, ex)
     try:
         __import__("fun").picks([x[0] for v in bloques.values() for x in v], MIS_CASAS, ficha, movido)
+        __import__("fun").precios([x[0] for v in bloques.values() for x in v], MIS_CASAS)
     except Exception as ex:
         print("Aviso picks:", type(ex).__name__, ex)
     try:

@@ -57,12 +57,13 @@ h2.t{font:700 20px/1.1 var(--num);margin:20px 2px 8px}
 <div id="boleto"></div>
 <details class="card plg" id="aj"><summary>Ajustes: unidad, sincronizar y copia</summary>
  <label for="ueur">Tu unidad, en euros</label><input id="ueur" type="number" step="0.5" min="0.5" inputmode="decimal" style="max-width:120px">
+ <label for="utop">Tope de diversión al mes, en euros</label><input id="utop" type="number" step="5" min="0" inputmode="decimal" style="max-width:120px"><div class="nota">Lo máximo que quieres perder al mes entre la fun, los picks, los campeones y las cuotas que compruebes.</div>
  <div id="sync"></div>
  <h3>Copia de seguridad</h3><div class="nota" style="margin:0 0 8px">Las apuestas se guardan en este dispositivo. La app y el navegador guardan cada uno las suyas, salvo que los sincronices.</div>
  <button class="sec" onclick="exportar()">Copiar mis apuestas</button> <button class="sec" onclick="importar()">Pegar una copia</button>
  <textarea id="bk" rows="3" style="margin-top:8px;display:none"></textarea><button id="bkok" style="display:none;margin-top:6px" onclick="anadir()">Añadir esta copia</button></details>
 </div>
-<script src="comun.js?v=3"></script><script src="sync.js?v=4"></script><script src="notas.js?v=3"></script>
+<script src="comun.js?v=3"></script><script src="sync.js?v=5"></script><script src="notas.js?v=3"></script><script src="evalua.js?v=1"></script><script src="tope.js?v=1"></script>
 <script>
 const K='misApuestas',KU='unidadEur';
 const MOTIVOS=[['forma','🔥 Forma'],['mercado','💸 El dinero entra'],['precio','💶 Buen precio'],['fisico','🔋 Físico / cansancio'],['motiv','🎯 Motivación / puntos'],
@@ -77,7 +78,6 @@ const U=()=>{let v=2;try{v=parseFloat(localStorage.getItem(KU))||2}catch(e){}ret
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n2=x=>x==null||isNaN(x)?'–':x.toFixed(2).replace('.',',');
 const pc=(x,d=1)=>x==null||isNaN(x)?'–':(x>0?'+':'')+(x*100).toFixed(d).replace('.',',')+'%';
-let CIERRES={},CAMP={};
 /* ---------- formulario ---------- */
 function deco(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);const u=new Uint8Array([...b].map(c=>c.charCodeAt(0)));return JSON.parse(new TextDecoder().decode(u))}
 let P=null;
@@ -200,44 +200,12 @@ function guardarCombi(){const B=loadB();if(B.length<2)return;const o=parseFloat(
  const l=load();l.push(c);save(l);saveB([]);pintaBoleto();pinta();aviso('Combinada guardada');scrollTo(0,0)}
 function cancelar(){P=null;history.replaceState(null,'',location.pathname);pintaForm()}
 /* ---------- resultados ---------- */
-function sets(r){return (r||'').split(' ').map(x=>x.match(/^(\d+)-(\d+)/)).filter(Boolean).map(m=>[+m[1],+m[2]])}
-function evalua(b){ // el resultado manual manda, pero el CLV se calcula igual
- const r=evaluaAuto(b);return b.manual?{...r,res:b.manual,nota:null}:r}
-function evaluaAuto(b){ // devuelve {res:'W'|'L'|'P'|null, clv}
- if(b.combi){const E=b.legs.map(x=>evalua(x));
-  if(E.some(e=>e.res==='L'))return {res:'L',clv:clvCombi(b,E),legs:E};
-  if(E.some(e=>!e.res))return {res:null,clv:null,legs:E,nota:`${E.filter(e=>e.res).length} de ${E.length} resueltas`};
-  if(E.every(e=>e.res==='P'))return {res:'P',clv:null,legs:E};
-  return {res:'W',clv:clvCombi(b,E),legs:E}}
- if(b.camp){const x=CAMP[b.camp.k],j=b.camp.j;if(!x)return {res:null,clv:null}; // campeón o finalista de un torneo
-  if(b.camp.t==='final'){if(x.f.includes(j))return {res:'W',clv:null};return x.el.includes(j)||x.c||x.f.length>1?{res:'L',clv:null}:{res:null,clv:null,nota:'Sigue en el torneo'}}
-  return x.c?{res:x.c===j?'W':'L',clv:null}:x.el.includes(j)?{res:'L',clv:null}:{res:null,clv:null,nota:'Sigue en el torneo'}}
- const x=CIERRES[b.mid];if(!x)return {res:null,clv:null};
- if(x.e==='walkover')return {res:'P',clv:null,nota:'no se jugó'};
- const S=sets(x.r);if(!S.length)return {res:null,clv:null};
- const gw=S.reduce((a,s)=>a+s[0],0),gp=S.reduce((a,s)=>a+s[1],0),soy=b.jid===x.g;
- let res=null,clv=null;
- if(b.k==='g0'||b.k==='g1'){res=soy?'W':'L';const[c1,c2]=x.c;if(c1&&c2){const q=(1/c1)/(1/c1+1/c2);clv=b.cuota*(soy?q:1-q)-1}}
- else if(b.k==='s0'||b.k==='s1'){const ganaSet1Ganador=S[0][0]>S[0][1];res=(ganaSet1Ganador===soy)?'W':'L';
-  if(x.s1&&x.s1[x.g]&&x.s1[x.p]){const o=x.s1[b.jid],ot=x.s1[b.jid===x.g?x.p:x.g];clv=b.cuota*((1/o)/(1/o+1/ot))-1}}
- else if(b.k==='u25'||b.k==='o25'){const dos=S.length===2;res=(b.sel==='under')===dos?'W':'L';
-  if(x.s25&&x.s25.over&&x.s25.under){const o=x.s25[b.sel],ot=x.s25[b.sel==='under'?'over':'under'];clv=b.cuota*((1/o)/(1/o+1/ot))-1}}
- else if(b.k==='h0'||b.k==='h1'){const mio=soy?gw:gp,otro=soy?gp:gw,v=mio-otro+b.lin;res=v>0?'W':v<0?'L':'P';
-  if(x.h){const p1=b.jid===x.h.p1,L=String(p1?b.lin:-b.lin),o=x.h.l[L];if(o&&o[0]&&o[1]){const q1=(1/o[0])/(1/o[0]+1/o[1]);clv=b.cuota*(p1?q1:1-q1)-1}}}
- else if(b.k==='to'||b.k==='tu'){const t=gw+gp;res=t===b.lin?'P':((t>b.lin)===(b.sel==='over')?'W':'L');
-  if(x.t){const o=x.t[String(b.lin)];if(o&&o[0]&&o[1]){const qo=(1/o[0])/(1/o[0]+1/o[1]);clv=b.cuota*(b.sel==='over'?qo:1-qo)-1}}}
- if(x.e==='retirada'&&res)return {res:null,clv,nota:'retirada: márcala tú según tu casa'};
- return {res,clv}}
-function cuotaEf(b,E){ // las selecciones nulas salen de la combinada: se divide la cuota total por la suya
- if(!b.combi||!E)return b.cuota;return b.legs.reduce((q,x,i)=>E[i]&&E[i].res==='P'?q/x.cuota:q,b.cuota)}
-function clvCombi(b,E){if(!E.every(e=>e.clv!=null))return null;const prod=b.legs.reduce((a,x)=>a*x.cuota,1);
- return (b.cuota/prod)*E.reduce((a,e)=>a*(1+e.clv),1)-1}
-function ben(b,res,E){return res==='W'?(cuotaEf(b,E)-1)*b.stake:res==='L'?-b.stake:0}
+const {evalua,ben}=Evalua;
 /* ---------- pintar ---------- */
 let AGR='mot';
 const GRUPOS={mot:['Motivo',b=>(b.mot&&b.mot.length?b.mot:['sin']).map(k=>MOTN[k]||'Sin motivo')],tipo:['Mercado',b=>b.tipo],c:['Circuito',b=>b.c],cuota:['Cuota',b=>b.cuota<1.5?'menos de 1,50':b.cuota<2?'1,50-2,00':b.cuota<3?'2,00-3,00':'3,00 o más'],
  conf:['Confianza',b=>'★'.repeat(b.conf)],s:['Superficie',b=>b.s],casa:['Casa',b=>b.casa]};
-function pinta(){const l=load(),u=U();ueur.value=u;pintaSync();
+function pinta(){const l=load(),u=U();ueur.value=u;utop.value=Tope.max();pintaSync();
  const todo=l.map(b=>({b,...evalua(b)})),ev=todo.filter(e=>!e.b.fun);document.getElementById('sem').innerHTML=semana(ev,u)+funL(todo.filter(e=>e.b.fun),u);const res=ev.filter(e=>e.res);const sumS=res.reduce((a,e)=>a+(e.res==='P'?0:e.b.stake),0);
  const bn=res.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0);const cl=ev.filter(e=>e.clv!=null);const clv=cl.length?cl.reduce((a,e)=>a+e.clv,0)/cl.length:null;
  const ac=res.filter(e=>e.res==='W').length,fa=res.filter(e=>e.res==='L').length;
@@ -294,7 +262,7 @@ async function uneSync(){try{await Sync.unir(syncCodIn.value);aviso('Conectado: 
 function verCodigo(){const c=Sync.codigo();document.getElementById('syncCod').innerHTML=`<p style="font-size:13.5px;margin:8px 0 4px">Copia este código y pégalo en «Tengo un código» en el otro dispositivo (app, móvil u ordenador):</p><textarea readonly style="width:100%;height:70px;font-size:12px" onclick="this.select()">${esc(c)}</textarea><div class="nota">Trátalo como una contraseña: con él se ven tus apuestas.</div>`}
 window.trasSync=()=>{try{pinta()}catch(e){}};
 // las fun del día van aparte: no cuentan en el beneficio, ni en el valor, ni en tu regla de parar
-function funL(F,u){if(!F.length)return '';const R=F.filter(e=>e.res&&e.res!=='P'),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0)*u;return `<p style="margin:10px 0 0">🎉 Por diversión (<a href="fun.html">fun</a>, picks y <a href="campeones.html">campeones</a>), aparte: ${R.length?`<b>${R.filter(e=>e.res==='W').length} de ${R.length}</b> ganadas, <b class="${B>=0?'pos':'neg'}">${(B>=0?'+':'−')+Math.abs(B).toFixed(2).replace('.',',')} €</b>`:`${F.length} pendiente${F.length>1?'s':''}`}.</p>`}
+function funL(F,u){if(!F.length)return '';const R=F.filter(e=>e.res&&e.res!=='P'),B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0)*u;return `<p style="margin:10px 0 0">🎉 Por diversión (<a href="fun.html">fun</a>, <a href="picks.html">picks</a>, <a href="campeones.html">campeones</a> y <a href="cuota.html">cuotas</a>), aparte: ${R.length?`<b>${R.filter(e=>e.res==='W').length} de ${R.length}</b> ganadas, <b class="${B>=0?'pos':'neg'}">${(B>=0?'+':'−')+Math.abs(B).toFixed(2).replace('.',',')} €</b>`:`${F.length} pendiente${F.length>1?'s':''}`}.</p>${Tope.html(1)}`}
 function semana(ev,u){const S=ev.filter(e=>{const t=new Date(e.b.ini||e.b.creado).getTime();return t>=Date.now()-7*864e5&&t<=Date.now()+864e5}),R=S.filter(e=>e.res&&e.res!=='P');if(!S.length)return '';
  const B=R.reduce((a,e)=>a+ben(e.b,e.res,e.legs),0);
  let pico=0,ac=0,caida=0;for(const e of ev.filter(e=>e.res).sort((a,b)=>(a.b.ini||'').localeCompare(b.b.ini||''))){ac+=ben(e.b,e.res,e.legs);pico=Math.max(pico,ac);caida=pico-ac}
@@ -309,11 +277,12 @@ function exportar(){const t=JSON.stringify(load());bk.style.display='';bk.value=
 function importar(){bk.style.display='';bk.value='';bk.placeholder='Pega aquí la copia y pulsa Añadir';bkok.style.display='';bk.focus()}
 function anadir(){try{const n=JSON.parse(bk.value);if(!Array.isArray(n))throw 0;
  const l=load(),ids=new Set(l.map(x=>x.id));let k=0;for(const b of n)if(b.id&&!ids.has(b.id)){l.push(b);k++}save(l);aviso(k+' apuestas añadidas');bk.style.display='none';bkok.style.display='none';pinta()}catch(e){aviso('El texto no es una copia válida')}}
+utop.onchange=()=>{Tope.pon(utop.value);pinta()};
 ueur.onchange=()=>{try{localStorage.setItem(KU,ueur.value)}catch(e){}pinta()};
 let MODO_COMBI=false;
 function leeHash(){const m=location.hash.match(/add=([A-Za-z0-9_-]+)/);MODO_COMBI=/combi=1/.test(location.hash);
  if(m){try{P=deco(m[1]);P.gan=P.gan||{};P.s1=P.s1||{};P.s25=P.s25||{}}catch(e){P=null}}pintaForm()}
 window.addEventListener('hashchange',leeHash);leeHash();pintaBoleto();pinta();
-fetch('datos/campeones.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{CAMP=j.fin||{};pinta()}).catch(()=>{});
-fetch('datos/cierres.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{CIERRES=j;pinta()}).catch(()=>{});
-</script><script src="nav.js?v=8"></script></body></html>
+fetch('datos/campeones.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{Evalua.datos({camp:j.fin||{}});pinta()}).catch(()=>{});
+fetch('datos/cierres.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{Evalua.datos({cierres:j});pinta()}).catch(()=>{});
+</script><script src="nav.js?v=9"></script></body></html>

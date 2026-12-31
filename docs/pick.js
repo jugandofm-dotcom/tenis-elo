@@ -11,7 +11,7 @@ const st=document.createElement('style');st.textContent=`
 .pk .pie{margin:12px 0 0;font-size:13.5px;color:var(--sub)}`;document.head.appendChild(st);
 let D=null,H=null;const S={};
 const J=u=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
-const baja=()=>D?Promise.resolve():Promise.all([J('datos/picks'+(EJ?'_ejemplo':'')+'.json'),J('datos/picks_hist.json')]).then(([a,b])=>{D=a;H=(b||[]).filter(x=>x.r===0||x.r===1)});
+const baja=()=>D?Promise.resolve():Promise.all([J('datos/picks'+(EJ?'_ejemplo':'')+'.json'),J('datos/picks_hist.json')]).then(([a,b])=>{if(window.Tope)Tope.carga();D=a;H=(b||[]).filter(x=>x.r===0||x.r===1)});
 const lee=()=>{try{const v=JSON.parse(localStorage.getItem('misApuestas')||'[]');return Array.isArray(v)?v:[]}catch(e){return []}},uni=()=>{let v=2;try{v=parseFloat(localStorage.getItem('unidadEur'))||2}catch(e){}return v};
 const POR={fisico:['Mejor no apostar','Uno de los dos llega con dudas físicas: pidió al médico o se retiró hace poco.'],cuotas:['Aún no tenemos sus cuotas','Las casas ya pueden haberlas puesto, pero la app las descarga la tarde anterior al partido, sobre las 15:30, y otra vez por la noche. Vuelve a probar entonces.'],datos:['Mejor no apostar','Tenemos muy pocos partidos de alguno de los dos.']};
 function marca(){if(!H||H.length<20)return 'Desde el 1 de enero apuntamos todos los picks para ver cómo van de verdad.';
@@ -27,9 +27,9 @@ function dib(el,d){const id=d.id.slice(1);
  <p class="v${bien?' s':''}">${bien?'<b>Paga algo más de lo que vale, según el modelo</b>Comprueba la cuota antes: puede ser una casa que se ha quedado atrás. Aún no está demostrado que gane.':mal?'<b>Es lo mejor del partido, pero pagan poco</b>Yo lo dejaría pasar.':'<b>Tiene respaldo, pero no ventaja</b>Picks así aciertan 56 de cada 100 veces y aun así pierden unos 4 céntimos por euro.'}</p>
  ${av[0]?`<p class="pie"><b>En este partido ya hay un aviso del sistema: ${esc(av[0])} a ${esc(av[1]||'')}.</b> Ese va primero y es el que cuenta para tus 2 €.</p>`:''}
  <div class="bs">${y?`<a class="so" href="apuestas.html">Apuntado: ${esc(y.lab)} a ${n2(y.cuota)}</a>`:`${L.length>1?'<button type="button" data-k="ot">Ver otra opción</button>':''}<button type="button" class="p${L.length>1?'':' so'}" data-k="ap">Lo he jugado por 1 €</button>`}</div>
- <p class="pie">${marca()} Va aparte de tus apuestas del sistema.</p></div>`}
+ <p class="pie">${marca()} Va aparte de tus apuestas del sistema.</p>${!EJ&&window.Tope?Tope.html(1):''}<p class="pie"><a href="cuota.html${EJ?'?ej':''}#m${id}" style="color:var(--court);font-weight:600">¿Te ofrecen otra cuota? Compruébala</a></p></div>`}
 function apunta(d,b){if(EJ){b.textContent='Es un ejemplo: no se guarda';return}const id=d.id.slice(1),L=D[id],x=L[S[id].i%L.length],v=lee();if(v.some(z=>z.fun==='pick-'+id))return;
- const t=prompt(`¿A qué cuota has jugado «${x.lab}»?`,n2(x.cuota));if(t==null)return;const o=parseFloat(t.replace(',','.'));if(!(o>1)){b.textContent='Revisa la cuota';return}
+ const t=prompt(`¿A qué cuota has jugado «${x.lab}»?`,n2(x.cuota));if(t==null)return;const o=parseFloat(t.replace(',','.'));if(!(o>1)){b.textContent='Revisa la cuota';return}if(window.Tope&&Tope.cuenta().libre<1&&!confirm('Con este pasas de tu tope de diversión del mes. ¿Apuntarlo igual?'))return;
  v.push({id:'pick-'+id,fun:'pick-'+id,creado:new Date().toISOString(),mod:Date.now(),mid:id,ini:x.ini,hora:x.hora,t:x.t,c:x.c,s:x.s,a:x.a,b:x.b,tipo:TI[x.fam]||'Otra',k:x.k,jid:x.jid||null,sel:x.sel||null,lin:x.lin??null,lab:x.lab,casa:x.casa,cuota:o,stake:1/uni(),conf:1,nota:'Pick de la app',pj:null,pq:x.q,manual:null,mot:[]});
  try{localStorage.setItem('misApuestas',JSON.stringify(v));document.dispatchEvent(new Event('apuestas'))}catch(e){b.textContent='No se pudo guardar'}}
 document.addEventListener('click',e=>{const el=e.target.closest('.pk');if(!el)return;const b=e.target.closest('button');if(!b)return;const d=el.closest('details.pm'),id=d.id.slice(1),k=b.dataset.k;

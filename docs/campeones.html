@@ -26,8 +26,8 @@ h3{font:700 17px/1.2 var(--num);margin:16px 0 4px}.ri{display:grid;grid-template
 summary:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--court);outline-offset:-3px}
 @media(prefers-reduced-motion:reduce){.to>summary i{transition:none}}
 </style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head><body><header><div><h1>Campeón de torneo</h1><p id="up">Quién puede ganar cada torneo según su cuadro. Por diversión, 1 €</p></div></header>
-<main id="m"></main>
-<script src="sync.js?v=4"></script><script src="ava.js?v=2"></script>
+<div id="fz" style="max-width:720px;margin:0 auto;padding:14px 12px 0"></div><main id="m" style="padding-top:2px"></main>
+<script src="sync.js?v=5"></script><script src="evalua.js?v=1"></script><script src="tope.js?v=1"></script><script src="ava.js?v=2"></script>
 <script>
 const EJ=/[?&]ej\b/.test(location.search),K='misApuestas',M=document.getElementById('m'),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),n2=(x,d=2)=>x.toFixed(d).replace('.',',');
 const lee=()=>{try{const v=JSON.parse(localStorage.getItem(K)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}},uni=()=>{let v=2;try{v=parseFloat(localStorage.getItem('unidadEur'))||2}catch(e){}return v};
@@ -68,10 +68,10 @@ function dice(d){const i=d.querySelector('[data-cu]'),v=d.querySelector('[data-v
 M.addEventListener('input',e=>{if('cu'in e.target.dataset){const x=de_(e.target);CU[x.id+x.ti]=e.target.value;dice(x.d)}});
 M.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=de_(b);
  if(b.dataset.ti){TI[x.id]=b.dataset.ti;x.d.querySelector('[data-de]').innerHTML=detalle(x.t,x.J);dice(x.d);return}
- if(!('ap'in b.dataset))return;const o=num(CU[x.id+x.ti]||'');if(!(o>1)){b.textContent='Pon antes la cuota';x.d.querySelector('[data-cu]').focus();return}if(EJ){b.textContent='Es un ejemplo: no se guarda';return}
+ if(!('ap'in b.dataset))return;const o=num(CU[x.id+x.ti]||'');if(!(o>1)){b.textContent='Pon antes la cuota';x.d.querySelector('[data-cu]').focus();return}if(EJ){b.textContent='Es un ejemplo: no se guarda';return}if(Tope.frena(b,1))return;
  const L=lee(),f='camp-'+x.id+'-'+x.ti;if(!L.some(z=>z.fun===f)){L.push({id:f,fun:f,camp:{k:x.t.k,j:x.J.j,t:x.ti},creado:new Date().toISOString(),mod:Date.now(),ini:x.t.ini+'T12:00:00Z',tipo:x.ti==='camp'?'Campeón':'Finalista',lab:x.ti==='camp'?`${x.J.n} gana el torneo`:`${x.J.n} llega a la final`,t:`${x.t.t} (${x.t.circ})`,c:x.t.circ,s:x.t.sup,a:['',''],b:['',''],k:'camp',casa:'',cuota:o,stake:1/uni(),conf:1,nota:'',pj:Math.round(x.q*1e4)/1e4,manual:null,mot:[]});
-  try{localStorage.setItem(K,JSON.stringify(L))}catch(z){b.textContent='No se pudo guardar';return}}x.d.querySelector('[data-de]').innerHTML=detalle(x.t,x.J)});
+  try{localStorage.setItem(K,JSON.stringify(L))}catch(z){b.textContent='No se pudo guardar';return}}x.d.querySelector('[data-de]').innerHTML=detalle(x.t,x.J);Tope.pinta()});
 window.trasSync=()=>{if(D&&!M.contains(document.activeElement))pinta()};
 const J=(u,v)=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():v);
 Promise.all([J('datos/campeones'+(EJ?'_ejemplo':'')+'.json',{L:[]}),EJ?[]:J('datos/campeones_hist.json',[]).catch(()=>[])]).then(([d,h])=>{D=d;H=h;const p=d.L.find(t=>!t.empezado);if(p){AB.add('t'+p.k);const r=p.rec.find(r=>r.n===1);if(r)AB.add('j'+p.k+'-'+r.j)}pinta()}).catch(pinta);
-</script><script src="nav.js?v=8"></script></body></html>
+</script><script src="nav.js?v=9"></script></body></html>
