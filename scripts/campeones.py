@@ -5,8 +5,8 @@
 - Se calcula la probabilidad exacta de cada ronda. El cuadro solo pesa la mitad de lo que dice la cuenta: en la prueba con 362 torneos de 2026,
   los jugadores con un cuadro aparentemente muy fácil ganaron menos de lo previsto (11 de 354 cuando se esperaban 29).
 - Prueba (ajustado con ene-jun, comprobado con jul-dic de 2026): el favorito ganó 87 de 362
-  (se esperaban 70) y el elegido en la otra mitad, 35 de 360 (se esperaban 42). No hay cuotas antiguas de campeón, así que no se sabe
-  si da o quita dinero. Solo ATP y WTA (89 torneos): el favorito ganó 29 (esperados 23) y el otro 6 (esperados 13); por eso la web pide más cuota a los no favoritos. Las casas se quedan bastante más margen aquí que en un partido: por eso se pide una cuota mínima.
+  (se esperaban 70). Para «nuestra apuesta», ver `elige`. No hay cuotas antiguas de campeón, así que no se sabe
+  si da o quita dinero. Solo ATP y WTA (89 torneos): el favorito ganó 29 (esperados 23); nuestra apuesta, en `elige`; por eso la web pide más cuota a los no favoritos. Las casas se quedan bastante más margen aquí que en un partido: por eso se pide una cuota mínima.
 Salida: docs/datos/campeones.json, datos/cuadros.json (ids y cuadros leídos), docs/datos/campeones_hist.json (cómo acaban las recomendaciones)."""
 import csv
 import json
@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 
 import cuadros
+import elo
 from ranking import llano
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -95,15 +96,17 @@ def mezcla(R, m):
     return out
 
 
-def elige(q, vale, tope=.03):
-    """Favorito y, en la otra mitad del cuadro, el que más opciones tiene."""
-    N = len(q)
-    c = sorted((i for i in range(N) if vale[i]), key=lambda i: -q[i])
-    if not c:
-        return []
-    f = c[0]
-    o = next((i for i in c[1:] if (i < N // 2) != (f < N // 2) and q[i] >= tope), None)
-    return [f] + ([o] if o is not None else [])
+def elige(q, vale, seed, casillas):
+    """El favorito y «nuestra apuesta»: alguien que no sea el favorito ni uno de los dos primeros cabezas de serie, que venga en racha y cumpla
+    al menos otra condición (cuadro favorable, buen año en esa superficie, defiende semifinal o más); si no hay nadie en racha, que cumpla dos.
+    Ninguna condición suma opciones a lo que ya sabe el cálculo (362 torneos de 2026), pero esta combinación tampoco resta: en los
+    76 torneos ATP y WTA donde había alguien, llegó a la final en 14 (se esperaban 12,6) y ganó 6 (se esperaban 6,5). Se probaron una docena de reglas."""
+    c = sorted((i for i in range(len(q)) if vale[i]), key=lambda i: -q[i])
+    f = int(np.argmax(q))
+    v = [(i, casillas(i)) for i in c if i != f and seed[i] not in (1, 2) and .03 <= q[i] <= .2]
+    v = [(i, x) for i, x in v if sum(y[1] for y in x) >= 2]
+    v.sort(key=lambda z: (-z[1][1][1], -q[z[0]]))
+    return ([f] if vale[f] else [None]) + ([v[0][0]] if v else [])
 
 
 # ---------- descarga ----------
@@ -248,6 +251,16 @@ class Datos:
         for sx in ("hombres", "mujeres"):
             s.nom[sx] = cuadros.Nombres([(x[0], x[1], f"{(x[6] or '')[:4]}{9999 - int(x[5]) if str(x[5] or '').isdigit() else 0:05d}") for x in s.ind if x[3] == sx])
         s.E = {x["id"]: x for v in _lee(RAIZ / "datos" / "elo" / "elo.json", {}).values() for x in v}
+        s.H = defaultdict(list)   # {jugador: [(fecha, ganó, probabilidad según las casas)]}
+        for p in sorted((RAIZ / "datos" / "partidos").glob("*.csv"))[-14:]:
+            with open(p, newline="", encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    if r["estado"] != "walkover":
+                        q = elo.q_mercado(r)
+                        s.H[r["ganador_id"]].append((r["fecha"], 1, q))
+                        s.H[r["perdedor_id"]].append((r["fecha"], 0, q and 1 - q))
+        for v in s.H.values():
+            v.sort(key=lambda x: x[0])
         s.P = defaultdict(list)
         for p in sorted((RAIZ / "datos" / "partidos").glob("*.csv"))[-3:]:
             with open(p, newline="", encoding="utf-8") as fh:
@@ -372,36 +385,44 @@ def analiza(t, D, cat, sup, hoy, slam=False):
         j = ids[i]
         return D.E[j]["nombre"] if j in D.E else "un clasificado" if j == "q" else B[i][0][0].title() if not isinstance(B[i][0], str) else ""
 
-    def porque(i):
-        L, x = [], fic(i)
-        if x:
-            u = [p for p in x["partidos"] if p[12] != "walkover" and SUP.get(p[3]) == sup and (hoy - date.fromisoformat(p[0])).days <= 365]
-            g = sum(bool(p[10]) for p in u)
-            if len(u) >= 6:
-                L.append(f"En {sup}, {g} victorias y {len(u) - g} derrotas en el último año")
+    def casillas(i):
+        """[[qué, cumple, dato]] de las cuatro condiciones."""
+        x, L = fic(i), []
         m, z = medio[-1][i], base[-1][i]
-        if z >= 1.08 * m:
-            L.append(f"El cuadro le viene bien: {pc(z)} de ganar, y con un sorteo cualquiera tendría {pc(m)}")
-        elif z <= .92 * m:
-            L.append(f"El cuadro no le ayuda: {pc(z)} de ganar, y con un sorteo cualquiera tendría {pc(m)}")
+        L.append(["Cuadro favorable", int(z >= 1.08 * m), f"{pc(z)} de ganar, y con un sorteo cualquiera {pc(m)}"])
+        u = [h for h in D.H[ids[i]] if h[0] < t["ini"]][-10:]
+        g, y = sum(h[1] for h in u), [h[1] - h[2] for h in u if h[2]]
+        L.append(["En racha", int(len(y) >= 6 and g >= 6 and sum(y) / len(y) >= .05), f"{g} victorias en sus últimos {len(u)} partidos" + (", más de lo que esperaban las casas" if y and sum(y) / len(y) >= .05 else ", lo que esperaban las casas o menos" if y else "")])
+        u = [p for p in (x or {}).get("partidos", []) if p[12] != "walkover" and SUP.get(p[3]) == sup and p[0] < t["ini"] and (ini - date.fromisoformat(p[0])).days <= 365]
+        g = sum(bool(p[10]) for p in u)
+        L.append([f"Buen año en {sup}", int(len(u) >= 6 and g / len(u) >= .62), f"{g} victorias y {len(u) - g} derrotas"])
+        from contexto import defiende
+        y = defiende(x, t["ciudad"].split(",")[0].title(), ini) or {}
+        if x and not y.get("nada", True):
+            q_ = y["campeon"] or y["ronda"] in ("Final", "Semi-finals")
+            L.append(["Defiende puntos", int(q_), "aquí el año pasado " + (y["txt"].replace("campeón", "campeona") if sx == "mujeres" else y["txt"]).replace("en final", "en la final").replace("en 1ª ronda o 2ª", "en las primeras rondas")])
         else:
-            L.append("El cuadro ni le ayuda ni le perjudica")
-        c = [(p * (1 - w), n, k) for k, o in rivales(i) for _, n, p, w in o if k != "Final"]
+            L.append(["Defiende puntos", 0, "no jugó aquí el año pasado"])
+        return L
+
+    def contra(i, f):
+        L, c = [], [(p * (1 - w), n, k) for k, o in rivales(i) for _, n, p, w in o if k != "Final"]
         if c:
             _, n, k = max(c)
-            L.append(f"Antes de la final, su cruce más peligroso es {n} ({k.lower()})")
-        if x:
-            from contexto import defiende
-            y = defiende(x, t["ciudad"].split(",")[0].title(), ini)
-            if y and not y.get("nada") and (y["campeon"] or y["ronda"] in ("Final", "Semi-finals")):
-                L.append("Aquí el año pasado " + y["txt"].replace("en final", "en la final"))
+            L.append(f"Su cruce más peligroso antes de la final es {n} ({k.lower()})")
+        if i != f and (i < N // 2) == (f < N // 2) and not (L and nombre(f) in L[0]):
+            L.append(f"{nombre(f)}, quien más opciones tiene, va por su mitad del cuadro")
+        if base[-1][i] <= .92 * medio[-1][i]:
+            L.append("El cuadro le perjudica")
         return L
 
     empezado = bool(hechas) or hoy > ini
     if not empezado:
         orden = [i for i in np.argsort(-q)[:14] if ids[i] in D.E]
         vale = [i in orden and int(D.E[ids[i]]["partidos"]) >= 10 and bool(fic(i)) and not fisico(fic(i), hoy) for i in range(N)]
-        t["rec"] = [{"j": ids[i], "q": round(float(q[i]), 4), "qf": round(float(Q[-2][i]), 4), "por": porque(i)} for i in elige(q, vale)]
+        f = int(np.argmax(q))
+        t["rec"] = [{"j": ids[i], "n": n, "q": round(float(q[i]), 4), "qf": round(float(Q[-2][i]), 4), "a": casillas(i), "contra": contra(i, f)}
+                    for n, i in enumerate(elige(q, vale, seed, casillas)) if i is not None]
     J = []
     for i in np.argsort(-q):
         i = int(i)
@@ -451,11 +472,11 @@ def main():
     for c, t in M["t"].items():
         if t.get("res") and (t["res"]["el"] or t["res"]["f"]):
             fin[c] = t["res"]
-        for n, r in enumerate(t.get("rec", [])):
-            h = H.setdefault(c + r["j"], {"k": c, "j": r["j"], "n": n, "ini": t["ini"]})
-            h["q"] = r["q"]
+        for r in t.get("rec", []):
+            h = H.setdefault(c + r["j"], {"k": c, "j": r["j"], "ini": t["ini"]})
+            h.update(n=r["n"], q=r["q"], qf=r["qf"])
             if t.get("res", {}).get("c"):
-                h["r"] = int(t["res"]["c"] == r["j"])
+                h["r"], h["rf"] = int(t["res"]["c"] == r["j"]), int(t["res"]["c"] == r["j"] or r["j"] in t["res"]["f"])
     # una recomendación que cambió antes de empezar no cuenta
     vig = {c + r["j"] for c, t in M["t"].items() for r in t.get("rec", [])}
     H = {k: v for k, v in H.items() if v["k"] not in M["t"] or k in vig}
