@@ -5214,5 +5214,19 @@
 "alt": 15.0,
 "tz": "Europe/Rome",
 "ciudad": "Olbia"
+},
+"Courmayeur|Italy": {
+"lat": 45.79659,
+"lon": 6.96893,
+"alt": 1224.0,
+"tz": "Europe/Rome",
+"ciudad": "Courmayeur"
+},
+"Luanda|Angola": {
+"lat": -8.83682,
+"lon": 13.23432,
+"alt": 73.0,
+"tz": "Africa/Luanda",
+"ciudad": "Luanda"
 }
 }
