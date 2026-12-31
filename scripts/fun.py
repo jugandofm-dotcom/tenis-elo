@@ -85,9 +85,9 @@ def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=
         if not all(F):
             motivo[r.get("matchId")] = "datos"
             continue
-        if any(not x.get("partidos") or hace(x["partidos"][0][0]) > 120 for x in F):   # meses sin jugar: ni sus números ni su cuota dicen mucho
-            motivo[r.get("matchId")] = "parado"
-            continue
+        # vuelve tras más de dos meses: se avisa, pero no se descarta. Medido en 2025-26: en el primer partido tras 120 días o más ganan lo que dicen
+        # las casas (357 partidos), y apostar siempre contra ellos pierde como cualquier otra cosa
+        nota = [f"{y[1]} vuelve tras {hace(x['partidos'][0][0])} días sin partidos en nuestros datos: puede llegar mejor o peor de lo que dicen sus números" for y, x in zip(J, F) if x.get("partidos") and hace(x["partidos"][0][0]) > 90]
         if any(hace(m[0]) <= 14 for x in F for m in x.get("mto") or []) or any(p[12] == "retirada" and not p[10] and hace(p[0]) <= 21 for x in F for p in x["partidos"][:3]):
             motivo[r.get("matchId")] = "fisico"
             continue   # con dudas físicas en cualquiera de los dos, fuera el partido entero
@@ -101,7 +101,7 @@ def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=
         def mete(fam, k, q, x, cu, lab, por, **mas):
             cu = {casas[c]: o for c, o in cu.items() if c in casas and o and cmin <= o <= cmax}
             if cu and .2 < q < .95 and mas.get("jid") not in flojos:
-                out.append({**base, "fam": fam, "k": k, "q": round(prob(MODF.get(k) or (fam if fam != "hcp" else "hcp-" if mas["neg"] else "hcp+"), q, x, mod), 4), "cu": cu, "lab": lab, "por": por, **mas})
+                out.append({**base, "fam": fam, "k": k, "q": round(prob(MODF.get(k) or (fam if fam != "hcp" else "hcp-" if mas["neg"] else "hcp+"), q, x, mod), 4), "cu": cu, "lab": lab, "por": por + nota, **mas})
 
         todas = lambda d, l: {c: v[l] for c, v in (d or {}).items() if v and v[0] and v[1]}
         justo = lambda d: (lambda v: sum(v) / len(v) if len(v) >= 2 else None)([(1 / v[0]) / (1 / v[0] + 1 / v[1]) for v in (d or {}).values() if v and v[0] and v[1]])
