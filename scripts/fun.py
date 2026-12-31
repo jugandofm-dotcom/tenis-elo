@@ -85,6 +85,9 @@ def candidatos(filas, casas, ficha, movido, ahora, cmin=None, cmax=None, motivo=
         if not all(F):
             motivo[r.get("matchId")] = "datos"
             continue
+        if any(not x.get("partidos") or hace(x["partidos"][0][0]) > 120 for x in F):   # meses sin jugar: ni sus números ni su cuota dicen mucho
+            motivo[r.get("matchId")] = "parado"
+            continue
         if any(hace(m[0]) <= 14 for x in F for m in x.get("mto") or []) or any(p[12] == "retirada" and not p[10] and hace(p[0]) <= 21 for x in F for p in x["partidos"][:3]):
             motivo[r.get("matchId")] = "fisico"
             continue   # con dudas físicas en cualquiera de los dos, fuera el partido entero
