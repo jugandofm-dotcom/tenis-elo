@@ -204,6 +204,7 @@ def repasa(crudo, mid, nombres, casas, pin, ahora, ya, ya0):
         if o >= a["min"]:
             if ahora - datetime.fromisoformat(a["vt"]) >= timedelta(minutes=AGUANTE):
                 a.update(casa=casa, cuota=o, val=True)
+                a.pop("bet", None)   # la paga otra casa que sí acabamos de ver
                 ya0.discard(a["id"])   # cuenta como nuevo: se confirma y se pregunta por Winamax
                 n += 1
         elif a["casa"] in casas:
@@ -324,7 +325,7 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from combinar import vale
         # 📉 la cuota debería bajar y tu casa aún paga con valor
-        op = PV.oportunidad(prev.get(mid), p, casas)
+        op = None if es_bet else PV.oportunidad(prev.get(mid), p, casas)
         if op and f"m-{mid}-{op[0]}" not in ya:
             lo, casa, o, minima, falta = op
             h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
@@ -336,6 +337,14 @@ def main():
             apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "prevision",
                     "jugador": (n1, n2)[lo], "lado": lo, "casa": casa, "cuota": o, "justa_pin": "", "apertura": "", "pts": round(falta, 1)})
             nuevos += 1
+        if es_bet and toca[mid].get("rev"):   # ya ha esperado: se pregunta a bet365 ahora mismo (confirma.py)
+            for a in crudo:
+                if a.get("mid") == mid and a.get("bet") and not a.get("val") and not a.get("conf") and a.get("jug") in (n1, n2):
+                    g, l = toca[mid]["g"], (n1, n2).index(a["jug"])
+                    a["min"], a["val"] = int(100 * (1 / g[0] + 1 / g[1]) * g[l] + 1) / 100, True
+                    ya0.discard(a["id"])
+                    nuevos += 1
+            continue
         if not es_bet:
             nuevos += repasa(crudo, mid, (n1, n2), casas, pins.get(mid), ahora, ya, ya0)
         # una de tus casas paga más de lo que marca Pinnacle: 3% o más, o 1% si Pinnacle acaba de moverse 1,5+ pts hacia él
@@ -353,13 +362,14 @@ def main():
                 # 🔷 (q) Pinnacle se está moviendo hacia él · 🏷️ (k) solo paga más que Pinnacle, sin movimiento
                 o, aid = c[lk], f"{'q' if se_mueve else 'k'}-{mid}-{lk}"
                 if aid not in ya and 1.3 <= o <= 4 and o * pl >= (1.01 if se_mueve else 1.03):
-                    # no suena a la primera: la cuota tiene que aguantar AGUANTE min (cuenta desde el primer aviso de ese jugador). bet365 (--bet) ya llega comprobada
+                    # no suena a la primera: la cuota tiene que aguantar AGUANTE min (cuenta desde el primer aviso de ese jugador).
+                    # bet365 (--bet) sale de una foto de hace rato: espera igual y luego solo suena si se comprueba en directo
                     vt = min([a["vt"] for a in crudo if a.get("vt") and a.get("mid") == mid and a.get("jug") == (n1, n2)[lk]] + [ahora.isoformat()])
-                    listo = es_bet or ahora - datetime.fromisoformat(vt) >= timedelta(minutes=AGUANTE)
+                    listo = not es_bet and ahora - datetime.fromisoformat(vt) >= timedelta(minutes=AGUANTE)
                     h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
                     pts = f"{sube:.1f}".replace(".", ",")
                     crudo.append({"id": aid, "inicio": ini, "min": int(100 / pl + 1) / 100, "mid": mid, "jug": (n1, n2)[lk],
-                                  "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "casa": casa, "cuota": o, "val": listo, "vt": vt,
+                                  "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "casa": casa, "cuota": o, "val": listo, "vt": vt, **({"bet": 1} if es_bet else {}),
                                   "por": f"Pinnacle se ha movido {pts} pts hacia ahí" + (" y bet365 sigue igual" if es_bet else "") if se_mueve else "paga más que Pinnacle",
                                   "titulo": f"🔷 Pinnacle se mueve hacia {(n1, n2)[lk]}" if se_mueve else f"🏷️ {casa} paga más que Pinnacle"})
                     ya.add(aid)
@@ -447,16 +457,24 @@ def main():
     for mid, pin in ({} if es_bet else pins).items():
         if mid in est:
             est[mid]["pin"] = (1 / pin[0]) / (1 / pin[0] + 1 / pin[1])
-    precios = {x["matchId"]: leer(x)[1] for x in datos}
+    precios = {x["matchId"]: {} if es_bet else leer(x)[1] for x in datos}   # la foto de bet365 no vale como precio de ahora
     try:
         import confirma
         confirma.aplicar(crudo, ahora)   # cuota exacta en las casas españolas antes de avisar
+        for m, v in confirma.leer().get("p", {}).items() if es_bet else ():
+            if m in precios and v["t"] == ahora.isoformat():
+                precios[m] = dict(v["c"])
         for a in crudo:
             if a.get("wes") and a["id"] not in ya0 and a.get("mid") in precios:
                 l = (cerca[a["mid"]][1:3]).index(a["jug"])
                 precios[a["mid"]].setdefault("Winamax", [a["wmx"], 0] if l == 0 else [0, a["wmx"]])
     except Exception as ex:
         print("Vigía: aviso confirmar:", type(ex).__name__, ex)
+    for a in crudo:   # bet365 sin comprobar (sin cupo o fallo): mejor callar que avisar con una cuota vieja
+        if a.get("bet") and a.get("val") and not a.get("conf"):
+            a["val"] = False
+            nuevos -= 1
+            print("Vigía: bet365 sin comprobar, no se avisa:", a["jug"])
     try:
         # hay avisos nuevos y en esta mirada no tocaba Winamax: se pregunta solo por los días de esos avisos
         if nuevos and not any("Winamax" in c for c in precios.values()) and any(a.get("val") and a["id"] not in ya0 and not a.get("wes") for a in crudo):

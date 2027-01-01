@@ -18,6 +18,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 RUTA = RAIZ / "datos" / "confirma.json"
 CASAS = {"winamax.es": "Winamax", "bet365.es": "bet365", "betfair.es": "Betfair", "betway.es": "Betway", "codere.es": "Codere"}
 MAX_DIA, VALE_MIN = 8, 180
+MAX_RESTO = 4   # de esas 8, como mucho 4 para avisos que ya vemos en otra lista; el resto se guarda para bet365, que solo se puede ver así
 T = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
@@ -75,8 +76,9 @@ def aplicar(crudo, ahora):
             v = C["p"].get(mid)
             if all(a.get("conf") for a in g):
                 continue
-            if not v or ahora - T(v["t"]) > timedelta(minutes=VALE_MIN):
-                if C["n"] >= MAX_DIA or OP._uso()["n"] >= OP.LIMITE - 2:
+            bet = any(a.get("bet") and not a.get("conf") for a in g)
+            if not v or ahora - T(v["t"]) > timedelta(minutes=5 if bet else VALE_MIN):
+                if C["n"] >= MAX_DIA or not bet and C.get("resto", 0) >= MAX_RESTO or OP._uso()["n"] >= OP.LIMITE - 2:
                     continue
                 fx = _partido(C, mid, g[0]["inicio"], ahora)
                 if not fx:
@@ -87,6 +89,7 @@ def aplicar(crudo, ahora):
                     continue
                 d = OP._get("odds", fixtureId=fx[0])
                 C["n"] += 1
+                C["resto"] = C.get("resto", 0) + (not bet)
                 cs, url = {}, {}
                 for slug, b in ((d.get("bookmakerOdds") if isinstance(d, dict) else None) or {}).items():
                     if slug in CASAS and not b.get("suspended") and b.get("bookmakerIsActive") is not False:
@@ -104,8 +107,10 @@ def aplicar(crudo, ahora):
                     continue
                 l = v["j"].index(a["jug"])
                 op = {k: c[l] for k, c in v["c"].items()}
-                if a.get("casa") and a["casa"] not in op and a.get("cuota"):
+                if not a.get("bet") and a.get("casa") and a["casa"] not in op and a.get("cuota"):
                     op[a["casa"]] = a["cuota"]   # Sportium y Versus no están aquí: vale lo que vimos
+                if not op:
+                    continue
                 a["casa"], a["cuota"] = max(op.items(), key=lambda kv: kv[1])
                 a["cs"] = {**(a.get("cs") or {}), **op}
                 a["conf"], a["val"] = v["t"], a["cuota"] >= a["min"] and a["cuota"] <= 4.5

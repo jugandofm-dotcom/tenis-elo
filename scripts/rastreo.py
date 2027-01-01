@@ -70,10 +70,10 @@ def en_espera(ts, hechas):
         return []
     out = []
     for a in cr:
-        if a.get("vt") and not a.get("val") and not a.get("conf") and hechas.get(a["id"] + a["vt"], 0) < 2 \
+        if a.get("vt") and not a.get("val") and not a.get("conf") and hechas.get(a["id"] + a["vt"], 0) < (1 if a.get("bet") else 2) \
                 and ts - datetime.fromisoformat(a["vt"]).timestamp() >= V.AGUANTE * 60:
             hechas[a["id"] + a["vt"]] = hechas.get(a["id"] + a["vt"], 0) + 1
-            out.append({"mid": a["mid"], "lado": int(a["id"][-1]), "pts": 0, "p": 0, "min": 0, "rev": 1, "fuerte": 1})
+            out.append({"mid": a["mid"], "lado": int(a["id"][-1]), "pts": 0, "p": 0, "min": 0, "rev": 1, "fuerte": 1, **({"bet": 1} if a.get("bet") else {})})
     return out
 
 
@@ -154,6 +154,16 @@ def main(fin, ahora=time.time, duerme=time.sleep):
         # segunda mirada a los avisos en espera: si la cuota aguanta, suenan
         if ts - mirada >= 120:
             rev = [x for x in en_espera(ts, hechas) if x["mid"] in cerca]
+            try:
+                g = json.loads((TMP / "pins.json").read_text(encoding="utf-8"))["p"]
+            except (OSError, ValueError, KeyError):
+                g = {}
+            rb = [{**x, "g": g[x["mid"]], "c": g[x["mid"]]} for x in rev if x.get("bet") and x["mid"] in g]
+            rev = [x for x in rev if not x.get("bet")]
+            if rb:
+                log("Rastreo: comprobar bet365 en directo:", ", ".join(cerca[x["mid"]][1 + x["lado"]] for x in rb))
+                escribe("toca_bet.json", rb)
+                pide("TOCA bet")
             if rev:
                 log(f"Rastreo: segunda mirada a {len(rev)} avisos en espera")
                 escribe("toca_pin.json", rev)
