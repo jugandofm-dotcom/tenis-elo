@@ -364,6 +364,33 @@ def lineas_mercado():
         d = json.loads(p.read_text(encoding="utf-8"))
         for k, v in d["lineas"].items():
             todas[k] = dict(v, hora=d["hora"])
+    return de_vigia(todas)
+
+
+def de_vigia(todas):
+    """Partidos que se quedaron fuera de la descarga de cuotas (programados más tarde): el vigía sí las mira cada hora.
+    Sin esto la web enseñaba nuestra estimación sola (Friedsam-Siskova, 1 de enero de 2027: 57% contra el 43% de Pinnacle)."""
+    try:
+        v = json.loads((RAIZ / "datos" / "vigia.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return todas
+    largo = {c: k for k, c in MIS_CASAS.items()}
+    n = 0
+    for mid, x in v.items():
+        if (todas.get(mid) or {}).get("justa") is not None:
+            continue
+        casas = {largo.get(k, k): list(o) for k, o in (x.get("uc") or {}).items() if o and min(o[:2]) > 1}
+        q = x.get("pin") or (sum(PV.sin_margen(*o[:2]) for o in casas.values()) / len(casas) if casas else None)
+        if not q or not 0 < q < 1:
+            continue
+        m = dict(todas.get(mid) or {}, justa=round(q, 4), hora=x.get("hora") or "")
+        if casas:
+            m["casas"] = {**casas, **(m.get("casas") or {})}
+            m.setdefault("ganador", [round(sum(o[i] for o in casas.values()) / len(casas), 3) for i in (0, 1)] + [len(casas)])
+        todas[mid] = m
+        n += 1
+    if n:
+        print(f"Cuotas del vigía para {n} partidos sin descarga")
     return todas
 
 
@@ -2943,7 +2970,7 @@ def generar(filas):
                 pr = "" if pA is None else f"{(pA if lado == 0 else 1 - pA) * 100:.0f}%"
                 qj = mk.get("justa")
                 pj_ = (qj if lado == 0 else 1 - qj) if qj is not None else ((pA if lado == 0 else 1 - pA) if pA is not None else None)
-                sub, cls = ("" if qj is not None else "nuestra"), ""
+                sub, cls = ("" if qj is not None else "sin cuotas aún"), ""
                 g_, a_ = mk.get("ganador"), mk.get("apertura")
                 if g_ and g_[0] and g_[1] and a_ and all(a_):
                     mv = (PV.sin_margen(g_[0], g_[1]) - PV.sin_margen(a_[0], a_[1])) * 100 * (1 if lado == 0 else -1)
