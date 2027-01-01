@@ -188,6 +188,30 @@ def monta(C):
             "ini": S[0]["ini"], "legs": [pata(x) for x in S]}
 
 
+FONDO = RAIZ / "docs" / "datos" / "fun_fondo.json"
+
+
+def fondo(filas, casas, ficha, movido, ahora=None):
+    """Todo lo que puede entrar en «Hazla a tu medida» (docs/mifun.js): las mismas opciones con los números a favor que usa la fun del día, con más margen de
+    cuota. {"hecho", "M": {mid: [ini, torneo, circuito, pista, a, b]}, "O": [[mid, fam, k, q, lab, línea, sel, jid, {casa: cuota}, [motivos]]]}"""
+    ahora = ahora or datetime.now(timezone.utc)
+    G = {}
+    for x in candidatos(filas, casas, ficha, movido, ahora, 1.12, 3.2):
+        G.setdefault((x["mid"], x["fam"], x["k"]), []).append(x)
+    M, O = {}, []
+    for L in G.values():   # de cada mercado con muchas líneas, las tres mejores de precio en cuotas distintas
+        L.sort(key=lambda x: -x["q"] * max(x["cu"].values()))
+        S = []
+        for x in L:
+            if len(S) < 3 and all(abs(math.log(max(x["cu"].values()) / max(y["cu"].values()))) > .12 for y in S):
+                S.append(x)
+        for x in S:
+            M[x["mid"]] = [x["ini"], x["t"], x["c"], x["s"], x["a"], x["b"], x["hora"]]
+            O.append([x["mid"], x["fam"], x["k"], x["q"], x["lab"], x.get("lin"), x.get("sel"), x.get("jid"), x["cu"], x["por"]])
+    FONDO.write_text(json.dumps({"hecho": ahora.isoformat(timespec="minutes"), "opt": OPT, "M": M, "O": O}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Fun a medida: {len(O)} opciones de {len(M)} partidos")
+
+
 def acierta(x, r):
     """1 acierta, 0 falla, -1 nula (no se jugó, hubo retirada o quedó justo en la línea: cada casa tiene su norma)."""
     if r["estado"] != "completo":
@@ -297,6 +321,8 @@ def picks(filas, casas, ficha, movido, ahora=None):
             if "r" not in x and x["mid"] in R:
                 x["r"] = acierta(x, R[x["mid"]])
     picks_del_dia(N, ahora)
+    import argumento
+    argumento.escribir(filas, N, movido)
     PICKS.write_text(json.dumps(N, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     HIST.write_text(json.dumps(H[-6000:], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Picks: {sum(isinstance(v, list) for v in N.values())} partidos con recomendación, {len(mot)} descartados, {sum(x.get('r') in (0, 1) for x in H)} terminados")
