@@ -1,7 +1,7 @@
 """Cuotas de Pinnacle desde PinnFeed (plan gratis: 1.000 consultas al día, 30 s de retraso). Clave en PINNFEED_KEY.
 
 Se cruza con nuestros partidos por apellido e inicial de los DOS jugadores y por la hora. Empieza a prueba: se compara con
-OddsPapi en la misma mirada y solo se usa en los avisos cuando 30 partidos o más coinciden (vale()). Estado en datos/pinnfeed.json.
+OddsPapi en la misma mirada y solo se usa en los avisos cuando 10 partidos o más coinciden (vale()); el 1-ene-2027, 13 de 13 con 0,01 puntos de diferencia como mucho. Estado en datos/pinnfeed.json.
 --prueba enseña el plan y qué tenis hay ahora mismo."""
 import json
 import os
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nombres as NB  # noqa: E402
 
 RUTA = Path(__file__).resolve().parent.parent / "datos" / "pinnfeed.json"
-MIN_PARTIDOS, MEDIANA_MAX, P90_MAX = 30, .7, 2.5   # puntos de probabilidad
+MIN_PARTIDOS, MEDIANA_MAX, P90_MAX = 10, .7, 2.5   # puntos de probabilidad
 
 
 def _get(ruta, **p):

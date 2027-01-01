@@ -236,8 +236,9 @@ def main():
     if es_extra and not extra_permitida(ahora):
         print("Vigía: mirada extra no necesaria")
         return
-    # cada 3 horas mira también todos los de mañana, para pillar las líneas recién abiertas
-    lejos = not es_extra and not es_pin and not es_bet and datetime.now(MADRID).hour % 3 == 0
+    # de 8 a 24 h, cada pasada mira también todos los de mañana: ahí salen los 📉, antes de que la cuota se mueva. De noche o si el gasto va justo, cada 3 horas
+    h = datetime.now(MADRID).hour
+    lejos = not es_extra and not es_pin and not es_bet and (h % 3 == 0 or h >= 8 and ritmo_ok(ahora))
     cerca = proximos(ahora, 48 if lejos else 24 if es_pin else 16 if es_bet else 8)
     if not cerca:
         print("Vigía: no hay partidos en las próximas 8 horas; no se mira nada")
