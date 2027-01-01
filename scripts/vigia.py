@@ -28,7 +28,9 @@ except Exception:
 USO = RAIZ / "datos" / "vigia_uso.json"
 # 🔷/🏷️: la cuota tiene que seguir ahí este rato antes de avisar. Diciembre de 2026 (analisis/sost.py): en Winamax 8 de cada 10 duraban menos de 5 min y
 # no valían nada al cierre; en bet365, las que aguantaban 10 min valían +3,5% al cierre (todas, +1,7%) y luego duraban más de una hora
-AGUANTE = 10
+# Si VARIAS casas o más pagan la mínima, suena al momento: si baja una, quedan las otras (analisis/varias.py: a los 15 min seguía alguna en el 86% con dos
+# casas y en el 72% con una; en las fotos del vigía, 10 de 12 con dos o más y 4 de 8 con una)
+AGUANTE, VARIAS = 10, 2
 MAX_EXTRA = int(os.environ.get("MAX_EXTRA", "18"))
 ANT_COLS = ["visto", "match_id", "inicio", "tipo", "jugador", "lado", "casa", "cuota", "justa_pin", "apertura", "pts"]
 MADRID = timezone(timedelta(hours=1))
@@ -194,7 +196,7 @@ def pon_winamax(crudo, precios, cerca):
 
 
 def repasa(crudo, mid, nombres, casas, pin, ahora, ya, ya0):
-    """Avisos 🔷/🏷️ en espera: suenan si la cuota sigue ahí AGUANTE min después; si ya ha bajado, se olvidan (pueden volver a salir)."""
+    """Avisos 🔷/🏷️ en espera: suenan si la cuota sigue ahí AGUANTE min después o si ya la pagan VARIAS casas; si ya ha bajado, se olvidan (pueden volver a salir)."""
     n = 0
     for a in [a for a in crudo if a.get("mid") == mid and a.get("vt") and not a.get("val") and not a.get("conf") and a.get("jug") in nombres]:
         l = nombres.index(a["jug"])
@@ -202,7 +204,7 @@ def repasa(crudo, mid, nombres, casas, pin, ahora, ya, ya0):
             a["min"] = int(100 * (1 / pin[0] + 1 / pin[1]) * pin[l] + 1) / 100   # Pinnacle también ha podido moverse
         casa, o = max(((k, c[l]) for k, c in casas.items()), key=lambda x: x[1])
         if o >= a["min"]:
-            if ahora - datetime.fromisoformat(a["vt"]) >= timedelta(minutes=AGUANTE):
+            if sum(c[l] >= a["min"] for c in casas.values()) >= VARIAS or ahora - datetime.fromisoformat(a["vt"]) >= timedelta(minutes=AGUANTE):
                 a.update(casa=casa, cuota=o, val=True)
                 a.pop("bet", None)   # la paga otra casa que sí acabamos de ver
                 ya0.discard(a["id"])   # cuenta como nuevo: se confirma y se pregunta por Winamax
@@ -368,7 +370,8 @@ def main():
                     # no suena a la primera: la cuota tiene que aguantar AGUANTE min (cuenta desde el primer aviso de ese jugador).
                     # bet365 (--bet) sale de una foto de hace rato: espera igual y luego solo suena si se comprueba en directo
                     vt = min([a["vt"] for a in crudo if a.get("vt") and a.get("mid") == mid and a.get("jug") == (n1, n2)[lk]] + [ahora.isoformat()])
-                    listo = not es_bet and ahora - datetime.fromisoformat(vt) >= timedelta(minutes=AGUANTE)
+                    varias = sum(q[lk] >= int(100 / pl + 1) / 100 for q in casas.values()) >= VARIAS
+                    listo = not es_bet and (varias or ahora - datetime.fromisoformat(vt) >= timedelta(minutes=AGUANTE))
                     h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
                     pts = f"{sube:.1f}".replace(".", ",")
                     crudo.append({"id": aid, "inicio": ini, "min": int(100 / pl + 1) / 100, "mid": mid, "jug": (n1, n2)[lk],
