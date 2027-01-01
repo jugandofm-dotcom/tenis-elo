@@ -1,13 +1,16 @@
 """Manda a Telegram los avisos nuevos de docs/alertas.json (clave 'dinero'), una sola vez cada uno.
 De 0:00 a 8:00 no manda nada (silencio.py): lo de la noche sale junto en el mensaje de buenos días; si a las 10 no ha salido, suelto.
-TELEGRAM_AMIGOS (opcional): ids de otras personas separados por comas. Solo reciben los avisos, nunca los mensajes de buenos días y de la noche, que llevan tus apuestas.
+Amigos: INVITADOS lleva la huella (sha256) de su @usuario en minúsculas. Cuando pulsan Iniciar en el bot, se apunta su id, cifrado
+con el token porque el repositorio es público. Para quitar a alguien, borrar su huella. TELEGRAM_AMIGOS (opcional): más ids, separados por comas. Solo reciben los avisos, nunca los mensajes de buenos días y de la noche, que llevan tus apuestas.
 Secretos: TELEGRAM_TOKEN y TELEGRAM_CHAT. Si faltan, no hace nada. --prueba manda un mensaje de comprobación."""
-import json, os, re, sys, urllib.error, urllib.parse, urllib.request
+import hashlib, hmac, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 ENVIADOS = RAIZ / "datos" / "telegram_enviados.json"
+AMIGOS = RAIZ / "datos" / "telegram_amigos.json"
+INVITADOS = {"c74ba394c9a37ef10cb54276fd7caf983f67eb0b9cee518d2281b12933f5e8f4"}
 
 
 from combinar import WEB  # noqa: E402
@@ -38,6 +41,49 @@ def leer_enviados():
         return json.loads(ENVIADOS.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+
+
+def _clave(uso, h):
+    return hmac.new(os.environ["TELEGRAM_TOKEN"].strip().encode(), f"{uso}:{h}".encode(), hashlib.sha256).digest()
+
+
+def cifra(h, chat):
+    c = bytes(a ^ b for a, b in zip(str(chat).zfill(20).encode(), _clave("id", h))).hex()
+    return c + _clave("ok", h + c).hex()[:16]
+
+
+def descifra(h, x):
+    c, firma = x[:40], x[40:]
+    if not hmac.compare_digest(_clave("ok", h + c).hex()[:16], firma):
+        return None   # cambió el token: tendrá que pulsar Iniciar otra vez
+    return str(int(bytes(a ^ b for a, b in zip(bytes.fromhex(c), _clave("id", h)))))
+
+
+def novedades():
+    with urllib.request.urlopen(f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN'].strip()}/getUpdates", timeout=30) as r:
+        return json.load(r).get("result", [])
+
+
+def invitados():
+    """{huella: id} de los invitados que ya han pulsado Iniciar. Nunca escribe nombres ni ids en el registro."""
+    try:
+        g = json.loads(AMIGOS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        g = {}
+    R = {h: i for h in INVITADOS if h in g and (i := descifra(h, g[h]))}
+    if INVITADOS - set(R):
+        try:
+            for u in novedades():
+                m = u.get("message") or {}
+                h = hashlib.sha256(((m.get("from") or {}).get("username") or "").lower().encode()).hexdigest()
+                if h in INVITADOS and h not in R and (m.get("chat") or {}).get("type") == "private":
+                    R[h] = str(m["chat"]["id"])
+                    AMIGOS.write_text(json.dumps({k: cifra(k, v) for k, v in R.items()}), encoding="utf-8")
+                    manda("✅ Ya estás dentro. Aquí te llegarán los avisos de cuotas de tenis en cuanto salgan (de 00:00 a 8:00 no se manda nada). El sistema está a prueba: no asegura ganancias.", R[h])
+                    print("Telegram: un invitado nuevo ha entrado")
+        except Exception as ex:
+            print("Telegram: no se pudo mirar si hay invitados nuevos:", type(ex).__name__)
+    return R
 
 
 def nocturnos():
@@ -77,7 +123,8 @@ def main():
             ya[a["id"]] = a["inicio"]; n += 1
     # los amigos no tienen mensaje de buenos días: los de la noche les llegan sueltos a partir de las 8
     amigos = [x for x in re.split(r"[,;\s]+", os.environ.get("TELEGRAM_AMIGOS") or "") if re.fullmatch(r"\d{5,15}", x)]
-    for k, chat in enumerate(amigos):
+    amigos = {**{str(k): x for k, x in enumerate(amigos)}, **{h[:8]: i for h, i in invitados().items()}}
+    for k, chat in amigos.items():
         for a in L:
             c = f"amigo{k}:{a['id']}"
             if c not in ya and manda(texto(a), chat):
