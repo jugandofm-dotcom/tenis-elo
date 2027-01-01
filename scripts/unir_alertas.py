@@ -31,8 +31,12 @@ def unir(mio, suyo, quien):
     for a in lista:
         b = max((x for x in todos if x["id"] == a["id"] and x.get("conf")), key=lambda x: x["conf"], default=None)
         if b and b["conf"] > (a.get("conf") or ""):
-            a.update({k: b[k] for k in ("casa", "cuota", "val", "conf", "wmx", "wes", "wv", "urls") if k in b})
-        elif not a.get("wmx"):
+            a.update({k: b[k] for k in ("casa", "cuota", "val", "conf", "wmx", "wes", "wv", "urls", "cs") if k in b})
+        if not a.get("cs"):
+            b2 = next((x for x in todos if x.get("cs") and x.get("mid") == a.get("mid") and x.get("jug") == a.get("jug")), None)
+            if b2:
+                a["cs"] = b2["cs"]
+        if not (b and b["conf"] == a.get("conf")) and not a.get("wmx"):
             b = next((x for x in todos if x.get("wmx") and x.get("mid") == a.get("mid") and x.get("jug") == a.get("jug")), None)
             if b:
                 a["wmx"] = b["wmx"]

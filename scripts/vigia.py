@@ -26,6 +26,9 @@ try:
 except Exception:
     LENTAS = {}
 USO = RAIZ / "datos" / "vigia_uso.json"
+# 🔷/🏷️: la cuota tiene que seguir ahí este rato antes de avisar. Diciembre de 2026 (analisis/sost.py): en Winamax 8 de cada 10 duraban menos de 5 min y
+# no valían nada al cierre; en bet365, las que aguantaban 10 min valían +3,5% al cierre (todas, +1,7%) y luego duraban más de una hora
+AGUANTE = 10
 MAX_EXTRA = int(os.environ.get("MAX_EXTRA", "18"))
 ANT_COLS = ["visto", "match_id", "inicio", "tipo", "jugador", "lado", "casa", "cuota", "justa_pin", "apertura", "pts"]
 MADRID = timezone(timedelta(hours=1))
@@ -83,7 +86,7 @@ def apunta_rastreo(datos, cerca):
         w = csv.writer(fh)
         if nuevo:
             w.writerow(["visto", "match_id", "inicio", "jugador", "lado", "pts_pinnacle", "minutos", "prob_pinnacle", "casa", "cuota", "valor"])
-        for m in mv:
+        for m in (x for x in mv if not x.get("rev")):
             _, casas = leer(por.get(m["mid"]) or {})
             if casas and m["mid"] in cerca:
                 casa, c = max(casas.items(), key=lambda kv: kv[1][m["lado"]])
@@ -181,10 +184,32 @@ def pon_winamax(crudo, precios, cerca):
     """Apunta en cada aviso lo que paga ahora Winamax a ese jugador (wmx) y si alguna vez llegó a la mínima (wv)."""
     for a in crudo:
         c, v = (precios.get(a.get("mid")) or {}).get("Winamax"), cerca.get(a.get("mid"))
+        if v and a.get("jug") in v[1:3] and precios.get(a["mid"]):
+            o = {k: q[v[1:3].index(a["jug"])] for k, q in precios[a["mid"]].items()}
+            a["cs"] = {**(a.get("cs") or {}), **{k: q for k, q in o.items() if q > 1}}   # lo que paga cada casa: para ver si una canta
         if c and v and a.get("jug") in v[1:3] and c[v[1:3].index(a["jug"])] > 1:
             a["wmx"] = c[v[1:3].index(a["jug"])]
             if a.get("min") and a["wmx"] >= a["min"]:
                 a["wv"] = 1
+
+
+def repasa(crudo, mid, nombres, casas, pin, ahora, ya, ya0):
+    """Avisos 🔷/🏷️ en espera: suenan si la cuota sigue ahí AGUANTE min después; si ya ha bajado, se olvidan (pueden volver a salir)."""
+    n = 0
+    for a in [a for a in crudo if a.get("mid") == mid and a.get("vt") and not a.get("val") and not a.get("conf") and a.get("jug") in nombres]:
+        l = nombres.index(a["jug"])
+        if pin:
+            a["min"] = int(100 * (1 / pin[0] + 1 / pin[1]) * pin[l] + 1) / 100   # Pinnacle también ha podido moverse
+        casa, o = max(((k, c[l]) for k, c in casas.items()), key=lambda x: x[1])
+        if o >= a["min"]:
+            if ahora - datetime.fromisoformat(a["vt"]) >= timedelta(minutes=AGUANTE):
+                a.update(casa=casa, cuota=o, val=True)
+                ya0.discard(a["id"])   # cuenta como nuevo: se confirma y se pregunta por Winamax
+                n += 1
+        elif a["casa"] in casas:
+            crudo.remove(a)
+            ya.discard(a["id"])
+    return n
 
 
 def leer(x):
@@ -311,6 +336,8 @@ def main():
             apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini, "tipo": "prevision",
                     "jugador": (n1, n2)[lo], "lado": lo, "casa": casa, "cuota": o, "justa_pin": "", "apertura": "", "pts": round(falta, 1)})
             nuevos += 1
+        if not es_bet:
+            nuevos += repasa(crudo, mid, (n1, n2), casas, pins.get(mid), ahora, ya, ya0)
         # una de tus casas paga más de lo que marca Pinnacle: 3% o más, o 1% si Pinnacle acaba de moverse 1,5+ pts hacia él
         pin = pins.get(mid)
         ppin = (1 / pin[0]) / (1 / pin[0] + 1 / pin[1]) if pin else None
@@ -326,17 +353,20 @@ def main():
                 # 🔷 (q) Pinnacle se está moviendo hacia él · 🏷️ (k) solo paga más que Pinnacle, sin movimiento
                 o, aid = c[lk], f"{'q' if se_mueve else 'k'}-{mid}-{lk}"
                 if aid not in ya and 1.3 <= o <= 4 and o * pl >= (1.01 if se_mueve else 1.03):
+                    # no suena a la primera: la cuota tiene que aguantar AGUANTE min (cuenta desde el primer aviso de ese jugador). bet365 (--bet) ya llega comprobada
+                    vt = min([a["vt"] for a in crudo if a.get("vt") and a.get("mid") == mid and a.get("jug") == (n1, n2)[lk]] + [ahora.isoformat()])
+                    listo = es_bet or ahora - datetime.fromisoformat(vt) >= timedelta(minutes=AGUANTE)
                     h = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
                     pts = f"{sube:.1f}".replace(".", ",")
                     crudo.append({"id": aid, "inicio": ini, "min": int(100 / pl + 1) / 100, "mid": mid, "jug": (n1, n2)[lk],
-                                  "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "casa": casa, "cuota": o, "val": True,
+                                  "partido": f"{n1} vs {n2} · {h:%d/%m %H:%M}", "casa": casa, "cuota": o, "val": listo, "vt": vt,
                                   "por": f"Pinnacle se ha movido {pts} pts hacia ahí" + (" y bet365 sigue igual" if es_bet else "") if se_mueve else "paga más que Pinnacle",
                                   "titulo": f"🔷 Pinnacle se mueve hacia {(n1, n2)[lk]}" if se_mueve else f"🏷️ {casa} paga más que Pinnacle"})
                     ya.add(aid)
                     apunta({"visto": datetime.now(MADRID).strftime("%Y-%m-%d %H:%M"), "match_id": mid, "inicio": ini,
                             "tipo": "pin_mueve" if se_mueve else "pinnacle", "jugador": (n1, n2)[lk], "lado": lk, "casa": casa, "cuota": o,
                             "justa_pin": round(1 / pl, 3), "apertura": "", "pts": round((o * pl - 1) * 100, 1)})
-                    nuevos += 1
+                    nuevos += listo
         if es_bet:
             continue
         e = est.get(mid)

@@ -107,6 +107,7 @@ def aplicar(crudo, ahora):
                 if a.get("casa") and a["casa"] not in op and a.get("cuota"):
                     op[a["casa"]] = a["cuota"]   # Sportium y Versus no están aquí: vale lo que vimos
                 a["casa"], a["cuota"] = max(op.items(), key=lambda kv: kv[1])
+                a["cs"] = {**(a.get("cs") or {}), **op}
                 a["conf"], a["val"] = v["t"], a["cuota"] >= a["min"] and a["cuota"] <= 4.5
                 if "Winamax" in v["c"]:
                     a["wmx"], a["wes"] = v["c"]["Winamax"][l], 1

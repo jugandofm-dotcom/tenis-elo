@@ -60,6 +60,23 @@ def movidos(base, pins, cerca, ts):
     return out
 
 
+def en_espera(ts, hechas):
+    """Avisos 🔷/🏷️ que ya han esperado lo suyo: hay que volver a mirar si la cuota sigue ahí (dos intentos como mucho)."""
+    if datetime.fromtimestamp(ts, V.MADRID).hour < 8:
+        return []
+    try:
+        cr = json.loads((V.RAIZ / "docs" / "alertas.json").read_text(encoding="utf-8")).get("dinero_crudo") or []
+    except (OSError, ValueError):
+        return []
+    out = []
+    for a in cr:
+        if a.get("vt") and not a.get("val") and not a.get("conf") and hechas.get(a["id"] + a["vt"], 0) < 2 \
+                and ts - datetime.fromisoformat(a["vt"]).timestamp() >= V.AGUANTE * 60:
+            hechas[a["id"] + a["vt"]] = hechas.get(a["id"] + a["vt"], 0) + 1
+            out.append({"mid": a["mid"], "lado": int(a["id"][-1]), "pts": 0, "p": 0, "min": 0, "rev": 1, "fuerte": 1})
+    return out
+
+
 def cada(ts, usadas=0):
     """Segundos entre lecturas: de madrugada (no se avisa) cada 10 min; de 8 a 24 h se reparten las consultas gratis que quedan, nunca menos de 45 s."""
     L = datetime.fromtimestamp(ts, V.MADRID)
@@ -79,7 +96,7 @@ def main(fin, ahora=time.time, duerme=time.sleep):
             usadas = (PF._get("account").get("usage") or {}).get("restRequestsToday") or 0
         except Exception as ex:  # noqa: BLE001
             log("Rastreo: no pude leer el uso de PinnFeed:", type(ex).__name__)
-    vacias, cerca = 0, {}
+    vacias, cerca, hechas = 0, {}, {}
     while True:
         ts = ahora()
         dt = datetime.fromtimestamp(ts, timezone.utc)
@@ -134,6 +151,14 @@ def main(fin, ahora=time.time, duerme=time.sleep):
                 fallos += 1
                 mem.clear()
                 log("Rastreo: fallo:", type(ex).__name__, getattr(ex, "code", ""), str(ex)[:120])
+        # segunda mirada a los avisos en espera: si la cuota aguanta, suenan
+        if ts - mirada >= 120:
+            rev = [x for x in en_espera(ts, hechas) if x["mid"] in cerca]
+            if rev:
+                log(f"Rastreo: segunda mirada a {len(rev)} avisos en espera")
+                escribe("toca_pin.json", rev)
+                mirada = ts
+                pide("TOCA pin")
         # miradas a ciegas: cada 14 min; si Pinnacle cubre casi todo, la mitad (si no se mueve, casi nunca hay nada)
         if ts - ciega >= (1680 if cubre >= .6 else 840):
             ciega = ts

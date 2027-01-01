@@ -77,6 +77,20 @@ def combinar(lista):
             extra = f" · Paga más: Winamax {nw} {'✅' if llega else '❌ no llega'}{conf}"
         else:
             extra = f" · Paga más: {mejor['casa']} {cu} · Winamax: " + (f"{nw} {'✅' if llega else '❌ no llega'}{conf}" if w else "sin dato, míralo")
+        # qué otras casas valen (para repartir) y si la mejor canta: paga un 6% más que cualquier otra
+        cs = {}
+        for a in g:
+            cs.update(a.get("cs") or {})
+        cs[mejor["casa"]] = mejor["cuota"]
+        if w:
+            cs[PREFERIDA] = w
+        cj = lambda x: f"{x:.2f}".replace(".", ",")
+        paga = w if casa == PREFERIDA and w else mejor["cuota"]
+        otras = sorted(((o, k) for k, o in cs.items() if k != casa), reverse=True)
+        buenas = [f"{k} {cj(o)}" for o, k in otras if mins and o >= max(mins)]
+        dis = f" · También vale en: {', '.join(buenas[:3])}" if buenas else ""
+        if len(otras) > 1 and paga > 1.06 * otras[0][0]:
+            dis = f" · ⚠️ Canta: {casa} paga mucho más que las demás (la siguiente, {otras[0][1]} {cj(otras[0][0])}" + (", que también vale: más discreta)" if buenas else ")")
         # si Winamax llega (o llegó alguna vez) el id cambia: el móvil vuelve a sonar una sola vez
         pw = "w" if llega or any(a.get("wv") for a in g) else ""
         eti = "PINNACLE Y MODELO" if {"🔷", "📉"} <= set(fam) else next(v for k, v in ETIQUETA.items() if k in fam)
@@ -86,5 +100,5 @@ def combinar(lista):
         dato = {"mid": mid, "jug": jug, "partido": g[0].get("partido"), "tor": tor, "fam": fam, "casa": mejor["casa"], "cuota": mejor["cuota"], "wmx": w,
                 "min": max(mins) if mins else 1.01, "i": next((a["i"] for a in g if a.get("i")), None)}   # para el historial
         out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "d": dato, **({"url": urls[casa], "casa": casa} if urls.get(casa) else {}), "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {eti} · {jug} a {pag} en {casa}",
-                    "texto": (extra + mn)[3:] + " · " + " y ".join(por).replace("pinnacle", "Pinnacle") + (f" · {tor}" if tor else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
+                    "texto": (extra + mn + dis)[3:] + " · " + " y ".join(por).replace("pinnacle", "Pinnacle") + (f" · {tor}" if tor else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos
