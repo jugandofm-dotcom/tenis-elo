@@ -1,26 +1,26 @@
 hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_justo_A,min_hcp_A,min_hcp_B,total_justo,min_mas,min_menos,avisos
-02/01 00:30,WTA,Auckland,dura,Grabher J.,Ku Y.,0.391,"2,71","1,74",+2.5,"2,24","2,01",20.5,"2,03","2,22",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-02/01 00:30,WTA,Auckland,dura,Burillo Escorihuela I.,Hontama M.,0.292,"3,57","1,47",+4.5,"2,12","2,05",19.5,"2,00","2,16",
-02/01 00:30,WTA,Auckland,dura,Mandlik E.,Erjavec V.,0.571,"1,82","2,43",-2.5,"2,11","2,05",20.5,"2,01","2,15",
-02/01 00:30,WTA,United Cup,dura,Parry D.,Raducanu E.,0.347,"3,00","1,59",+3.5,"2,19","1,98",20.5,"2,12","2,04",
+02/01 00:30,WTA,Auckland,dura,Burillo Escorihuela I.,Hontama M.,0.292,"3,57","1,47",+4.5,"2,11","2,05",19.5,"2,00","2,16",
+02/01 00:35,WTA,United Cup,dura,Parry D.,Raducanu E.,0.347,"3,00","1,59",+3.5,"2,19","1,98",20.5,"2,12","2,04",
+02/01 00:40,WTA,Auckland,dura,Grabher J.,Ku Y.,0.391,"2,71","1,74",+2.5,"2,24","2,01",21.5,"2,23","2,02",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+02/01 00:40,WTA,Auckland,dura,Mandlik E.,Erjavec V.,0.571,"1,82","2,43",-2.5,"2,11","2,05",20.5,"2,00","2,16",
 02/01 01:00,ATP,Brisbane,dura,Samuel T.,Travaglia S.,0.741,"1,39","3,98",-3.5,"1,87","2,30",21.5,"2,04","2,08",
 02/01 01:00,ATP,Brisbane,dura,Kwon S.,Rocha H.,0.676,"1,52","3,17",-3.5,"2,09","2,03",21.5,"1,97","2,15",
 02/01 01:00,ATP,Brisbane,dura,Trungelliti M.,Purcell M.,0.353,"2,92","1,59",+3.5,"1,94","2,20",21.5,"1,96","2,16",Purcell M.: retirada/walkover hace 20 días (2026-12-13)
 02/01 01:00,WTA,Brisbane,dura,Sasnovich A.,Cabrera L.,0.884,"1,18","8,97",-6.5,"1,97","2,20",17.5,"2,03","2,13",
 02/01 01:00,WTA,Brisbane,dura,Gadecki O.,Noha Akugue N.,0.653,"1,59","3,00",-3.5,"1,99","2,18",20.5,"2,10","2,06",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 02/01 02:00,ATP,United Cup,dura,Fils A.,Fery A.,0.804,"1,28","5,26",-4.5,"1,91","2,24",20.5,"2,19","1,95",
-02/01 02:00,WTA,Auckland,dura,Selekhmeteva O.,Barry M.,0.906,"1,17","11,26",-6.5,"1,91","2,38",17.5,"2,17","2,07",Barry M.: valoración provisional (3 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-02/01 02:00,WTA,Auckland,dura,Montgomery R.,Podoroska N.,0.646,"1,61","2,94",-3.5,"2,06","2,10",20.5,"2,03","2,14",
-02/01 02:00,WTA,Auckland,dura,Dolehide C.,Aksu A.,0.714,"1,48","3,70",-4.5,"2,12","2,12",20.5,"2,26","2,00",
+02/01 02:00,WTA,Auckland,dura,Dolehide C.,Aksu A.,0.714,"1,48","3,70",-4.5,"2,13","2,11",20.5,"2,24","2,01",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+02/01 02:10,WTA,Auckland,dura,Selekhmeteva O.,Barry M.,0.906,"1,17","11,26",-6.5,"1,93","2,36",17.5,"2,16","2,08",Barry M.: valoración provisional (3 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+02/01 02:10,WTA,Auckland,dura,Montgomery R.,Podoroska N.,0.646,"1,61","2,94",-3.5,"2,06","2,10",20.5,"2,01","2,15",
 02/01 02:30,ATP,Brisbane,dura,Fearnley J.,Muller A.,0.722,"1,43","3,71",-4.5,"2,31","1,86",21.5,"2,16","1,97",
 02/01 02:30,ATP,Brisbane,dura,Hewitt C.,Bu Y.,0.266,"3,87","1,40",+3.5,"2,11","2,01",22.5,"2,21","1,93",
 02/01 02:30,ATP,Brisbane,dura,Svajda Z.,Dimitrov G.,0.455,"2,31","1,93",+1.5,"2,06","2,15",22.5,"2,05","2,16",
 02/01 02:30,WTA,Brisbane,dura,Sramkova R.,Bronzetti L.,0.650,"1,60","2,97",-3.5,"2,03","2,13",20.5,"2,05","2,11",
-02/01 02:30,WTA,Brisbane,dura,Begu I.,Day K.,0.343,"3,03","1,58",+3.5,"2,16","2,01",20.5,"2,04","2,12",
+02/01 02:30,WTA,Brisbane,dura,Begu I.,Day K.,0.343,"3,03","1,58",+3.5,"2,15","2,01",20.5,"2,04","2,12",
 02/01 03:00,WTA,United Cup,dura,Cocciaretto E.,Tauson C.,0.374,"2,78","1,66",+3.5,"2,02","2,14",20.5,"2,01","2,15",
-02/01 03:30,WTA,Auckland,dura,Mikulskyte J.,Arango E.,0.237,"4,38","1,36",+4.5,"2,31","1,89",19.5,"2,03","2,13",
 02/01 03:30,WTA,Auckland,dura,Pigato L.,Sorribes Tormo S.,0.491,"2,12","2,04",+0.5,"2,06","2,10",20.5,"2,03","2,13",
-02/01 03:30,WTA,Auckland,dura,Das A.,Knutson G.,0.154,"6,87","1,25",,–,–,,–,–,Das A.: valoración provisional (1 partidos) | Sin saque/resto de los dos: solo mercado de ganador.
+02/01 03:40,WTA,Auckland,dura,Mikulskyte J.,Arango E.,0.237,"4,38","1,36",+4.5,"2,29","1,90",19.5,"2,02","2,15",
+02/01 03:40,WTA,Auckland,dura,Das A.,Knutson G.,0.154,"6,87","1,25",,–,–,,–,–,Das A.: valoración provisional (1 partidos) | Sin saque/resto de los dos: solo mercado de ganador.
 02/01 04:00,ATP,Brisbane,dura,Sweeny D.,Harris L.,0.370,"2,78","1,64",+2.5,"2,18","1,95",22.5,"2,22","1,92",
 02/01 04:00,ATP,Brisbane,dura,Mayo A.,Bonzi B.,0.332,"3,11","1,54",+2.5,"2,22","1,92",22.5,"1,98","2,14",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 02/01 04:00,WTA,Brisbane,dura,Zhang S.,Yaneva E.,0.664,"1,57","3,09",-3.5,"1,94","2,24",20.5,"2,14","2,02",
@@ -48,7 +48,7 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 03/01 01:00,ATP,Brisbane,dura,Fritz T.,Popyrin A.,0.831,"1,24","6,10",-3.5,"1,80","2,41",22.5,"2,30","1,87",
 03/01 01:00,ATP,Brisbane,dura,Machac T.,Tien L.,0.430,"2,40","1,81",+1.5,"2,16","1,97",21.5,"1,92","2,22",
 03/01 01:00,WTA,Brisbane,dura,Krueger A.,Birrell K.,0.638,"1,63","2,87",-3.5,"2,06","2,10",20.5,"2,08","2,08",
-03/01 01:00,WTA,Brisbane,dura,Jones E.,Bucsa C.,0.564,"1,88","2,43",-2.5,"2,18","2,06",20.5,"2,05","2,20",
+03/01 01:00,WTA,Brisbane,dura,Jones E.,Bucsa C.,0.564,"1,88","2,43",-2.5,"2,18","2,06",20.5,"2,04","2,20",
 03/01 01:00,WTA,Brisbane,dura,Bartunkova N.,Frech M.,0.761,"1,37","4,34",-4.5,"1,90","2,29",19.5,"2,02","2,14",
 03/01 01:00,WTA,Brisbane,dura,Alexandrova E.,Bejlek S.,0.648,"1,61","2,95",-3.5,"2,02","2,15",20.5,"2,09","2,07",
 03/01 01:00,WTA,Brisbane,dura,Rakhimova K.,Kasatkina D.,0.506,"2,05","2,11",-0.5,"2,11","2,05",20.5,"2,04","2,12",
