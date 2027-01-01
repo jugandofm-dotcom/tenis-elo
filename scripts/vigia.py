@@ -291,6 +291,9 @@ def main():
     except Exception:
         al = {"dinero": []}
     crudo = al.get("dinero_crudo", al.get("dinero", []))
+    for a in crudo:   # un aviso de bet365 que nunca se comprobó no puede estar sonando
+        if a["id"][0] in "kq" and a.get("casa") == "bet365" and a.get("val") and not a.get("conf"):
+            a["val"], a["bet"] = False, 1
     ya = {a["id"] for a in crudo}
     ya0 = set(ya)
     hora = datetime.now(MADRID).strftime("%H:%M")
