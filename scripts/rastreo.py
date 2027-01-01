@@ -1,6 +1,6 @@
-"""Sigue a Pinnacle gratis (PinnFeed) sin parar durante toda la pasada del vigía: cada minuto de 15 a 24 h y cada 2,5 el resto.
+"""Sigue a Pinnacle gratis (PinnFeed) sin parar durante toda la pasada del vigía: cada minuto más o menos de 8:00 a 24:00 y cada 10 de madrugada.
 
-- 📈 Avisa DIRECTAMENTE a Telegram de hacia dónde va el mercado (mercado.py), sin esperar a nada más.
+- Si el movimiento es fuerte (4 puntos en una hora, mercado.py), pide mirar tus casas AL MOMENTO: si alguna aún paga, sale el aviso 🔷.
 - Cuando Pinnacle se mueve 1,5 puntos o más desde la última vez que miramos TUS casas, pide una mirada (TOCA pin).
 - Si bet365 se ha quedado atrás, pide revisarla (TOCA bet); si toca leerla, TOCA foto; si hay movimientos que publicar, TOCA guarda.
 - Si PinnFeed falla o no trae nuestros partidos: miradas a ciegas (TOCA extra) cada 14 minutos, como antes.
@@ -20,7 +20,6 @@ import bet365  # noqa: E402
 import combinar  # noqa: E402
 import mercado  # noqa: E402
 import pinnfeed as PF  # noqa: E402
-import telegram  # noqa: E402
 import vigia as V  # noqa: E402
 
 TMP = Path(os.environ.get("RASTREO_TMP", "/tmp"))
@@ -61,15 +60,17 @@ def movidos(base, pins, cerca, ts):
     return out
 
 
-def cada(ts):
-    """Segundos entre lecturas: al minuto por la tarde y noche, que es cuando más se mueven los partidos del día siguiente."""
-    return 60 if datetime.fromtimestamp(ts, V.MADRID).hour >= 15 else 150
+def cada(ts, usadas=0):
+    """Segundos entre lecturas: de madrugada (no se avisa) cada 10 min; de 8 a 24 h se reparten las consultas gratis que quedan, nunca menos de 45 s."""
+    L = datetime.fromtimestamp(ts, V.MADRID)
+    if L.hour < 8:
+        return 600
+    return min(300, max(45, (24 * 3600 - L.hour * 3600 - L.minute * 60 - L.second) / max(1, TOPE_DIA - 15 - usadas)))
 
 
-def main(fin, ahora=time.time, duerme=time.sleep, manda=None):
-    manda = manda or telegram.manda_seguro
+def main(fin, ahora=time.time, duerme=time.sleep):
     M, mem, base, ya, tor = {}, {}, {}, [], torneos()
-    mirada, ciega, publicado, foto_t, pendientes = 0, ahora(), 0, 0, 0
+    mirada, ciega, publicado, foto_t, pendientes, fuertes = 0, ahora(), 0, 0, 0, []
     usadas, fallos, pf = 0, 0, bool(os.environ.get("PINNFEED_KEY"))
     pide = lambda q: print(q, flush=True)
     log = lambda *a: print(*a, file=sys.stderr, flush=True)
@@ -99,7 +100,14 @@ def main(fin, ahora=time.time, duerme=time.sleep, manda=None):
                 cubre, fallos = len(pins) / len(cerca), 0
                 if any(m not in tor for m in pins):
                     tor = torneos() or tor
-                pendientes += mercado.mirar(M, pins, cerca, ts, tor, manda)
+                pendientes += mercado.mirar(M, pins, cerca, ts, tor, fuertes)
+                if fuertes and ts - mirada >= 45:   # antes que nada: aquí cada segundo cuenta
+                    log("Rastreo: movimiento fuerte:", ", ".join(f"{cerca[x['mid']][1 + x['lado']]} +{x['pts']}" for x in fuertes))
+                    escribe("toca_pin.json", fuertes)
+                    for x in fuertes:
+                        base[x["mid"]] = [prob(pins[x["mid"]]) if x["mid"] in pins else (x["p"] if x["lado"] == 0 else 1 - x["p"]), ts]
+                    fuertes, mirada, ciega = [], ts, ts
+                    pide("TOCA pin")
                 mercado.guardar(M, TMP / "estado")
                 if pendientes and ts - publicado >= PUBLICA:
                     pide("TOCA guarda")
@@ -134,7 +142,7 @@ def main(fin, ahora=time.time, duerme=time.sleep, manda=None):
         if not cerca:
             duerme(5)
             continue
-        duerme(max(1, min(cada(ts) - (ahora() - ts), fin - ts)))
+        duerme(max(1, min(cada(ts, usadas) - (ahora() - ts), fin - ts)))
     log(f"Rastreo: fin · {usadas} consultas de PinnFeed hoy")
     pide("NADA")
 

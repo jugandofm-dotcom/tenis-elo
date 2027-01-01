@@ -56,14 +56,15 @@ def ritmo_ok(ahora):
         return False
 
 
-def pin_permitida(ahora):
-    """Miradas porque Pinnacle se ha movido: como mucho 40 al día y solo si el gasto del mes va a ritmo."""
+def pin_permitida(ahora, fuerte=False):
+    """Miradas porque Pinnacle se ha movido: como mucho 40 al día y solo si el gasto del mes va a ritmo.
+    Si el movimiento es fuerte (4 puntos o más) se mira siempre: de ahí sale el aviso (queda el tope del mes)."""
     dia = datetime.now(MADRID).strftime("%Y-%m-%d") + "p"
     try:
         u = json.loads(USO.read_text(encoding="utf-8"))
     except Exception:
         u = {}
-    if u.get(dia, 0) >= 40 or not ritmo_ok(ahora):
+    if not fuerte and (u.get(dia, 0) >= 40 or not ritmo_ok(ahora)):
         return False
     USO.write_text(json.dumps({**{k: v for k, v in u.items() if k[:10] == dia[:10]}, dia: u.get(dia, 0) + 1}), encoding="utf-8")
     return True
@@ -128,24 +129,29 @@ def descargar(dias, winamax=True, siempre=False):
     tk = os.environ["APIFY_TOKEN"]
     url = (f"https://api.apify.com/v2/acts/crawlplant~flashscore-tennis/run-sync-get-dataset-items"
            f"?token={tk}&format=json&clean=1&timeout=280&maxTotalChargeUsd=0.02")
-    datos = []
-    for d in dias:
+    from concurrent.futures import ThreadPoolExecutor
+
+    def pide(d, pais):
         ent = {"mode": "matches", "dateFrom": d, "dateTo": d, "tours": TOURS, "matchType": "singles", "status": "scheduled",
                "includeStatistics": False, "includeH2H": False, "includeRankings": False, "includeOdds": True,
-               "oddsCountry": "ES", "oddsMarkets": "match-winner", "maxItems": 600}
+               "oddsCountry": pais, "oddsMarkets": "match-winner", "maxItems": 600}
         req = urllib.request.Request(url, data=json.dumps(ent).encode(), headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=320) as r:
             x = json.load(r)
-        datos += x if isinstance(x, list) else []
+        return x if isinstance(x, list) else []
+
+    # todas a la vez: cada una tarda 30 s y de una en una se iban dos minutos, con la cuota bajando
+    datos, con_w = [], winamax and (siempre or not datetime.now(MADRID).hour % 2)
+    with ThreadPoolExecutor(4) as ex:
+        ES = [ex.submit(pide, d, "ES") for d in dias]
+        DE = [ex.submit(pide, d, "DE") if con_w else None for d in dias]
+    for fe, fd in zip(ES, DE):
+        datos += fe.result()
         # Winamax no está en la lista española: se añade la suya de la alemana (Winamax.de), cada 2 horas para ahorrar
-        if not winamax or (datetime.now(MADRID).hour % 2 and not siempre):
+        if fd is None:
             continue
         try:
-            ent_de = dict(ent, oddsCountry="DE")
-            req = urllib.request.Request(url, data=json.dumps(ent_de).encode(), headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=320) as r:
-                de = json.load(r)
-            wm = {x["matchId"]: b for x in (de if isinstance(de, list) else []) for b in ((x.get("odds") or {}).get("bookmakers") or [])
+            wm = {x["matchId"]: b for x in fd.result() for b in ((x.get("odds") or {}).get("bookmakers") or [])
                   if b.get("bookmaker") == "Winamax.de" and b.get("player1") and b.get("player2")}
             for x in datos:
                 if x.get("matchId") in wm and x.get("odds") is not None:
@@ -218,7 +224,13 @@ def apunta(fila):
 def main():
     ahora = datetime.now(timezone.utc)
     es_extra, es_pin, es_bet = "--extra" in sys.argv, "--pin" in sys.argv, "--bet" in sys.argv
-    if es_pin and not pin_permitida(ahora):
+    toca = {}
+    if es_pin or es_bet:
+        try:
+            toca = {x["mid"]: x for x in json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / ("toca_bet.json" if es_bet else "toca_pin.json")).read_text(encoding="utf-8"))}
+        except (OSError, ValueError):
+            pass
+    if es_pin and not pin_permitida(ahora, any(x.get("fuerte") for x in toca.values())):
         print("Vigía: Pinnacle se ha movido, pero el gasto del mes va justo; no se mira")
         return
     if es_extra and not extra_permitida(ahora):
@@ -226,7 +238,7 @@ def main():
         return
     # cada 3 horas mira también todos los de mañana, para pillar las líneas recién abiertas
     lejos = not es_extra and not es_pin and not es_bet and datetime.now(MADRID).hour % 3 == 0
-    cerca = proximos(ahora, 48 if lejos else 16 if es_pin or es_bet else 8)
+    cerca = proximos(ahora, 48 if lejos else 24 if es_pin else 16 if es_bet else 8)
     if not cerca:
         print("Vigía: no hay partidos en las próximas 8 horas; no se mira nada")
         return
@@ -234,14 +246,12 @@ def main():
         print("Vigía: gasto de Apify del mes por encima del tope; se para")
         return
     hoy = datetime.now(MADRID).date()
+    toca = {m: x for m, x in toca.items() if m in cerca}
+    if es_pin and toca:   # solo los días de los partidos que se han movido: más rápido y más barato
+        cerca = {m: v for m, v in cerca.items() if v[0] and any(datetime.fromisoformat(v[0].replace("Z", "+00:00")).astimezone(MADRID).date()
+                 == datetime.fromisoformat(cerca[k][0].replace("Z", "+00:00")).astimezone(MADRID).date() for k in toca)}
     dias = sorted({"today" if datetime.fromisoformat(i.replace("Z", "+00:00")).astimezone(MADRID).date() == hoy else "+1"
                    for i, *_ in cerca.values()})
-    toca = {}
-    if es_pin or es_bet:
-        try:
-            toca = {x["mid"]: x for x in json.loads((Path(os.environ.get("RASTREO_TMP", "/tmp")) / ("toca_bet.json" if es_bet else "toca_pin.json")).read_text(encoding="utf-8")) if x["mid"] in cerca}
-        except (OSError, ValueError):
-            pass
     # --bet: no se paga a Apify; solo la cuota de bet365 que ha encontrado el rastreo
     datos = [{"matchId": m, "odds": {"bookmakers": [{"bookmaker": "bet365", "player1": x["c"][0], "player2": x["c"][1]}]}} for m, x in toca.items()] if es_bet else [
         x for x in descargar(dias, winamax=not es_extra, siempre=es_pin) if x.get("matchId") in cerca]

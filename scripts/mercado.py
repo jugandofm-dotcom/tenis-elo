@@ -2,19 +2,17 @@
 
 En 138 partidos de diciembre de 2026 (analisis/minuto.py): cuando Pinnacle se mueve 4 puntos o más en una hora, después NO sigue moviéndose
 de media (-0,4 ±0,4 pts): solo vale coger la cuota vieja. Winamax aún pagaba la justa el 39% de las veces al minuto y el 22% a los cinco.
-Aviso directo a Telegram desde AVISA puntos; en la web se ven desde APUNTA."""
+Desde AVISA puntos no se avisa a ciegas (llegaba tarde casi siempre): se miran al momento tus casas y solo suena si alguna aún paga (🔷, vigia.py).
+En la web se ven todos desde APUNTA."""
 import json
 import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from combinar import WEB as SITIO
-
 RAIZ = Path(__file__).resolve().parent.parent
 WEB, COPIA = RAIZ / "docs" / "datos" / "mercado.json", RAIZ / "datos" / "pinn_hist.json"
 VENTANA, AVISA, APUNTA, MAX_DIA, AVISA2 = 3600, 4.0, 2.0, 25, 6.0
 MADRID = timezone(timedelta(hours=1))
-nf = lambda x: f"{x:.2f}".replace(".", ",")
 
 
 def cargar(M):
@@ -48,8 +46,8 @@ def _cambio(h, ref, ts, p, g):
     return l, round(d * 100, 1), o
 
 
-def mirar(M, pins, cerca, ts, torneos, manda):
-    """Apunta la cuota de cada partido y avisa de los que se mueven. Devuelve cuántos movimientos nuevos hay."""
+def mirar(M, pins, cerca, ts, torneos, fuertes):
+    """Apunta la cuota de cada partido. Devuelve cuántos movimientos nuevos hay y deja en `fuertes` los que piden mirar tus casas ya."""
     cargar(M)
     dia = datetime.fromtimestamp(ts, MADRID).strftime("%Y-%m-%d")
     if M["dia"][0] != dia:
@@ -86,9 +84,8 @@ def mirar(M, pins, cerca, ts, torneos, manda):
             x["av"], M["ref"][m] = 1, ts
             M["h"][m] = [[round(ts), round(p, 4), g[0], g[1]]]
             M["dia"][1] += 1
-            i = datetime.fromisoformat(ini.replace("Z", "+00:00")).astimezone(MADRID)
-            manda(f"📈 MERCADO · va hacia {x['jug']}\n\nPinnacle: {nf(x['de'])} → {nf(x['a'])} en {x['min']} min\nSolo vale a {nf(x['justa'])} o más: míralo ya\n\n"
-                  + (f"{x['tor']}\n" if x["tor"] else "") + f"{x['vs']}\n{i:%d/%m %H:%M}\n\nVer el partido: {SITIO}index.html#m{m}")
+            if 1.25 <= g[l] <= 4.2:
+                fuertes.append({"mid": m, "lado": l, "pts": pts, "p": round(pj, 4), "min": x["min"], "fuerte": 1})
         M["mov"].append(x)
         n += 1
     M["mov"] = [x for x in M["mov"] if ts - x["t"] < 86400][-150:]

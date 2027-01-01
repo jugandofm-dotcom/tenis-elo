@@ -8,9 +8,13 @@ on:
       telegram:
         description: "Escribe si para recibir un mensaje de prueba en Telegram"
         default: "no"
+      cadena:
+        description: "Lo pone el propio vigía al enlazar una pasada con la siguiente"
+        default: "no"
 
 permissions:
   contents: write
+  actions: write   # para lanzar la pasada siguiente
 
 # grupo propio: así una pasada larga no retrasa ni cancela el cálculo diario (unir_alertas.py evita que se pisen)
 concurrency:
@@ -38,7 +42,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.telegram == 'si'
         run: python scripts/telegram.py --prueba
       - name: Prueba de PinnFeed (solo al lanzarlo a mano)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.cadena != 'si'
         continue-on-error: true
         run: python scripts/pinnfeed.py
       - name: Mirar cuotas
@@ -65,7 +69,8 @@ jobs:
             python scripts/telegram.py || true   # antes de guardar: el aviso sale en segundos
             guarda
           }
-          fin=$(( $(date +%s) + 3420 ))   # 57 minutos: la siguiente pasada espera a que acabe esta
+          ini=$(date +%s)
+          fin=$(( ini + 3420 ))   # 57 minutos: la siguiente pasada espera a que acabe esta
           mirar
           python scripts/manana.py || true   # el mensaje de buenos días: una vez al día, a partir de las 8:00 (y a las 23 el de la madrugada, si no salió ya)
           guarda
@@ -91,3 +96,5 @@ jobs:
             esac
           done
           guarda
+          # GitHub retrasa o se salta pasadas (cada mañana había un hueco de 45 min): se lanza aquí la siguiente. Solo tras una pasada entera, para no dar vueltas en vacío
+          [ $(( $(date +%s) - ini )) -ge 3000 ] && GH_TOKEN=${{ github.token }} gh workflow run vigia.yml -f cadena=si || true
