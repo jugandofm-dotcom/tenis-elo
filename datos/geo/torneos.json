@@ -5228,5 +5228,12 @@
 "alt": 73.0,
 "tz": "Africa/Luanda",
 "ciudad": "Luanda"
+},
+"Sopo|Colombia": {
+"lat": 4.9075,
+"lon": -73.9384,
+"alt": 2584.0,
+"tz": "America/Bogota",
+"ciudad": "Sopó"
 }
 }
