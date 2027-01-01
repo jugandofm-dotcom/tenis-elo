@@ -74,4 +74,4 @@ M.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
 window.trasSync=()=>{if(D&&!M.contains(document.activeElement))pinta()};
 const J=(u,v)=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():v);
 Promise.all([J('datos/campeones'+(EJ?'_ejemplo':'')+'.json',{L:[]}),EJ?[]:J('datos/campeones_hist.json',[]).catch(()=>[])]).then(([d,h])=>{D=d;H=h;const p=d.L.find(t=>!t.empezado);if(p){AB.add('t'+p.k);const r=p.rec.find(r=>r.n===1);if(r)AB.add('j'+p.k+'-'+r.j)}pinta()}).catch(pinta);
-</script><script src="nav.js?v=9"></script></body></html>
+</script><script src="nav.js?v=10"></script></body></html>

@@ -286,4 +286,4 @@ function leeHash(){const m=location.hash.match(/add=([A-Za-z0-9_-]+)/);MODO_COMB
 window.addEventListener('hashchange',leeHash);leeHash();pintaBoleto();pinta();
 fetch('datos/campeones.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{Evalua.datos({camp:j.fin||{}});pinta()}).catch(()=>{});
 fetch('datos/cierres.json?'+Math.floor(Date.now()/600000)).then(r=>r.json()).then(j=>{Evalua.datos({cierres:j});pinta()}).catch(()=>{});
-</script><script src="nav.js?v=9"></script></body></html>
+</script><script src="nav.js?v=10"></script></body></html>

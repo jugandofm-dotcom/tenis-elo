@@ -42,4 +42,4 @@ M.addEventListener('click',e=>{const b=e.target.closest('[data-ap]');if(!b)retur
  try{localStorage.setItem(K,JSON.stringify(v))}catch(z){b.textContent='No se pudo guardar';return}}pinta();Tope.pinta()});
 window.trasSync=()=>{if(D&&!M.contains(document.activeElement))pinta()};
 fetch('datos/picks_dia'+(EJ?'_ejemplo':'')+'.json?'+Date.now()).then(r=>r.ok?r.json():[]).then(d=>{D=d;const a=d.filter(z=>z.d>=iso(new Date()))[0]||(EJ&&d[d.length-1]);if(a&&a.L[0])AB.add(a.L[0].mid);pinta()}).catch(pinta);
-</script><script src="nav.js?v=9"></script></body></html>
+</script><script src="nav.js?v=10"></script></body></html>

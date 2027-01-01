@@ -54,4 +54,4 @@ const tabla=(t,G)=>{const F=G.map(([n,L])=>[n,res(L)]).filter(x=>x[1].n).sort((a
  h+='<h2>¿Llegas tú a tiempo?</h2>'+(nT?`<table><tr><th></th><th class="n">Entraste</th><th class="n">Ya bajó</th><th class="n">Tardaste</th></tr>${F.map(([c,w])=>`<tr><td><b>${esc(c)}</b></td><td class="n">${w.s}</td><td class="n">${w.n}</td><td class="n">${w.t.length?md(w.t):'–'}</td></tr>`).join('')}</table><p class="nota">Has llegado a ${B.length} de ${nT}.${nT<30?' Con menos de 30 aún no dice mucho.':B.length/nT<.5?' Se te escapan más de la mitad: habría que avisarte antes o cambiar de casa.':''}</p>`:'<div class="c">En cada aviso, pulsa «He apostado» o «Ya había bajado». Aquí verás en qué casas te da tiempo a coger la cuota y en cuáles no.</div>');
  if(T.length)h+='<p class="nota"><a href="avisos.html#historial">Ver todos los avisos, uno por uno</a></p>';
  m.innerHTML=h})();
-</script><script src="nav.js?v=9"></script></body></html>
+</script><script src="nav.js?v=10"></script></body></html>

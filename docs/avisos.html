@@ -71,4 +71,4 @@ async function pinta(){const [A,U,TO]=await Promise.all([J('alertas.json'),J('da
   :`<div class="no"><b>Ahora no hay ningún aviso</b>${hay?'Aparecen aquí en cuanto una de tus casas paga más de lo que vale la apuesta. Lo normal son unos pocos al día, y algún día ninguno.':'Cuando vuelvan los partidos, saldrán aquí y te llegarán a Telegram.'}<ol class="ps"><li><i>1</i><span><b>Llega un aviso</b>Te dice el jugador, la casa que más paga y la cuota mínima.</span></li><li><i>2</i><span><b>Abre tu casa y mira la cuota</b>Si es la mínima o más, apuesta 2 €. Si es menos, déjalo pasar.</span></li><li><i>3</i><span><b>Apúntalo aquí</b>Pulsa «He apostado», o «Ya había bajado» si llegaste tarde.</span></li></ol></div>`;
  m.innerHTML=h;if(vista==='historial'&&!HI)cargaH()}
 ve(['#historial','#mercado'].includes(location.hash)?location.hash.slice(1):'ahora');pinta().then(()=>{if(vista==='historial'&&HI)pintaH()});setInterval(()=>{pinta();if(vista==='mercado')pintaM()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pinta()});
-</script><script src="nav.js?v=9"></script></body></html>
+</script><script src="nav.js?v=10"></script></body></html>

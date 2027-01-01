@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tennis Tipping</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15.5px/1.45 Barlow,system-ui,sans-serif}
+header{background:var(--night);color:#fff;padding:14px 16px 12px}header div,main{max-width:720px;margin:0 auto}h1{margin:0;font:700 30px/1 var(--num)}header p{margin:4px 0 0;font-size:14px;color:var(--gris)}
+main{padding:14px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:22px 2px 8px}a{color:var(--court);font-weight:600}
+.f{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;padding:16px}.f p{margin:0}.f p+p{margin-top:10px}
+label{font-size:14px;color:var(--sub);display:block}textarea,input,select{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:16px/1.4 Barlow,sans-serif;padding:11px 12px}textarea{min-height:150px;resize:vertical}
+.sg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--soft);border-radius:10px;padding:4px;margin:4px 0 12px}.sg button{border:0;border-radius:8px;min-height:44px;background:none;color:var(--ink);font:600 15px/1.15 Barlow,sans-serif;cursor:pointer}.sg .on{background:var(--court);color:var(--on)}
+.b1{min-height:50px;border:0;border-radius:10px;background:var(--court);color:var(--on);font:600 16px/1.15 Barlow,sans-serif;cursor:pointer;width:100%;margin-top:12px}
+.li{border:0;background:none;color:var(--court);font:600 15.5px Barlow,sans-serif;padding:10px 0;min-height:44px;cursor:pointer;text-align:left;display:block}
+.d2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.p{padding:12px 0;border-top:1px solid var(--line2)}.p:first-child{border-top:0;padding-top:0}.p:last-child{padding-bottom:0}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.vs button{min-height:52px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:600 15.5px/1.2 Barlow,sans-serif;padding:7px 8px;cursor:pointer;overflow-wrap:anywhere}.vs button small{display:block;font-weight:400;font-size:13.5px;color:var(--sub)}.vs .on{background:var(--ok2);border-color:var(--ok);color:var(--okt)}.vs .on small{color:inherit}
+.pie{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:7px;font-size:14px;color:var(--sub)}.pie input,.pie select{width:128px;margin:0;min-height:44px;padding:8px 10px;font-weight:600}
+.ig{color:var(--midt);background:var(--mid2);border-radius:6px;padding:2px 7px;font-weight:600}
+pre{margin:4px 0 0;background:var(--soft);border-radius:10px;padding:13px;font:600 16px/1.55 Barlow,sans-serif;white-space:pre-wrap;user-select:all;-webkit-user-select:all}
+.av{background:var(--mid2);color:var(--midt);border-radius:10px;padding:11px 13px;margin:0 0 12px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--court);outline-offset:1px}</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head><body><header><div><h1>Tennis Tipping</h1><p>Pega el orden de juego y te da los picks listos para enviar</p></div></header><main id="m"></main>
+<script src="tipping.js?v=1"></script><script src="nav.js?v=10"></script></body></html>
