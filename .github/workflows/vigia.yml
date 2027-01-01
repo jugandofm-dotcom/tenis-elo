@@ -31,6 +31,7 @@ jobs:
       PINNFEED_KEY: ${{ secrets.PINNFEED_KEY }}
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+      TELEGRAM_AMIGOS: ${{ secrets.TELEGRAM_AMIGOS }}
       SYNC_CODE: ${{ secrets.SYNC_CODE }}
     steps:
       - uses: actions/checkout@v4
