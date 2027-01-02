@@ -34,10 +34,13 @@ WEB = "https://jugandofm-dotcom.github.io/tenis-elo/"
 # Desde el 2 de enero de 2027 solo suena 🆕 (apertura.py), y sin dinero hasta ver si da tiempo a coger las cuotas: los 📉 llegaban horas después de abrir (-3,7%
 # de valor) y los 🔷/🏷️ vuelan en segundos. El resto se apunta, pero no suena. Se mide a la cuota que había al rato (historial.py, c5).
 PRUEBA = True
+PAUSA = True   # 2 de enero de 2027: el usuario pide parar los avisos. Nada suena (ni a él ni a los amigos); se siguen apuntando. Para reanudar: False
 INICIO = "2027-01-02T11:00:00"
 
 
 def suena(a):
+    if PAUSA:
+        return False
     return not PRUEBA or "🆕" in ((a.get("d") or {}).get("fam") or [])
 
 
