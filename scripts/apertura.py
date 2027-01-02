@@ -90,7 +90,8 @@ def main():
     import vigia as V
     from combinar import combinar
     ahora = datetime.now(timezone.utc)
-    if silencio.callado() or not V.ritmo_ok(ahora) or V.gasto_mes() > float(os.environ.get("TOPE_VIGIA", "4.5")):
+    # es lo único que suena: tiene prioridad sobre las demás miradas (unos 0,0015 $ cada una)
+    if silencio.callado() or not V.ritmo_ok(ahora, 4.5, .35) or V.gasto_mes() > float(os.environ.get("TOPE_VIGIA", "4.5")):
         print("Apertura: no se mira (es de noche o el gasto del mes va justo)")
         return
     bruto = V.descargar(["+1"], False)

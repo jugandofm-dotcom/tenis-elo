@@ -78,7 +78,7 @@ def en_espera(ts, hechas):
     return out
 
 
-ABRE = 900   # cada cuánto se mira qué partidos de mañana acaban de abrir
+ABRE = lambda ts: 1800 if ts < 1799449200 else 900   # hasta que se renueva Apify (9 de enero de 2027), cada 30 min; luego cada 15. Cada cuánto se mira qué partidos de mañana acaban de abrir
 
 
 def cada(ts, usadas=0):
@@ -96,7 +96,7 @@ def main(fin, ahora=time.time, duerme=time.sleep):
     # en prueba solo suena 🆕 (apertura.py): las miradas caras a 🔷/🏷️ se dejan en las de cada hora y lo ahorrado va a mirar qué partidos abren
     fuera = ("TOCA pin", "TOCA bet", "TOCA foto", "TOCA extra") if PRUEBA else ()
     pide = lambda q: None if q in fuera else print(q, flush=True)
-    abre = ahora()
+    abre = 0   # la primera, nada más empezar la pasada
     log = lambda *a: print(*a, file=sys.stderr, flush=True)
     if pf:
         try:
@@ -176,7 +176,7 @@ def main(fin, ahora=time.time, duerme=time.sleep):
                 escribe("toca_pin.json", rev)
                 mirada = ts
                 pide("TOCA pin")
-        if PRUEBA and ts - abre >= ABRE and datetime.fromtimestamp(ts, V.MADRID).hour >= 8:
+        if PRUEBA and ts - abre >= ABRE(ts) and datetime.fromtimestamp(ts, V.MADRID).hour >= 8:
             abre = ts
             pide("TOCA abre")
         # miradas a ciegas: cada 14 min; si Pinnacle cubre casi todo, la mitad (si no se mueve, casi nunca hay nada)

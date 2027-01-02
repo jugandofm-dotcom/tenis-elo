@@ -48,14 +48,14 @@ def gasto_mes():
         return 0
 
 
-def ritmo_ok(ahora):
-    """¿El gasto de Apify va por debajo de lo que toca a estas alturas del mes de facturación? (tope 4,2 $, con 0,15 $ de margen)"""
+def ritmo_ok(ahora, tope=4.2, margen=.15):
+    """¿El gasto de Apify va por debajo de lo que toca a estas alturas del mes de facturación? (por defecto tope 4,2 $, con 0,15 $ de margen)"""
     try:
         with urllib.request.urlopen(f"https://api.apify.com/v2/users/me/limits?token={os.environ['APIFY_TOKEN']}", timeout=60) as r:
             d = json.load(r)["data"]
         t = lambda k: datetime.fromisoformat(d["monthlyUsageCycle"][k].replace("Z", "+00:00"))
         parte = (ahora - t("startAt")) / (t("endAt") - t("startAt"))
-        return d["current"]["monthlyUsageUsd"] <= 4.2 * parte + .15
+        return d["current"]["monthlyUsageUsd"] <= tope * parte + margen
     except Exception as ex:
         print("Vigía: no pude comprobar el ritmo de gasto:", type(ex).__name__)
         return False
