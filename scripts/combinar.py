@@ -1,14 +1,15 @@
 """Avisos de mercado para el móvil. Se juntan por jugador y solo suenan si alguna de tus casas paga al menos lo que vale la
 apuesta ("val"). Tres motivos posibles:
+  🆕 acaba de abrir y el modelo prevé que baje (o): el único que suena
   🔷 Pinnacle se está moviendo hacia él y una de tus casas aún paga más (q)
   📉 bajada: el modelo prevé que la cuota baje (m)
   💸 dinero: ya está entrando dinero en él (t, v, d)
   🏷️ precio: una casa se ha quedado atrás o paga más que Pinnacle (r, p, k)
 Los que no tienen valor se siguen apuntando en papel, pero no molestan. El id cambia si se suma un motivo: la app vuelve a sonar."""
 
-FAMILIA = {"q": "🔷", "m": "📉", "t": "💸", "v": "💸", "d": "💸", "r": "🏷️", "p": "🏷️", "k": "🏷️"}
-ETIQUETA = {"🔷": "PINNACLE SE MUEVE", "📉": "MODELO", "🏷️": "PRECIO", "💸": "DINERO"}   # quién da el aviso; manda el primero
-TEXTO = {"🔷": "Pinnacle se está moviendo hacia ahí", "📉": "la cuota debería bajar", "💸": "está entrando dinero", "🏷️": "esa casa paga de más"}
+FAMILIA = {"o": "🆕", "q": "🔷", "m": "📉", "t": "💸", "v": "💸", "d": "💸", "r": "🏷️", "p": "🏷️", "k": "🏷️"}
+ETIQUETA = {"🆕": "RECIÉN ABIERTA", "🔷": "PINNACLE SE MUEVE", "📉": "MODELO", "🏷️": "PRECIO", "💸": "DINERO"}   # quién da el aviso; manda el primero
+TEXTO = {"🆕": "acaba de abrir", "🔷": "Pinnacle se está moviendo hacia ahí", "📉": "la cuota debería bajar", "💸": "está entrando dinero", "🏷️": "esa casa paga de más"}
 
 
 PREFERIDA = "Winamax"   # la casa del usuario: si paga la mínima, manda sobre las demás aunque otra pague algo más
@@ -30,15 +31,14 @@ def torneo(r):
 WEB = "https://jugandofm-dotcom.github.io/tenis-elo/"
 
 
-# Desde el 2 de enero de 2027 los avisos están EN PRUEBA, sin dinero: los primeros 📉 no tuvieron valor al cierre (-3,7%) y los 🔷/🏷️ son pocos para saberlo.
-# Regla fijada antes de empezar: 100 avisos 🔷/🏷️ que se pudieran coger, medidos a la cuota que había al rato (historial.py, c5). Con +2% de valor medio se
-# vuelve a hablar de dinero; con menos, no. Los que son solo 📉 (y los ↩️) se apuntan igual, pero no suenan.
+# Desde el 2 de enero de 2027 solo suena 🆕 (apertura.py), y sin dinero hasta ver si da tiempo a coger las cuotas: los 📉 llegaban horas después de abrir (-3,7%
+# de valor) y los 🔷/🏷️ vuelan en segundos. El resto se apunta, pero no suena. Se mide a la cuota que había al rato (historial.py, c5).
 PRUEBA = True
-INICIO = "2027-01-02T10:30:00"
+INICIO = "2027-01-02T11:00:00"
 
 
 def suena(a):
-    return not PRUEBA or not (a["id"].startswith("x-") or (a.get("d") or {}).get("fam") == ["📉"])
+    return not PRUEBA or "🆕" in ((a.get("d") or {}).get("fam") or [])
 
 
 def info(r):
@@ -72,7 +72,7 @@ def combinar(lista):
         fam = [x for x in TEXTO if x in {FAMILIA.get(a["id"].split("-")[0]) for a in g}]
         mejor = max(g, key=lambda a: a["cuota"])
         # la mínima la pone el motivo más fiable: la previsión si la hay; si no, la más exigente
-        mins = [a["min"] for a in g if a["id"].startswith("m-")] or [a["min"] for a in g if a.get("min")]
+        mins = [a["min"] for a in g if a["id"].startswith("o-")] or [a["min"] for a in g if a["id"].startswith("m-")] or [a["min"] for a in g if a.get("min")]
         mn = f" · {'Valdría a' if PRUEBA else 'Entra solo a'} {max(mins):.2f}".replace(".", ",") + " o más" if mins else ""
         cu = f"{mejor['cuota']:.2f}".replace(".", ",")
         # Winamax: el último precio visto (a["wmx"], lo pone el vigía o la foto) o el del propio aviso

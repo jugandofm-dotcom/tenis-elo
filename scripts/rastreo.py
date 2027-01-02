@@ -20,6 +20,7 @@ import bet365  # noqa: E402
 import combinar  # noqa: E402
 import mercado  # noqa: E402
 import pinnfeed as PF  # noqa: E402
+from combinar import PRUEBA  # noqa: E402
 import vigia as V  # noqa: E402
 
 TMP = Path(os.environ.get("RASTREO_TMP", "/tmp"))
@@ -77,6 +78,9 @@ def en_espera(ts, hechas):
     return out
 
 
+ABRE = 900   # cada cuánto se mira qué partidos de mañana acaban de abrir
+
+
 def cada(ts, usadas=0):
     """Segundos entre lecturas: de madrugada (no se avisa) cada 10 min; de 8 a 24 h se reparten las consultas gratis que quedan, nunca menos de 45 s."""
     L = datetime.fromtimestamp(ts, V.MADRID)
@@ -89,7 +93,10 @@ def main(fin, ahora=time.time, duerme=time.sleep):
     M, mem, base, ya, tor = {}, {}, {}, [], torneos()
     mirada, ciega, publicado, foto_t, pendientes, fuertes = 0, ahora(), 0, 0, 0, []
     usadas, fallos, pf = 0, 0, bool(os.environ.get("PINNFEED_KEY"))
-    pide = lambda q: print(q, flush=True)
+    # en prueba solo suena 🆕 (apertura.py): las miradas caras a 🔷/🏷️ se dejan en las de cada hora y lo ahorrado va a mirar qué partidos abren
+    fuera = ("TOCA pin", "TOCA bet", "TOCA foto", "TOCA extra") if PRUEBA else ()
+    pide = lambda q: None if q in fuera else print(q, flush=True)
+    abre = ahora()
     log = lambda *a: print(*a, file=sys.stderr, flush=True)
     if pf:
         try:
@@ -169,6 +176,9 @@ def main(fin, ahora=time.time, duerme=time.sleep):
                 escribe("toca_pin.json", rev)
                 mirada = ts
                 pide("TOCA pin")
+        if PRUEBA and ts - abre >= ABRE and datetime.fromtimestamp(ts, V.MADRID).hour >= 8:
+            abre = ts
+            pide("TOCA abre")
         # miradas a ciegas: cada 14 min; si Pinnacle cubre casi todo, la mitad (si no se mueve, casi nunca hay nada)
         if ts - ciega >= (1680 if cubre >= .6 else 840):
             ciega = ts

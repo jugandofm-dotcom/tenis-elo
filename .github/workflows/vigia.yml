@@ -66,7 +66,7 @@ jobs:
           }
           mirar() {
             git fetch -q origin main && git reset -q --hard origin/main
-            python scripts/vigia.py $1 | tee /tmp/salida.txt
+            if [ "$1" = --abre ]; then python scripts/apertura.py; else python scripts/vigia.py $1 | tee /tmp/salida.txt; fi
             python scripts/telegram.py || true   # antes de guardar: el aviso sale en segundos
             guarda
           }
@@ -89,6 +89,7 @@ jobs:
             n=$((n+1)); echo "$(date +%H:%M:%S) $orden"
             case "$orden" in
               "TOCA pin") mirar --pin ;;
+              "TOCA abre") mirar --abre ;;
               "TOCA bet") mirar --bet ;;
               "TOCA extra") mirar --extra ;;
               "TOCA foto") python scripts/bet365.py; guarda ;;

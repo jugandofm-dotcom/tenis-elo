@@ -165,10 +165,11 @@ def mensaje(ahora, apuestas=None, noche=False):
             s = sum(g(b, r) for b, r in ay)
             out.append("🧾 Tus apuestas de ayer\n" + "\n".join(f"{'✅' if r > 0 else '❌' if r < 0 else '➖'} {b['lab']} a {nf(b['cuota'])}" for b, r in ay[:8]) + f"\nTotal: {'+' if s >= 0 else '−'}{nf(abs(s))} €")
     if PRUEBA:
-        z = prueba()["pin"]
-        out.append(f"🧪 Prueba sin dinero: {z['n']} de 100 avisos medidos" + (f", con un valor medio de {'+' if z['v'] >= 0 else '−'}{nf(abs(z['v'] * 100), 1)}%. El objetivo es +2%." if z["n"] else ".")
-                   + (f" {pl(z['volaron'], 'aviso')} {'voló' if z['volaron'] == 1 else 'volaron'} antes de poder cogerlo{'' if z['volaron'] == 1 else 's'}." if z["volaron"] else "") + "\nNo apuestes en los avisos.")
+        z = prueba()["abre"]
+        out.append(f"🧪 Avisos 🆕, sin dinero: {z['n']} medidos" + (f", con un valor medio de {'+' if z['v'] >= 0 else '−'}{nf(abs(z['v'] * 100), 1)}%." if z["n"] else ".")
+                   + (f" {pl(z['volaron'], 'aviso')} {'voló' if z['volaron'] == 1 else 'volaron'} antes de poder cogerlo{'' if z['volaron'] == 1 else 's'}." if z["volaron"] else "") + "")
     hs = [x for x in lee("docs/datos/historial.json", []) if x.get("res") and x["res"].get("e") == "completo" and t(x["ini"]) and h24 < t(x["ini"]) <= ahora]
+    hs = [x for x in hs if not PRUEBA or "🆕" in x["fam"]]
     if hs and not noche:
         s = sum(apostada(x)[0] - 1 if x["res"]["g"] else -1 for x in hs)
         out.append(f"📊 Los avisos de ayer: {sum(x['res']['g'] for x in hs)} de {len(hs)} ganados ({'+' if s >= 0 else '−'}{nf(abs(s), 1)} unidades{' en papel' if PRUEBA else ' si los hubieras jugado todos'})\n"
@@ -215,7 +216,7 @@ def main():
         if F.get("faltan") and not noche:   # cada torneo que falta se cuenta una sola vez
             F["avisado"] = F.get("avisado", []) + [x for x in F["faltan"] if x not in F.get("avisado", [])]
             (RAIZ / "datos" / "faltan.json").write_text(json.dumps(F, ensure_ascii=False), encoding="utf-8")
-        if not noche:   # los de la noche ya van dentro: que no salgan otra vez sueltos
+        if not noche and not PRUEBA:   # los de la noche ya van dentro: que no salgan otra vez sueltos
             nn, ya = nocturnos(), leer_enviados()
             ya.update({a["id"]: a["inicio"] for a in lee("docs/alertas.json", {}).get("dinero", []) if a.get("d") and f"{a['d']['mid']}|{a['d']['jug']}" in nn
                        and t(a["inicio"]) <= ahora + timedelta(hours=24)})

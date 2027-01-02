@@ -13,7 +13,7 @@ AMIGOS = RAIZ / "datos" / "telegram_amigos.json"
 INVITADOS = {"c74ba394c9a37ef10cb54276fd7caf983f67eb0b9cee518d2281b12933f5e8f4"}
 
 
-from combinar import WEB, suena  # noqa: E402
+from combinar import PRUEBA, WEB, suena  # noqa: E402
 import silencio  # noqa: E402
 
 
@@ -110,7 +110,7 @@ def main():
         saludo = json.loads((RAIZ / "datos" / "manana.json").read_text(encoding="utf-8")).get("dia") == L.date().isoformat()
     except (OSError, ValueError):
         saludo = False
-    espera = nocturnos() if L.hour < 10 and not saludo else set()   # irán en el mensaje de buenos días
+    espera = nocturnos() if not PRUEBA and L.hour < 10 and not saludo else set()   # irán en el mensaje de buenos días
     t = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
     ya = {k: v for k, v in ya.items() if t(v) > ahora}
     n = m = 0

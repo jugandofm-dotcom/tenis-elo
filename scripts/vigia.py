@@ -282,8 +282,9 @@ def main():
     dias = sorted({"today" if datetime.fromisoformat(i.replace("Z", "+00:00")).astimezone(MADRID).date() == hoy else "+1"
                    for i, *_ in cerca.values()})
     # --bet: no se paga a Apify; solo la cuota de bet365 que ha encontrado el rastreo
+    bruto = [] if es_bet else descargar(dias, winamax=not es_extra, siempre=es_pin)
     datos = [{"matchId": m, "odds": {"bookmakers": [{"bookmaker": "bet365", "player1": x["c"][0], "player2": x["c"][1]}]}} for m, x in toca.items()] if es_bet else [
-        x for x in descargar(dias, winamax=not es_extra, siempre=es_pin) if x.get("matchId") in cerca]
+        x for x in bruto if x.get("matchId") in cerca]
     try:
         est = json.loads(ESTADO.read_text(encoding="utf-8"))
     except Exception:
@@ -315,6 +316,13 @@ def main():
     except Exception as ex:
         prev = PV.leer()
         print("Vigía: aviso previsión:", ex)
+    try:
+        if bruto:
+            import apertura
+            nuevos += apertura.busca(bruto, ahora, crudo, leer, apunta)
+            ya = {a["id"] for a in crudo}
+    except Exception as ex:
+        print("Vigía: aviso apertura:", type(ex).__name__, ex)
     pins = {}
     try:
         import pinnfeed

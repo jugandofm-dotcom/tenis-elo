@@ -39,7 +39,7 @@ def registrar(dinero):
         if not x:
             L[k] = {"k": k, "v": ahora, "ini": a["inicio"], **d}
         else:
-            x["fam"] = [f for f in ("🔷", "📉", "🏷️", "💸") if f in set(x["fam"]) | set(d["fam"])]
+            x["fam"] = [f for f in ("🆕", "🔷", "📉", "🏷️", "💸") if f in set(x["fam"]) | set(d["fam"])]
             for c in ("tor", "i"):
                 if not x.get(c) and d.get(c):
                     x[c] = d[c]
@@ -63,10 +63,10 @@ def cogible(precios, nombres, ahora):
 
 
 def prueba(L=None):
-    """Cómo va la prueba sin dinero: {"n": medidos que se podían coger, "v": valor medio, "volaron", "pend"} de los 🔷/🏷️ y, aparte, de los 📉."""
+    """Cómo va la prueba sin dinero: {"n": medidos que se podían coger, "v": valor medio, "volaron", "pend"} de los 🆕 y, aparte, del resto."""
     from combinar import INICIO
     out = {}
-    for k, es in (("pin", lambda x: x["fam"] != ["📉"]), ("mod", lambda x: x["fam"] == ["📉"])):
+    for k, es in (("abre", lambda x: "🆕" in x["fam"]), ("resto", lambda x: "🆕" not in x["fam"])):
         G = [x for x in (leer() if L is None else L) if x["v"] >= INICIO and es(x)]
         R = [x for x in G if (x.get("res") or {}).get("val5") is not None]
         out[k] = {"n": len(R), "v": sum(x["res"]["val5"] for x in R) / len(R) if R else None, "volaron": sum("c5" in x and x["c5"] < x["min"] for x in G), "pend": sum(not x.get("res") for x in G)}
@@ -119,7 +119,7 @@ def unir(mio, suyo):
             L[x["k"]] = x
             continue
         z = {**(x if x["v"] <= y["v"] else y)}   # vale el primero que lo vio
-        z["fam"] = [f for f in ("🔷", "📉", "🏷️", "💸") if f in set(x["fam"]) | set(y["fam"])]
+        z["fam"] = [f for f in ("🆕", "🔷", "📉", "🏷️", "💸") if f in set(x["fam"]) | set(y["fam"])]
         for c in ("res", "tor", "vuelta", "i", "c5"):
             if x.get(c) or y.get(c):
                 z[c] = x.get(c) or y.get(c)
