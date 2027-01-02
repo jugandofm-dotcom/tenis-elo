@@ -522,6 +522,11 @@ def main():
     al["dinero"] = combinar(crudo)
     import historial
     historial.registrar(al["dinero"])
+    try:
+        if not es_bet:   # la foto de bet365 no es un precio de ahora
+            historial.cogible({x["matchId"]: leer(x)[1] for x in datos}, {m: [v[1], v[2]] for m, v in cerca.items()}, ahora)
+    except Exception as ex:
+        print("Vigía: aviso cuota cogible:", type(ex).__name__, ex)
     ALERTAS.write_text(json.dumps(al, ensure_ascii=False), encoding="utf-8")
     print(f"Vigía: {len(datos)} partidos mirados, {nuevos} avisos nuevos")
 

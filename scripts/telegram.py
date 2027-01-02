@@ -13,7 +13,7 @@ AMIGOS = RAIZ / "datos" / "telegram_amigos.json"
 INVITADOS = {"c74ba394c9a37ef10cb54276fd7caf983f67eb0b9cee518d2281b12933f5e8f4"}
 
 
-from combinar import WEB  # noqa: E402
+from combinar import WEB, suena  # noqa: E402
 import silencio  # noqa: E402
 
 
@@ -114,7 +114,7 @@ def main():
     t = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
     ya = {k: v for k, v in ya.items() if t(v) > ahora}
     n = m = 0
-    L = [a for a in json.loads((RAIZ / "docs" / "alertas.json").read_text(encoding="utf-8")).get("dinero", []) if t(a["inicio"]) > ahora]
+    L = [a for a in json.loads((RAIZ / "docs" / "alertas.json").read_text(encoding="utf-8")).get("dinero", []) if t(a["inicio"]) > ahora and suena(a)]
     texto = lambda a: a["titulo"] + "\n\n" + a["texto"].replace(" · ", "\n") + (f"\n\nAbrir en {a['casa']}: {a['url']}" if a.get("url") else "") + (f"\n\nVer el partido: {WEB}index.html#m{a['d']['mid']}\n\nApuntar si entraste o ya había bajado: {WEB}avisos.html#historial" if (a.get("d") or {}).get("mid") else "")
     for a in L:
         if a["id"] in ya or (a.get("d") and f"{a['d']['mid']}|{a['d']['jug']}" in espera):

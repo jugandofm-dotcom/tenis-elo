@@ -18,8 +18,8 @@ from zoneinfo import ZoneInfo
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from combinar import WEB  # noqa: E402
-from historial import apostada  # noqa: E402
+from combinar import PRUEBA, WEB  # noqa: E402
+from historial import apostada, prueba  # noqa: E402
 from telegram import ENVIADOS, leer_enviados, nocturnos  # noqa: E402
 
 MADRID = ZoneInfo("Europe/Madrid")
@@ -96,6 +96,8 @@ def de_madrugada(ahora, partidos):
 
 def mensaje(ahora, apuestas=None, noche=False):
     """El texto, o None si hoy no hay nada que contar."""
+    if noche and PRUEBA:
+        return None   # sin dinero de por medio no hay nada que decidir antes de dormir
     dia = lee("datos/dia.json", {"hecho": None, "partidos": []})
     fin, h24, P = ahora + timedelta(hours=24), ahora - timedelta(hours=28), resultados()
     hoy = sorted((x for x in dia["partidos"] if t(x["ini"]) and ahora < t(x["ini"]) <= fin), key=lambda x: t(x["ini"]))
@@ -111,8 +113,8 @@ def mensaje(ahora, apuestas=None, noche=False):
         out.append(f"🎾 {pl(len(hoy), 'partido')} en las próximas 24 horas ({', '.join(f'{k} {n}' for k, n in c.most_common())}). El primero, a las {hora(hoy[0]['ini'])}.")
         if hecho and ahora - hecho > timedelta(hours=26):
             out[-1] += f"\n⚠️ Ojo: la lista es del {hecho.astimezone(MADRID):%d/%m a las %H:%M} y no se ha renovado."
-    av = [a for a in lee("docs/alertas.json", {}).get("dinero", []) if (a.get("d") or {}).get("min") and t(a["inicio"]) and ahora < t(a["inicio"]) <= fin]
-    if not noche:   # los que salieron en horas de silencio, con todo lo necesario para decidir; solo si alguna casa sigue pagando la mínima
+    av = [a for a in lee("docs/alertas.json", {}).get("dinero", []) if (a.get("d") or {}).get("min") and t(a["inicio"]) and ahora < t(a["inicio"]) <= fin and not PRUEBA]
+    if not noche and not PRUEBA:   # los que salieron en horas de silencio, con todo lo necesario para decidir; solo si alguna casa sigue pagando la mínima
         noct = nocturnos()
         de_n = [a for a in av if f"{a['d']['mid']}|{a['d']['jug']}" in noct]
         av = [a for a in av if a not in de_n]
@@ -141,7 +143,7 @@ def mensaje(ahora, apuestas=None, noche=False):
         out.append("🔔 Avisos abiertos\n" + "\n".join(f"• {a['d']['jug']}: mínimo {nf(a['d']['min'])}, empieza a las {hora(a['inicio'])}" for a in av[:6]) + ("\nMira la cuota antes de entrar: puede haber cambiado." if len(av) else ""))
     top = sorted(((int((x.get("top") or "0|").split("|")[0]), x) for x in hoy if (x.get("top") or "0|").split("|")[0].isdigit()), key=lambda z: (-z[0], z[1]["ini"]))
     top = [x for n, x in top if n >= 2 and not any(x["mid"] == a["d"].get("mid") for a in av)][:3]
-    if top and not noche:
+    if top and not noche and not PRUEBA:
         out.append("👀 Para mirar primero\n" + "\n".join(f"• {hora(x['ini'])}: {x['a']} vs {x['b']}\n   {motivo(x)}" for x in top))
     try:
         import fun
@@ -162,10 +164,14 @@ def mensaje(ahora, apuestas=None, noche=False):
             g = lambda b, r: (b["cuota"] - 1 if r > 0 else r) * b["stake"] * u
             s = sum(g(b, r) for b, r in ay)
             out.append("🧾 Tus apuestas de ayer\n" + "\n".join(f"{'✅' if r > 0 else '❌' if r < 0 else '➖'} {b['lab']} a {nf(b['cuota'])}" for b, r in ay[:8]) + f"\nTotal: {'+' if s >= 0 else '−'}{nf(abs(s))} €")
+    if PRUEBA:
+        z = prueba()["pin"]
+        out.append(f"🧪 Prueba sin dinero: {z['n']} de 100 avisos medidos" + (f", con un valor medio de {'+' if z['v'] >= 0 else '−'}{nf(abs(z['v'] * 100), 1)}%. El objetivo es +2%." if z["n"] else ".")
+                   + (f" {pl(z['volaron'], 'aviso')} {'voló' if z['volaron'] == 1 else 'volaron'} antes de poder cogerlo{'' if z['volaron'] == 1 else 's'}." if z["volaron"] else "") + "\nNo apuestes en los avisos.")
     hs = [x for x in lee("docs/datos/historial.json", []) if x.get("res") and x["res"].get("e") == "completo" and t(x["ini"]) and h24 < t(x["ini"]) <= ahora]
     if hs and not noche:
         s = sum(apostada(x)[0] - 1 if x["res"]["g"] else -1 for x in hs)
-        out.append(f"📊 Los avisos de ayer: {sum(x['res']['g'] for x in hs)} de {len(hs)} ganados ({'+' if s >= 0 else '−'}{nf(abs(s), 1)} unidades si los hubieras jugado todos)\n"
+        out.append(f"📊 Los avisos de ayer: {sum(x['res']['g'] for x in hs)} de {len(hs)} ganados ({'+' if s >= 0 else '−'}{nf(abs(s), 1)} unidades{' en papel' if PRUEBA else ' si los hubieras jugado todos'})\n"
                    + "\n".join(f"{'✅' if x['res']['g'] else '❌'} {x['jug']} a {nf(apostada(x)[0])}" for x in hs[:8]))
     F = lee("datos/faltan.json", {})
     nuevos = [x for x in F.get("faltan", []) if x not in F.get("avisado", [])]

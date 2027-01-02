@@ -27,6 +27,9 @@ def aplicar(d, noche):
         d["dinero"], d["noche"] = [], L
     else:
         d["dinero"], d["noche"] = L, []
+    from combinar import suena
+    d["noche"] += [a for a in d["dinero"] if not suena(a)]   # en prueba: se ven en la web, pero el móvil no suena
+    d["dinero"] = [a for a in d["dinero"] if suena(a)]
     return d
 
 

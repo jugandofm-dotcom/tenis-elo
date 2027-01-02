@@ -48,6 +48,31 @@ def registrar(dinero):
     guardar(list(L.values()))
 
 
+def cogible(precios, nombres, ahora):
+    """Lo que de verdad podías coger: la mejor cuota de tus casas la primera vez que se miran 5 minutos o más después del aviso (c5). Lo llama el vigía."""
+    L, n = leer(), 0
+    for x in L:
+        m = x["mid"]
+        if x.get("res") or "c5" in x or not precios.get(m) or x["jug"] not in nombres.get(m, ()):
+            continue
+        if 5 <= (ahora - datetime.fromisoformat(x["v"])).total_seconds() / 60 <= 120:
+            x["c5"] = max(c[nombres[m].index(x["jug"])] for c in precios[m].values())
+            n += 1
+    if n:
+        guardar(L)
+
+
+def prueba(L=None):
+    """Cómo va la prueba sin dinero: {"n": medidos que se podían coger, "v": valor medio, "volaron", "pend"} de los 🔷/🏷️ y, aparte, de los 📉."""
+    from combinar import INICIO
+    out = {}
+    for k, es in (("pin", lambda x: x["fam"] != ["📉"]), ("mod", lambda x: x["fam"] == ["📉"])):
+        G = [x for x in (leer() if L is None else L) if x["v"] >= INICIO and es(x)]
+        R = [x for x in G if (x.get("res") or {}).get("val5") is not None]
+        out[k] = {"n": len(R), "v": sum(x["res"]["val5"] for x in R) / len(R) if R else None, "volaron": sum("c5" in x and x["c5"] < x["min"] for x in G), "pend": sum(not x.get("res") for x in G)}
+    return out
+
+
 def apostada(x):
     """La cuota que habrías cogido: Winamax si llegaba a la mínima y otra no pagaba un 5% más; si no, la que más pagaba."""
     return (x["wmx"], "Winamax") if x.get("wmx") and x["wmx"] >= max(x["min"], .95 * x["cuota"]) else (x["cuota"], x["casa"])
@@ -78,6 +103,8 @@ def resolver():
             a, b = float(r["cuota_cierre_ganador"]), float(r["cuota_cierre_perdedor"])
             a, b = (a, b) if gana else (b, a)
             res["val"] = round(apostada(x)[0] * (1 / a) / (1 / a + 1 / b) - 1, 4)
+            if (x.get("c5") or 0) >= x["min"]:
+                res["val5"] = round(x["c5"] * (1 / a) / (1 / a + 1 / b) - 1, 4)
         except (ValueError, TypeError, KeyError):
             pass
         x["res"] = res
@@ -93,7 +120,7 @@ def unir(mio, suyo):
             continue
         z = {**(x if x["v"] <= y["v"] else y)}   # vale el primero que lo vio
         z["fam"] = [f for f in ("🔷", "📉", "🏷️", "💸") if f in set(x["fam"]) | set(y["fam"])]
-        for c in ("res", "tor", "vuelta", "i"):
+        for c in ("res", "tor", "vuelta", "i", "c5"):
             if x.get(c) or y.get(c):
                 z[c] = x.get(c) or y.get(c)
         ws = [w for w in (x.get("wmx"), y.get("wmx")) if w]

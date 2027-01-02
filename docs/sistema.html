@@ -13,17 +13,16 @@ main{padding:12px 12px 24px}h2{font:700 20px/1.1 var(--num);margin:22px 2px 8px}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}td,th{padding:10px;text-align:left;border-top:1px solid var(--line2);vertical-align:top}tr:first-child th{border-top:0}th{font-size:13px;color:var(--sub);font-weight:600}td small{display:block;color:var(--sub);font-size:13px}td.n,th.n{text-align:right;white-space:nowrap}
 .pos{color:var(--ok)}.neg{color:var(--ko)}.nota{font-size:13.5px;color:var(--sub);margin:8px 4px}
 ol,ul{margin:0;padding-left:20px}li{margin:7px 0}li:first-child{margin-top:0}li:last-child{margin-bottom:0}a{color:var(--court)}
-</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head><body><header><div><h1>¿Funciona el sistema?</h1><p>Todos los avisos, como si apostaras 1 unidad en cada uno</p></div></header>
+</style><script src="tema.js?v=1"></script><link rel="stylesheet" href="tema.css?v=4"></head><body><header><div><h1>¿Funciona el sistema?</h1><p>En prueba desde el 2 de enero, sin dinero</p></div></header>
 <main><div id="m"></div>
-<h2>Las reglas</h2><div class="c"><ul>
-<li><b>2 € por apuesta, siempre igual.</b> Ni más después de perder ni más después de ganar.</li>
-<li><b>Una por partido</b>, y todas las que lleguen al mínimo: no hay tope al día.</li>
-<li><b>Solo quién gana el partido</b>, sin combinadas.</li>
-<li><b>Nunca por debajo de la mínima</b> del aviso.</li>
-<li><b>Parar y revisar</b> si pierdes 40 € (20 apuestas).</li>
-<li><b>No subir de 2 €</b> hasta tener 100 avisos 📉 terminados con un valor medio de +2% o más.</li></ul></div>
+<h2>Las reglas de la prueba</h2><div class="c"><ul>
+<li><b>Nada de dinero.</b> Los avisos se apuntan solos desde el 2 de enero de 2027.</li>
+<li><b>Cuentan los 🔷 y 🏷️</b>, a la mejor cuota que había 5 minutos o más después del aviso. Si ya no llegaba a la mínima, se apunta como «voló» y no suma.</li>
+<li><b>Los 📉 se miden aparte</b> y no suenan: los primeros no tuvieron valor.</li>
+<li><b>Con 100 medidos se decide.</b> Valor medio de +2% o más: se vuelve a hablar de dinero. Menos: no se apuesta con esto.</li>
+<li><b>Las reglas no se cambian a mitad</b>, vaya bien o mal.</li></ul></div>
 <h2>Lo que sabemos hasta ahora</h2><div class="c"><ul>
-<li>📉 <b>Modelo:</b> entre julio y diciembre de 2026 acertó hacia dónde iba la cuota 3 de cada 4 veces. Aún no está demostrado que dé dinero.</li>
+<li>📉 <b>Modelo:</b> entre julio y diciembre de 2026 acertó hacia dónde iba la cuota 3 de cada 4 veces. Pero la bajada no cubre lo que se queda la casa: los cinco primeros avisos de enero salieron con un valor de −3,7%.</li>
 <li>📈 <b>Mercado:</b> cuando Pinnacle ya se ha movido, la cuota no suele seguir bajando. Por eso ya no te avisa a ciegas: mira tus casas y solo suena si alguna aún paga.</li>
 <li>🔷 <b>Pinnacle:</b> en diciembre, Winamax tardaba unos 4 minutos en seguirla y bet365, unas 2 horas. Son pocos partidos.</li>
 <li>⏳ <b>Solo cuotas que aguantan:</b> si solo una casa paga la mínima, los avisos 🔷 y 🏷️ esperan unos 10 minutos y suenan si la cuota sigue ahí. Si la pagan dos o más, suenan al momento: aunque baje una, suele quedar otra. En diciembre, 8 de cada 10 ocasiones en Winamax duraban menos de 5 minutos y de media no ganaban valor. Los 📉 no esperan.</li>
@@ -35,13 +34,13 @@ const J=u=>fetch(u+'?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null),{
 const cog=x=>x.wmx&&x.wmx>=Math.max(x.min,.95*x.cuota)?[x.wmx,'Winamax']:[x.cuota,x.casa],sg=(x,d,u)=>(x>=0?'+':'−')+Math.abs(x).toFixed(d).replace('.',',')+u,cl=x=>x>=0?'pos':'neg';
 const res=L=>{const V=L.filter(x=>x.res.val!=null);return {n:L.length,g:L.filter(x=>x.res.g).length,b:L.reduce((a,x)=>a+(x.res.g?cog(x)[0]-1:-1),0),v:V.length?V.reduce((a,x)=>a+x.res.val,0)/V.length*100:null}};
 const tabla=(t,G)=>{const F=G.map(([n,L])=>[n,res(L)]).filter(x=>x[1].n).sort((a,b)=>b[1].n-a[1].n);return F.length?`<h2>${t}</h2><table><tr><th></th><th class="n">Ganados</th><th class="n">Unidades</th><th class="n">${gl('valor')}</th></tr>${F.map(([n,r])=>`<tr><td><b>${esc(n)}</b><small>${r.n} terminado${r.n>1?'s':''}</small></td><td class="n">${r.g}</td><td class="n ${cl(r.b)}">${sg(r.b,1,'')}</td><td class="n ${r.v==null?'':cl(r.v)}">${r.v==null?'–':sg(r.v,1,'%')}</td></tr>`).join('')}</table>`:''};
-(async()=>{const [H,D]=await Promise.all([J('datos/historial.json'),J('datos/duracion.json')]),T=H||[],C=T.filter(x=>x.res&&x.res.e==='completo'),r=res(C),M=C.filter(x=>x.fam.includes('📉')),rm=res(M),m=document.getElementById('m');
+(async()=>{const [H,D]=await Promise.all([J('datos/historial.json'),J('datos/duracion.json')]),T=H||[],C=T.filter(x=>x.res&&x.res.e==='completo'),r=res(C),EP=x=>x.v>='2027-01-02T10:30:00',solo=x=>x.fam.length===1&&x.fam[0]==='📉',v5=L=>{const V=L.filter(x=>x.res.val5!=null);return {length:V.length,v:V.length?V.reduce((a,x)=>a+x.res.val5,0)/V.length*100:null}},M=v5(C.filter(x=>EP(x)&&!solo(x))),rm=M,MO=v5(C.filter(x=>EP(x)&&solo(x))),PE=T.filter(x=>EP(x)&&!solo(x)),VO=PE.filter(x=>x.c5!=null&&x.c5<x.min).length,m=document.getElementById('m');
  const falta=Math.max(0,100-M.length);let t,p;
- if(!C.length){t='Todavía no se sabe';p=T.length?`Hay ${T.length} aviso${T.length>1?'s':''} esperando resultado.`:'Los avisos se empiezan a contar cuando vuelva el tenis. Aquí verás si de verdad compran más barato que el mercado.'}
- else if(M.length<30){t='Aún es pronto para saberlo';p=`Con ${C.length} aviso${C.length>1?'s':''} terminado${C.length>1?'s':''} manda la suerte. De momento, fíjate en el valor y no en el dinero.`}
- else if(M.length<100){t=rm.v>=2?'Va por buen camino':rm.v>=0?'De momento, justo':'De momento, no';p=`Los avisos 📉 llevan un valor medio de ${sg(rm.v,1,'%')}. Para decidir hacen falta 100.`}
- else{t=rm.v>=2?'Sí: compra mejor que el mercado':rm.v>=0?'Apenas: no llega a lo que pedimos':'No: hay que revisarlo';p=`Con ${M.length} avisos 📉, el valor medio es ${sg(rm.v,1,'%')}. El objetivo era +2%.`}
- let h=`<div class="c"><b class="g">${t}</b><p>${p}</p><div class="ba" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,M.length)}" aria-label="Avisos del modelo terminados"><i style="width:${Math.min(100,M.length)}%"></i></div><p style="font-size:14px;color:var(--sub)">${M.length} de 100 avisos 📉 terminados</p></div>`;
+ if(!M.length){t='Prueba en marcha, sin dinero';p=`Aún no hay avisos medidos.${PE.length?` Hay ${PE.length} apuntado${PE.length>1?'s':''} y esperando.`:''} No apuestes con ellos.`}
+ else if(M.length<30){t='Aún es pronto para saberlo';p=`Valor medio de ${sg(rm.v,1,'%')} con ${M.length} medido${M.length>1?'s':''}. Con tan pocos manda la suerte. No apuestes con ellos.`}
+ else if(M.length<100){t=rm.v>=2?'Va por buen camino':rm.v>=0?'De momento, justo':'De momento, no';p=`Valor medio de ${sg(rm.v,1,'%')}. Para decidir hacen falta 100. Hasta entonces, sin dinero.`}
+ else{t=rm.v>=2?'Supera la prueba':rm.v>=0?'No llega a lo que pedimos':'No funciona';p=`Con ${M.length} avisos medidos, el valor medio es ${sg(rm.v,1,'%')}. El objetivo era +2%.`}
+ let h=`<div class="c"><b class="g">${t}</b><p>${p}</p><div class="ba" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,M.length)}" aria-label="Avisos medidos"><i style="width:${Math.min(100,M.length)}%"></i></div><p style="font-size:14px;color:var(--sub)">${M.length} de 100 avisos medidos${VO?`. ${VO} volaron antes de poder cogerlos`:''}${MO.length?`. Aparte, ${MO.length} 📉 con ${sg(MO.v,1,'%')}`:''}</p></div>`;
  if(C.length)h+=`<div class="k"><div><span>Ganados</span><b>${r.g} de ${r.n}</b></div><div><span>${gl('unidad','Unidades')}</span><b class="${cl(r.b)}">${sg(r.b,1,'')}</b></div><div><span>${gl('valor','Valor medio')}</span><b class="${r.v==null?'':cl(r.v)}">${r.v==null?'–':sg(r.v,1,'%')}</b></div></div>`;
  h+=tabla('Por tipo de aviso',[['🔷 Pinnacle se mueve','🔷'],['📉 Modelo','📉'],['🏷️ Precio','🏷️'],['💸 Dinero','💸']].map(([n,f])=>[n,C.filter(x=>x.fam.includes(f))]));
  const Q={};for(const x of C)(Q[cog(x)[1]]=Q[cog(x)[1]]||[]).push(x);h+=tabla('Por casa',Object.entries(Q));

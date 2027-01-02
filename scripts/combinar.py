@@ -30,6 +30,17 @@ def torneo(r):
 WEB = "https://jugandofm-dotcom.github.io/tenis-elo/"
 
 
+# Desde el 2 de enero de 2027 los avisos están EN PRUEBA, sin dinero: los primeros 📉 no tuvieron valor al cierre (-3,7%) y los 🔷/🏷️ son pocos para saberlo.
+# Regla fijada antes de empezar: 100 avisos 🔷/🏷️ que se pudieran coger, medidos a la cuota que había al rato (historial.py, c5). Con +2% de valor medio se
+# vuelve a hablar de dinero; con menos, no. Los que son solo 📉 (y los ↩️) se apuntan igual, pero no suenan.
+PRUEBA = True
+INICIO = "2027-01-02T10:30:00"
+
+
+def suena(a):
+    return not PRUEBA or not (a["id"].startswith("x-") or (a.get("d") or {}).get("fam") == ["📉"])
+
+
 def info(r):
     """Lo que hace falta para apuntar una apuesta desde un aviso: ids de los dos jugadores, circuito, pista y torneo."""
     if not r:
@@ -62,7 +73,7 @@ def combinar(lista):
         mejor = max(g, key=lambda a: a["cuota"])
         # la mínima la pone el motivo más fiable: la previsión si la hay; si no, la más exigente
         mins = [a["min"] for a in g if a["id"].startswith("m-")] or [a["min"] for a in g if a.get("min")]
-        mn = f" · Entra solo a {max(mins):.2f}".replace(".", ",") + " o más" if mins else ""
+        mn = f" · {'Valdría a' if PRUEBA else 'Entra solo a'} {max(mins):.2f}".replace(".", ",") + " o más" if mins else ""
         cu = f"{mejor['cuota']:.2f}".replace(".", ",")
         # Winamax: el último precio visto (a["wmx"], lo pone el vigía o la foto) o el del propio aviso
         w = next((a["wmx"] for a in g if a.get("wmx")), None) or next((a["cuota"] for a in g if a["casa"] == PREFERIDA), None)
@@ -99,6 +110,6 @@ def combinar(lista):
         tor = next((a["tor"] for a in g if a.get("tor")), None)
         dato = {"mid": mid, "jug": jug, "partido": g[0].get("partido"), "tor": tor, "fam": fam, "casa": mejor["casa"], "cuota": mejor["cuota"], "wmx": w,
                 "min": max(mins) if mins else 1.01, "i": next((a["i"] for a in g if a.get("i")), None)}   # para el historial
-        out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "d": dato, **({"url": urls[casa], "casa": casa} if urls.get(casa) else {}), "inicio": g[0]["inicio"], "titulo": f"{''.join(fam)} {eti} · {jug} a {pag} en {casa}",
-                    "texto": (extra + mn + dis)[3:] + " · " + " y ".join(por).replace("pinnacle", "Pinnacle") + (f" · {tor}" if tor else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
+        out.append({"id": f"c-{mid}-{len(fam)}{pw}-{jug}", "d": dato, **({"url": urls[casa], "casa": casa} if urls.get(casa) else {}), "inicio": g[0]["inicio"], "titulo": f"{'🧪 EN PRUEBA, sin dinero · ' if PRUEBA else ''}{''.join(fam)} {eti} · {jug} a {pag} en {casa}",
+                    "texto": ("No apuestes: solo estamos midiendo si funciona · " if PRUEBA else "") + (extra + mn + dis)[3:] + " · " + " y ".join(por).replace("pinnacle", "Pinnacle") + (f" · {tor}" if tor else "") + (f" · {g[0]['partido']}" if g[0].get("partido") else "")})
     return out + sueltos

@@ -29,7 +29,7 @@ function dib(el,d){const id=d.id.slice(1);
  <ul>${((A[id]||{}).enc||[])[s.i%L.length]?`<li>${esc(A[id].enc[s.i%L.length])}</li>`:''}${x.por.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
  <p class="v${bien?' s':''}">${bien?'<b>Paga algo más de lo que vale, según el modelo</b>Comprueba la cuota antes: puede ser una casa que se ha quedado atrás. Aún no está demostrado que gane.':mal?'<b>Es lo mejor del partido, pero pagan poco</b>Yo lo dejaría pasar.':'<b>Tiene respaldo, pero no ventaja</b>Picks así aciertan 56 de cada 100 veces y aun así pierden unos 4 céntimos por euro.'}</p>
  ${arg(id)}
- ${av[0]?`<p class="pie"><b>En este partido ya hay un aviso del sistema: ${esc(av[0])} a ${esc(av[1]||'')}.</b> Ese va primero y es el que cuenta para tus 2 €.</p>`:''}
+ ${av[0]?`<p class="pie"><b>En este partido ya hay un aviso del sistema: ${esc(av[0])} a ${esc(av[1]||'')}.</b> Está en prueba, sin dinero: no apuestes en él.</p>`:''}
  <div class="bs">${y?`<a class="so" href="apuestas.html">Apuntado: ${esc(y.lab)} a ${n2(y.cuota)}</a>`:`${L.length>1?'<button type="button" data-k="ot">Ver otra opción</button>':''}<button type="button" class="p${L.length>1?'':' so'}" data-k="ap">Lo he jugado por 1 €</button>`}</div>
  <p class="pie">${marca()} Va aparte de tus apuestas del sistema.</p>${!EJ&&window.Tope?Tope.html(1):''}<p class="pie"><a href="cuota.html${EJ?'?ej':''}#m${id}" style="color:var(--court);font-weight:600">¿Te ofrecen otra cuota? Compruébala</a></p></div>`}
 function apunta(d,b){if(EJ){b.textContent='Es un ejemplo: no se guarda';return}const id=d.id.slice(1),L=D[id],x=L[S[id].i%L.length],v=lee();if(v.some(z=>z.fun==='pick-'+id))return;
