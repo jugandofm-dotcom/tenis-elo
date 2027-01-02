@@ -35,73 +35,84 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 02/01 09:00,ATP,United Cup,dura,Lehecka J.,Tsitsipas S.,0.614,"1,71","2,72",-2.5,"2,11","2,09",22.5,"2,11","2,09",
 02/01 10:15,WTA,United Cup,dura,Gauff C.,Putintseva Y.,0.866,"1,20","7,78",-6.5,"2,08","2,08",17.5,"1,94","2,24",
 02/01 11:30,ATP,United Cup,dura,Shelton B.,Shevchenko A.,0.860,"1,20","7,37",-4.5,"1,93","2,21",20.5,"2,11","2,01",
-02/01 23:00,WTA,Auckland,dura,Stoiana M.,Siskova A.,0.664,"1,57","3,10",-3.5,"1,94","2,25",20.5,"2,15","2,02",
+02/01 23:00,WTA,Auckland,dura,Stoiana M.,Siskova A.,0.667,"1,56","3,12",-3.5,"1,93","2,26",20.5,"2,15","2,01",
 02/01 23:00,WTA,Auckland,dura,Maristany G.,Hontama M.,0.502,"2,07","2,09",-0.5,"2,13","2,04",20.5,"2,02","2,14",
 02/01 23:00,WTA,Auckland,dura,Ku Y.,Mandlik E.,0.539,"1,96","2,30",-1.5,"2,13","2,11",20.5,"2,07","2,17",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 00:00,Challenger,Noumea,dura,Valsecchi P.,Domenc M.,0.049,"21,29","1,10",,–,–,,–,–,Valsecchi P.: valoración provisional (2 partidos) | Domenc M.: valoración provisional (3 partidos) | Sin saque/resto de los dos: solo mercado de ganador.
-03/01 00:00,Challenger,Noumea,dura,Ichikawa T.,Gerinie M.,0.500,–,–,,–,–,,–,–,Gerinie M.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
-03/01 00:00,Challenger,Noumea,dura,Salaun-Ouillemon J.,Van Sambeek F.,0.107,"9,97","1,20",,–,–,,–,–,Salaun-Ouillemon J.: valoración provisional (2 partidos) | Van Sambeek F.: valoración provisional (3 partidos) | Sin saque/resto de los dos: solo mercado de ganador.
-03/01 00:00,Challenger,Noumea,dura,Marinkov P.,Cook E.,0.767,"1,39","4,60",-4.5,"2,15","2,13",20.5,"2,15","2,13",
-03/01 00:00,Challenger,Noumea,dura,Kusuhara Y.,Delaney Je.,0.425,"2,47","1,83",+2.5,"2,03","2,18",21.5,"2,03","2,18",
-03/01 00:00,Challenger,Noumea,dura,Sueoka Y.,Vishal Balsekar A.,0.115,"9,34","1,21",+6.5,"2,10","2,18",18.5,"2,34","1,97",Sueoka Y.: valoración provisional (1 partidos)
-03/01 00:00,Challenger,Noumea,dura,Yamanaka T.,Nakagawa S.,0.447,"2,39","1,94",+1.5,"2,16","2,12",21.5,"2,01","2,29",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 00:00,Challenger,Noumea,dura,Bradshaw J.,Watanabe S.,0.739,"1,45","4,10",-3.5,"1,91","2,44",21.5,"2,18","2,10",Bradshaw J.: valoración provisional (8 partidos) | Watanabe S.: valoración provisional (8 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 00:00,Challenger,Noumea,dura,Hazawa S.,Arcon A.,0.581,"1,84","2,55",-2.5,"2,20","2,08",21.5,"2,02","2,27",Arcon A.: valoración provisional (3 partidos)
-03/01 00:00,Challenger,Noumea,dura,Shearer M.,Vithoontien L.,0.500,–,–,,–,–,,–,–,Shearer M.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
 03/01 00:00,Challenger,Noumea,dura,Sach T.,Markovina D.,0.866,"1,24","8,01",-5.5,"2,32","1,99",19.5,"2,10","2,18",Markovina D.: valoración provisional (6 partidos)
 03/01 00:00,Challenger,Noumea,dura,Furness E.,Oki Y.,0.117,"9,17","1,21",+5.5,"2,30","2,00",18.5,"2,01","2,29",Furness E.: valoración provisional (2 partidos) | Oki Y.: valoración provisional (1 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 00:30,ATP,United Cup,dura,Blockx A.,Etcheverry T. M.,0.607,"1,70","2,62",-2.5,"2,11","2,01",22.5,"2,03","2,10",
-03/01 00:30,Challenger,Canberra,dura,Camus C.,Henning P.,0.068,"15,79","1,15",+5.5,"2,49","1,87",18.5,"2,14","2,14",Camus C.: valoración provisional (3 partidos)
+03/01 00:30,ATP,United Cup,dura,Blockx A.,Etcheverry T. M.,0.600,"1,72","2,58",-2.5,"2,14","1,98",22.5,"2,02","2,10",
+03/01 00:30,Challenger,Canberra,dura,Camus C.,Henning P.,0.051,"21,19","1,13",+6.5,"2,00","2,30",18.5,"2,37","1,95",Camus C.: valoración provisional (3 partidos)
 03/01 00:30,Challenger,Canberra,dura,Ibraimi Y.,Bertola R.,0.056,"18,81","1,11",+6.5,"2,07","2,13",17.5,"1,94","2,29",Ibraimi Y.: valoración provisional (3 partidos)
-03/01 00:30,Challenger,Canberra,dura,Glinka D.,Donski A.,0.789,"1,33","4,97",-4.5,"2,28","1,95",21.5,"2,16","2,04",
+03/01 00:30,Challenger,Canberra,dura,Glinka D.,Donski A.,0.780,"1,35","4,77",-4.5,"2,33","1,91",21.5,"2,13","2,07",
+03/01 00:30,Challenger,Noumea,dura,Salaun-Ouillemon J.,Van Sambeek F.,0.107,"9,97","1,20",,–,–,,–,–,Salaun-Ouillemon J.: valoración provisional (2 partidos) | Van Sambeek F.: valoración provisional (3 partidos) | Sin saque/resto de los dos: solo mercado de ganador.
+03/01 00:30,Challenger,Noumea,dura,Sueoka Y.,Vishal Balsekar A.,0.115,"9,34","1,21",+6.5,"2,10","2,18",18.5,"2,34","1,97",Sueoka Y.: valoración provisional (1 partidos)
+03/01 00:30,Challenger,Noumea,dura,Sach T.,Sousou C.,0.500,–,–,,–,–,,–,–,Sousou C.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
 03/01 00:30,WTA,Auckland,dura,Pigato L.,Das A.,0.865,"1,20","7,73",-6.5,"2,16","2,00",18.5,"2,22","1,96",Das A.: valoración provisional (2 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 00:30,WTA,Auckland,dura,Selekhmeteva O.,Dolehide C.,0.385,"2,70","1,69",+3.5,"2,01","2,15",20.5,"2,06","2,10",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 00:30,WTA 125,Canberra,dura,You X.,Brantmeier R.,0.268,"3,99","1,46",+4.5,"2,25","2,04",19.5,"2,07","2,22",Brantmeier R.: valoración provisional (14 partidos)
-03/01 00:30,WTA 125,Canberra,dura,Yuan Y.,Ercan M.,0.817,"1,31","5,83",-5.5,"1,99","2,31",18.5,"2,07","2,22",Ercan M.: valoración provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 00:30,WTA 125,Canberra,dura,Lamens S.,Sebov K.,0.663,"1,58","3,12",-3.5,"1,97","2,25",20.5,"2,15","2,06",
-03/01 02:00,ATP,Brisbane,dura,Travaglia S.,Bu Y.,0.369,"2,79","1,63",+2.5,"2,15","1,98",22.5,"2,14","1,98",
+03/01 00:30,WTA,Auckland,dura,Selekhmeteva O.,Dolehide C.,0.388,"2,68","1,70",+3.5,"2,00","2,17",20.5,"2,05","2,11",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 00:30,WTA 125,Canberra,dura,You X.,Brantmeier R.,0.228,"4,70","1,39",+5.5,"2,03","2,26",19.5,"2,18","2,10",Brantmeier R.: valoración provisional (14 partidos)
+03/01 00:30,WTA 125,Canberra,dura,Yuan Y.,Ercan M.,0.764,"1,40","4,54",-5.5,"2,27","2,02",19.5,"2,18","2,10",Ercan M.: valoración provisional (7 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 00:30,WTA 125,Canberra,dura,Lamens S.,Sebov K.,0.699,"1,50","3,49",-4.5,"2,15","2,05",20.5,"2,22","1,99",
+03/01 02:00,ATP,Brisbane,dura,Travaglia S.,Bu Y.,0.366,"2,81","1,63",+2.5,"2,17","1,96",22.5,"2,15","1,98",
 03/01 02:00,ATP,Brisbane,dura,Purcell M.,Rocha H.,0.516,"2,04","2,17",-0.5,"2,11","2,09",22.5,"2,13","2,07",Purcell M.: retirada/walkover hace 20 días (2026-12-13) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 03/01 02:00,Challenger,Canberra,dura,Sharipov M.,Dong C.,0.967,"1,09","31,67",-5.5,"2,47","1,83",19.5,"2,01","2,20",Dong C.: valoración provisional (3 partidos)
-03/01 02:00,Challenger,Canberra,dura,Fancutt T. J.,Delaney Ja.,0.267,"3,93","1,43",+2.5,"2,42","1,86",23.5,"2,30","1,93",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 02:00,Challenger,Canberra,dura,Gueymard Wayenburg S.,Sik M. E.,0.970,"1,08","35,00",-6.5,"1,92","2,32",17.5,"2,17","2,03",Sik M. E.: valoración provisional (3 partidos)
+03/01 02:00,Challenger,Canberra,dura,Fancutt T. J.,Delaney Ja.,0.364,"2,89","1,65",+2.5,"1,95","2,27",23.5,"2,10","2,10",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 02:00,Challenger,Canberra,dura,Gueymard Wayenburg S.,Sik M. E.,0.950,"1,11","20,83",-6.5,"2,23","1,98",18.5,"2,34","1,90",Sik M. E.: valoración provisional (3 partidos)
+03/01 02:00,Challenger,Noumea,dura,Valsecchi P.,Domenc M.,0.049,"21,29","1,10",,–,–,,–,–,Valsecchi P.: valoración provisional (2 partidos) | Domenc M.: valoración provisional (3 partidos) | Sin saque/resto de los dos: solo mercado de ganador.
+03/01 02:00,Challenger,Noumea,dura,Marinkov P.,Cook E.,0.767,"1,39","4,60",-4.5,"2,15","2,13",20.5,"2,15","2,13",
+03/01 02:00,Challenger,Noumea,dura,Hazawa S.,Arcon A.,0.581,"1,84","2,55",-2.5,"2,20","2,08",21.5,"2,02","2,27",Arcon A.: valoración provisional (3 partidos)
 03/01 02:00,WTA,Brisbane,dura,Rakhimova K.,Kasatkina D.,0.506,"2,05","2,11",-0.5,"2,11","2,05",20.5,"2,04","2,12",
 03/01 02:00,WTA,Brisbane,dura,Potapova A.,Noha Akugue N.,0.618,"1,72","2,77",-3.5,"2,18","2,06",20.5,"2,10","2,14",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 03/01 02:00,WTA,United Cup,dura,Mertens E.,Sierra S.,0.869,"1,20","7,95",-6.5,"2,14","2,02",18.5,"2,24","1,94",
-03/01 02:00,WTA 125,Canberra,dura,Ishii S.,Astakhova D.,0.390,"2,69","1,72",+3.5,"2,03","2,17",20.5,"2,11","2,09",
+03/01 02:00,WTA 125,Canberra,dura,Ishii S.,Astakhova D.,0.410,"2,56","1,78",+2.5,"2,16","2,04",20.5,"2,09","2,11",
 03/01 02:00,WTA 125,Canberra,dura,Grant T. C.,Okamura K.,0.528,"2,03","2,27",-0.5,"2,08","2,20",21.5,"2,22","2,07",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 02:00,WTA 125,Canberra,dura,Alame Re.,Brengle M.,0.093,"11,54","1,18",+7.5,"1,94","2,38",17.5,"2,30","2,00",Alame Re.: valoración provisional (3 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 02:00,WTA 125,Canberra,dura,Alame Re.,Brengle M.,0.153,"6,99","1,26",+6.5,"2,04","2,26",18.5,"2,25","2,04",Alame Re.: valoración provisional (3 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 03/01 03:00,ATP,United Cup,dura,Hanfmann Y.,Kym J.,0.436,"2,41","1,86",+1.5,"2,16","2,04",22.5,"2,21","2,00",
 03/01 03:00,WTA,Brisbane,dura,Krueger A.,Birrell K.,0.638,"1,63","2,87",-3.5,"2,06","2,10",20.5,"2,07","2,09",
-03/01 03:30,ATP,Brisbane,dura,Dimitrov G.,Harris L.,0.480,"2,19","2,02",+0.5,"2,11","2,09",22.5,"2,02","2,18",
-03/01 03:30,ATP,Brisbane,dura,Fearnley J.,Bonzi B.,0.563,"1,83","2,36",-1.5,"2,01","2,11",22.5,"2,15","1,98",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 03:30,ATP,Brisbane,dura,Dimitrov G.,Harris L.,0.535,"1,96","2,26",-0.5,"2,03","2,17",22.5,"2,03","2,18",
+03/01 03:30,ATP,Brisbane,dura,Fearnley J.,Bonzi B.,0.578,"1,78","2,44",-2.5,"2,17","1,96",22.5,"2,16","1,97",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 03/01 03:30,Challenger,Canberra,dura,Charlton J.,Ivashka I.,0.140,"7,48","1,22",+5.5,"1,86","2,41",19.5,"1,97","2,24",
-03/01 03:30,Challenger,Canberra,dura,Satara H.,Gomez F. A.,0.104,"10,30","1,19",+5.5,"2,00","2,30",19.5,"2,12","2,16",Satara H.: valoración provisional (4 partidos) | Gomez F. A.: retirada/walkover hace 21 días (2026-12-12)
+03/01 03:30,Challenger,Canberra,dura,Satara H.,Gomez F. A.,0.136,"7,89","1,24",+4.5,"2,42","1,92",20.5,"2,29","2,01",Satara H.: valoración provisional (4 partidos) | Gomez F. A.: retirada/walkover hace 21 días (2026-12-12)
 03/01 03:30,Challenger,Canberra,dura,Montes-De La Torre I.,Jones H.,0.899,"1,19","10,61",-5.5,"1,90","2,44",18.5,"2,10","2,18",
+03/01 03:30,Challenger,Noumea,dura,Bradshaw J.,Watanabe S.,0.739,"1,45","4,10",-3.5,"1,91","2,44",21.5,"2,18","2,10",Bradshaw J.: valoración provisional (8 partidos) | Watanabe S.: valoración provisional (8 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 03:30,Challenger,Noumea,dura,Shearer M.,Vithoontien L.,0.500,–,–,,–,–,,–,–,Shearer M.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
+03/01 03:30,Challenger,Noumea,dura,Furness E.,Markovina D.,0.350,"3,06","1,65",+3.5,"1,99","2,31",21.5,"1,99","2,31",Furness E.: valoración provisional (2 partidos) | Markovina D.: valoración provisional (6 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 03/01 03:30,WTA,Brisbane,dura,Jones E.,Bucsa C.,0.564,"1,88","2,43",-2.5,"2,19","2,06",20.5,"2,03","2,22",
-03/01 03:30,WTA 125,Canberra,dura,Galfi D.,Avdeeva J.,0.764,"1,40","4,54",-4.5,"2,09","2,20",20.5,"2,21","2,07",Avdeeva J.: valoración provisional (10 partidos)
+03/01 03:30,WTA 125,Canberra,dura,Galfi D.,Avdeeva J.,0.611,"1,75","2,75",-2.5,"2,05","2,23",21.5,"2,12","2,16",Avdeeva J.: valoración provisional (10 partidos)
 03/01 03:30,WTA 125,Canberra,dura,Tan H.,Ibragimova A.,0.589,"1,78","2,55",-2.5,"2,05","2,15",20.5,"2,08","2,12",
 03/01 03:30,WTA 125,Canberra,dura,Falei A.,Ma Y.,0.801,"1,31","5,27",-5.5,"2,01","2,20",18.5,"2,00","2,21",
 03/01 04:30,WTA,United Cup,dura,Korpatsch T.,Bencic B.,0.142,"7,34","1,21",+6.5,"2,01","2,16",18.5,"2,22","1,96",
 03/01 05:00,ATP,Brisbane,dura,Dedura D.,Faria J.,0.298,"3,45","1,47",+3.5,"2,20","1,93",21.5,"2,09","2,03",
-03/01 05:00,ATP,Brisbane,dura,Quinn E.,Virtanen O.,0.438,"2,35","1,83",+1.5,"2,09","2,03",22.5,"2,02","2,10",
-03/01 05:00,Challenger,Canberra,dura,Pham D.,Moeller M.,0.270,"3,96","1,47",+4.5,"2,06","2,23",20.5,"2,14","2,14",Pham D.: valoración provisional (7 partidos)
-03/01 05:00,Challenger,Canberra,dura,Feldbausch K.,McFadzean L.,0.970,"1,10","35,67",-7.5,"2,20","2,09",16.5,"2,04","2,25",McFadzean L.: valoración provisional (3 partidos)
+03/01 05:00,ATP,Brisbane,dura,Quinn E.,Virtanen O.,0.468,"2,20","1,94",+0.5,"2,12","2,00",22.5,"2,01","2,11",
+03/01 05:00,ATP,Brisbane,dura,Droguet T.,Basavareddy N.,0.376,"2,74","1,65",+2.5,"2,17","1,96",21.5,"1,94","2,20",
+03/01 05:00,ATP,Hong Kong,dura,Thompson K.,Zheng M.,0.066,"15,88","1,12",+6.5,"2,08","2,12",17.5,"1,94","2,28",Thompson K.: valoración provisional (1 partidos)
+03/01 05:00,ATP,Hong Kong,dura,Burruchaga R. A.,Dietrich D.,0.172,"6,11","1,27",+4.5,"2,37","1,88",20.5,"2,27","1,95",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 05:00,ATP,Hong Kong,dura,O'Connell C.,Chidekh C.,0.354,"2,91","1,59",+3.5,"1,97","2,15",21.5,"2,03","2,09",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 05:00,Challenger,Canberra,dura,Pham D.,Moeller M.,0.291,"3,67","1,51",+4.5,"1,97","2,34",20.5,"2,09","2,19",Pham D.: valoración provisional (7 partidos)
+03/01 05:00,Challenger,Canberra,dura,Feldbausch K.,McFadzean L.,0.951,"1,13","21,88",-6.5,"1,89","2,46",17.5,"2,27","2,03",McFadzean L.: valoración provisional (3 partidos)
+03/01 05:00,Challenger,Noumea,dura,Ichikawa T.,Gerinie M.,0.500,–,–,,–,–,,–,–,Gerinie M.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
+03/01 05:00,Challenger,Noumea,dura,Kusuhara Y.,Delaney Je.,0.425,"2,47","1,83",+2.5,"2,03","2,18",21.5,"2,03","2,18",
+03/01 05:00,Challenger,Noumea,dura,Yamanaka T.,Nakagawa S.,0.447,"2,39","1,94",+1.5,"2,16","2,12",21.5,"2,01","2,29",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 03/01 05:00,WTA,Brisbane,dura,Parks A.,Ruse G.,0.432,"2,40","1,83",+2.5,"2,02","2,14",21.5,"2,16","2,00",
 03/01 05:00,WTA,Brisbane,dura,Joint M.,Sasnovich A.,0.413,"2,52","1,77",+2.5,"2,12","2,04",20.5,"2,04","2,13",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 05:00,WTA 125,Canberra,dura,Fruhvirtova L.,Lansere S.,0.364,"2,88","1,65",+3.5,"2,14","2,06",20.5,"2,15","2,05",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
-03/01 05:00,WTA 125,Canberra,dura,Watson H.,Pridankina E.,0.424,"2,48","1,82",+2.5,"2,10","2,10",20.5,"2,06","2,14",
+03/01 05:00,WTA 125,Canberra,dura,Fruhvirtova L.,Lansere S.,0.541,"1,94","2,29",-1.5,"2,10","2,10",20.5,"2,07","2,13",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 05:00,WTA 125,Canberra,dura,Watson H.,Pridankina E.,0.419,"2,51","1,81",+2.5,"2,12","2,08",20.5,"2,06","2,14",
 03/01 05:00,WTA 125,Canberra,dura,Thompson B.,Urhobo A.,0.500,–,–,,–,–,,–,–,Thompson B.: sin Elo (no ha jugado ATP/Challenger/WTA/WTA 125 en 2025-2026) | Faltan datos: NO APOSTAR este partido.
-03/01 05:00,WTA 125,Canberra,dura,Crawley F.,Curmi F.,0.605,"1,77","2,71",-3.5,"2,25","2,04",20.5,"2,13","2,15",
+03/01 05:00,WTA 125,Canberra,dura,Crawley F.,Curmi F.,0.651,"1,64","3,07",-3.5,"2,04","2,25",20.5,"2,19","2,09",
+03/01 06:30,ATP,Hong Kong,dura,Boogaard T.,Giron M.,0.196,"5,24","1,28",+4.5,"2,01","2,11",20.5,"1,98","2,14",
+03/01 06:30,ATP,Hong Kong,dura,Jacquet K.,Passaro F.,0.487,"2,16","2,05",+0.5,"2,08","2,12",22.5,"2,05","2,15",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 06:30,ATP,Hong Kong,dura,Kovacevic A.,Sakellaridis S.,0.623,"1,65","2,73",-2.5,"2,18","1,95",23.5,"2,17","1,96",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 03/01 06:30,Challenger,Canberra,dura,Searle H.,Sesko Z.,0.808,"1,32","5,58",-4.5,"2,19","2,09",20.5,"2,06","2,23",Sesko Z.: valoración provisional (5 partidos)
 03/01 06:30,WTA,Brisbane,dura,Bartunkova N.,Frech M.,0.761,"1,37","4,34",-4.5,"1,92","2,27",19.5,"2,00","2,17",
 03/01 06:30,WTA 125,Canberra,dura,Garland J.,De Stefano S.,0.726,"1,45","3,83",-4.5,"2,09","2,11",20.5,"2,21","2,00",
 03/01 06:30,WTA 125,Canberra,dura,Dudeney A.,Iatcenko P.,0.419,"2,55","1,84",+2.5,"2,16","2,12",20.5,"2,11","2,18",Dudeney A.: valoración provisional (11 partidos)
-03/01 06:30,WTA 125,Canberra,dura,Valdmannova V.,Sibai J.,0.848,"1,26","7,03",-6.5,"2,29","2,01",18.5,"2,22","2,06",Sibai J.: valoración provisional (1 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 06:30,WTA 125,Canberra,dura,Valdmannova V.,Sibai J.,0.891,"1,20","9,81",-6.5,"1,99","2,32",17.5,"2,13","2,15",Sibai J.: valoración provisional (1 partidos) | Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 03/01 07:30,WTA,United Cup,dura,Gibson T.,Raducanu E.,0.438,"2,38","1,85",+2.5,"2,01","2,15",20.5,"2,00","2,16",
+03/01 08:00,ATP,Hong Kong,dura,Sakamoto R.,Sonego L.,0.361,"2,85","1,61",+2.5,"2,03","2,09",23.5,"2,22","1,92",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+03/01 08:00,ATP,Hong Kong,dura,Brooksby J.,Mmoh M.,0.700,"1,47","3,43",-3.5,"1,92","2,23",21.5,"2,14","1,99",
 03/01 08:00,WTA,Brisbane,dura,Teichmann J.,Snigur D.,0.357,"2,92","1,62",+3.5,"2,12","2,04",20.5,"2,08","2,08",
-03/01 09:00,ATP,United Cup,dura,Hijikata R.,Fery A.,0.450,"2,29","1,87",+1.5,"2,08","2,04",21.5,"2,05","2,07",
-03/01 10:00,WTA,United Cup,dura,Mboko V.,Cocciaretto E.,0.802,"1,30","5,25",-5.5,"2,09","2,07",19.5,"2,18","1,99",
-03/01 11:30,ATP,United Cup,dura,Auger-Aliassime F.,Cobolli F.,0.680,"1,52","3,22",-3.5,"2,01","2,11",21.5,"2,07","2,05",
+03/01 09:00,ATP,United Cup,dura,Hijikata R.,Fery A.,0.416,"2,48","1,76",+2.5,"2,05","2,07",21.5,"2,07","2,05",
+03/01 10:00,WTA,United Cup,dura,Mboko V.,Cocciaretto E.,0.660,"1,58","3,06",-3.5,"1,98","2,19",20.5,"2,08","2,08",
+03/01 11:30,ATP,United Cup,dura,Auger-Aliassime F.,Cobolli F.,0.569,"1,81","2,39",-1.5,"1,98","2,15",21.5,"1,95","2,19",
 04/01 00:00,Challenger,Canberra,dura,Moutet C.,Lajovic D.,0.649,"1,62","2,99",-3.5,"2,18","2,03",21.5,"2,08","2,12",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
 04/01 00:00,Challenger,Canberra,dura,Guerrieri A.,Neumayer L.,0.546,"1,96","2,36",-1.5,"2,15","2,13",22.5,"2,30","2,00",
 04/01 00:00,Challenger,Canberra,dura,Mpetshi Perricard G.,Winter E.,0.823,"1,28","5,94",-4.5,"2,51","1,80",21.5,"1,97","2,24",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
@@ -112,6 +123,16 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 04/01 00:00,Challenger,Canberra,dura,Budkov Kjaer N.,Cina F.,0.577,"1,82","2,48",-2.5,"2,18","2,03",21.5,"2,00","2,21",
 04/01 00:00,Challenger,Canberra,dura,Kotov P.,Schoolkate T.,0.573,"1,83","2,46",-1.5,"2,05","2,16",23.5,"2,28","1,95",
 04/01 00:00,Challenger,Canberra,dura,Cilic M.,Gentzsch T.,0.541,"1,98","2,33",-1.5,"2,21","2,08",22.5,"2,04","2,25",
+04/01 00:00,Challenger,Noumea,dura,Andrade A.,Holmgren A.,0.476,"2,25","2,04",+0.5,"2,17","2,11",22.5,"2,18","2,10",
+04/01 00:00,Challenger,Noumea,dura,Ilagan A.,Bouzige M.,0.748,"1,40","4,16",-4.5,"2,25","1,97",20.5,"2,02","2,19",
+04/01 00:00,Challenger,Noumea,dura,Balshaw F.,Watanuki Y.,0.300,"3,50","1,50",+3.5,"2,20","2,01",21.5,"2,09","2,11",
+04/01 00:00,Challenger,Noumea,dura,Shick B.,Becroft I.,0.594,"1,80","2,64",-2.5,"2,18","2,10",22.5,"2,27","2,02",Becroft I.: valoración provisional (11 partidos)
+04/01 00:00,Challenger,Noumea,dura,Aguiard E.,Chazal M.,0.538,"1,99","2,32",-1.5,"2,21","2,08",22.5,"2,15","2,13",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+04/01 00:00,Challenger,Noumea,dura,Wendelken H.,Noguchi R.,0.440,"2,39","1,88",+1.5,"2,17","2,03",21.5,"2,15","2,05",
+04/01 00:00,Challenger,Noumea,dura,Wolf J.J.,Cazaux A.,0.205,"5,22","1,35",+4.5,"2,36","1,96",19.5,"2,00","2,31",Elo y saque/resto se separan más de 15 puntos: el Elo pesa el 80%.
+04/01 00:00,Challenger,Noumea,dura,Hara Friend J. D.,Zhu E.,0.775,"1,36","4,66",-4.5,"2,09","2,11",20.5,"2,11","2,09",
+04/01 00:00,Challenger,Noumea,dura,Jasika O.,Martineau M.,0.449,"2,34","1,91",+1.5,"2,11","2,09",21.5,"1,97","2,24",
+04/01 00:00,Challenger,Noumea,dura,Gill F.,Taberner C.,0.666,"1,58","3,14",-3.5,"2,12","2,08",21.5,"2,07","2,13",
 04/01 00:00,WTA,Auckland,dura,Quevedo K.,Tararudee L.,0.413,"2,52","1,77",+2.5,"2,12","2,04",20.5,"2,03","2,13",
 04/01 00:00,WTA,Auckland,dura,McNally C.,Osorio C.,0.547,"1,94","2,34",-1.5,"2,10","2,14",20.5,"2,08","2,16",
 04/01 00:00,WTA,Auckland,dura,Ruzic A.,Valentova T.,0.353,"2,94","1,61",+3.5,"2,17","1,99",20.5,"2,14","2,02",
@@ -133,11 +154,11 @@ hora,circuito,torneo,superficie,jugador_A,jugador_B,prob_A,min_A,min_B,handicap_
 04/01 01:00,ATP,Brisbane,dura,Nakashima B.,Duckworth J.,0.773,"1,33","4,54",-3.5,"1,91","2,24",22.5,"2,25","1,90",
 04/01 01:00,ATP,Brisbane,dura,Fritz T.,Popyrin A.,0.831,"1,24","6,10",-4.5,"2,44","1,78",21.5,"1,94","2,19",
 04/01 01:00,ATP,Brisbane,dura,Machac T.,Tien L.,0.430,"2,40","1,81",+1.5,"2,16","1,97",21.5,"1,97","2,16",
+04/01 01:00,WTA,Brisbane,dura,Starodubtseva Y.,Bronzetti L.,0.602,"1,73","2,61",-2.5,"1,99","2,17",20.5,"2,00","2,17",
 04/01 01:00,WTA,Brisbane,dura,Alexandrova E.,Bejlek S.,0.648,"1,61","2,95",-3.5,"2,02","2,14",20.5,"2,08","2,08",
+04/01 01:00,WTA,Brisbane,dura,Day K.,Preston T.,0.549,"1,93","2,35",-1.5,"2,10","2,14",21.5,"2,16","2,08",
 04/01 01:00,WTA,Brisbane,dura,Maria T.,Boulter K.,0.427,"2,44","1,82",+2.5,"2,04","2,12",21.5,"2,15","2,01",
 04/01 01:00,WTA,Brisbane,dura,Stearns P.,Sonmez Z.,0.494,"2,15","2,09",+0.5,"2,09","2,15",20.5,"2,03","2,21",
 04/01 01:00,WTA,Brisbane,dura,Li A.,Samsonova L.,0.595,"1,75","2,57",-2.5,"2,05","2,11",21.5,"2,09","2,07",
 04/01 01:00,WTA,Brisbane,dura,Paolini J.,Kalinina A.,0.657,"1,58","3,03",-3.5,"1,97","2,20",20.5,"2,12","2,04",
-04/01 01:00,WTA,Brisbane,dura,Starodubtseva Y.,Bronzetti L.,0.602,"1,73","2,61",-2.5,"1,99","2,17",20.5,"2,00","2,17",
-04/01 01:00,WTA,Brisbane,dura,Day K.,Preston T.,0.549,"1,93","2,35",-1.5,"2,10","2,14",21.5,"2,16","2,08",
 04/01 01:00,WTA,Brisbane,dura,Zhang S.,Tagger L.,0.442,"2,35","1,86",+1.5,"2,14","2,02",21.5,"2,09","2,07",
